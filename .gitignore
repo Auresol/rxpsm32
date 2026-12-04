@@ -1,0 +1,6 @@
+# tools fetched by cf setup / the container, not sources
+caravel/
+dependencies/
+venv-cocotb/
+openlane/
+cf-shell.nix

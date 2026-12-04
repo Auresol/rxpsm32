@@ -1,0 +1,2 @@
+gds/*.gds.gz filter=lfs diff=lfs merge=lfs -text
+verilog/gl/*.v filter=lfs diff=lfs merge=lfs -text
