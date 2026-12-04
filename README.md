@@ -21,6 +21,22 @@ SkyWater sky130A in the ChipFoundry OpenFrame (`openframe_project_wrapper`). The
 - **Settings:** density 30, max wire length 500, GRT adjustment 0.15.
 - **Routing:** 0 detailed-routing violations.
 
+## Hard macros (for macro checks and LVS)
+
+The wrapper GDS already contains every macro's layout. These are the macros on their own, for checking them separately
+and for LVS:
+
+| Cell | Count in the chip | `gds/` (gzip) | `lef/` | `spi/lvs/` | `verilog/blackbox/` | Source / license |
+|---|---|---|---|---|---|---|
+| `sram22_2048x32m8w8` | 8 (64 KB) | md5 unpacked `aca22c04f8b9…` | ✅ | none yet | ✅ | [ucb-substrate/sram22_sky130_macros](https://github.com/ucb-substrate/sram22_sky130_macros); see upstream for the license |
+| `sram22_1024x32m8w8` | 1 (XIP cache) | `808acc396ce4…` | ✅ | none yet | ✅ | same |
+| `adc_top` | 1 | `308b6b1a1b91…`: the DRC-fixed copy (capm.SP.2) | ✅ | ✅ | ✅ | [iic-jku/SKY130_SAR-ADC1](https://github.com/iic-jku/SKY130_SAR-ADC1), Apache-2.0 (`licenses/`) |
+| `sky130_ef_ip__rc_osc_16M` | 1 | `bffd2f0fd734…`: the DRC-fixed copy (nwell / urpm spacing) | ✅ | ✅ (schematic) | ✅ | R. T. Edwards' sky130_ef_ip__rc_osc_16M, Apache-2.0 (`licenses/`) |
+
+- **Mismatch with the wrapper GDS.** The ADC and RC oscillator files here are the fixed ones (rp2040-clone main
+  `e39ec5f3`). The v0.9 wrapper GDS above still has the old ones.
+- **The sram22 bitcells fail ChipFoundry's FEOL deck** (see below), whether checked alone or in the chip.
+
 ## Known open items: this GDS does not pass the precheck yet
 
 cf-precheck 1.3.7, run 2026-12-04:
