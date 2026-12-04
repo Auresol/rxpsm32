@@ -35,14 +35,14 @@ module mlacc #(
     input  wire m_hresp,
 
     // Mailbox
-    input  wire [255:0] mb_words,  // psmshr0.words: the 8 boxes (box k at [32k +: 32]); with IN_CFG.SRC 1 each is converted to int8 input k at the start of a run (BOXk_COND)
-    input  wire [7:0] mb_written,  // psmshr0.written: bit k a one-clock pulse the clock after box k was stored (requests)
+    input  wire [127:0] mb_words,  // psmshr0.words[255:128]: boxes 4-7 (box 4+j at [32j +: 32]); with IN_CFG.SRC 1 box 4+j is converted to int8 input j at the start of a run (INj_COND)
+    input  wire [3:0] mb_written,  // psmshr0.written[7:4]: bit j a one-clock pulse the clock after box 4+j was stored (requests)
 
     // Result
-    output wire res_wr,  // one-clock pulse, registered: write res_word into mailbox word res_idx (psmshr0's ext writer port, code 8), at the run ends RES_CFG.WHEN picks. The word's SHR_WRITTEN line on psmev wakes the PSMs (owner 2026-12-03)
-    output wire [2:0] res_idx,  // the mailbox word of the result (RES_CFG.WORD)
+    output wire res_wr,  // one-clock pulse, registered: write res_word into mailbox word res_idx (psmshr0's ext writer port, code 8), at the run ends RES_CFG.WHEN picks. psmshr0's EVSRC lines wake the PSMs (adr psm-mailbox-v2)
+    output wire [2:0] res_idx,  // the box of the result: RES_CFG.WORD; with RES_CFG.PAIR and a run that served a request of box 4+j, box j
     output wire [31:0] res_word,  // the result word, the same as RESWORD
-    output wire trip_req,  // one-clock pulse, registered: a run ended (DONE or ERR) with TRIP_CFG.HIT_EN and its envelope hit, or a SRC_HIT bit in TRIP_CFG.SRC_MASK. To psml0 / psml1 ml_trip: with their INHIBIT_CFG.ML_EN it trips both latches (owner 2026-12-03)
+    output wire trip_req,  // one-clock pulse, registered: a run ended (DONE or ERR) with TRIP_CFG.HIT_EN and its envelope hit, or a SRC_HIT bit in TRIP_CFG.SRC_MASK. To psml0 ml_trip (the one PSM-L block since adr peripherals/psm-l-one-block-4sm-24ch): with its INHIBIT_CFG.ML_EN it trips both latches (owner 2026-12-03)
     input  wire res_err,  // psmshr0.ext_wr_err: the write was refused (OWNERk is not 8, or k >= N); sets STATUS.RERR
 
     // DMA
@@ -69,48 +69,46 @@ module mlacc #(
     wire        bus_miss;   // a transfer at an offset no register is at: answered ERROR
 
     // Strobes: which register the bus writes or reads
-    wire wen_ctrl;       // write enable of CTRL
-    wire wen_status;     // write enable of STATUS
-    wire wen_inte;       // write enable of INTE
-    wire wen_nlayers;    // write enable of NLAYERS
-    wire wen_decide;     // write enable of DECIDE
-    wire wen_thresh;     // write enable of THRESH
-    wire wen_conf;       // write enable of CONF
-    wire wen_in_cfg;     // write enable of IN_CFG
-    wire wen_env;        // write enable of ENV
-    wire wen_out_idx;    // write enable of OUT_IDX
-    wire wen_in_data;    // write enable of IN_DATA
-    wire wen_in_sow;     // write enable of IN_SOW
-    wire wen_res_cfg;    // write enable of RES_CFG
-    wire wen_trip_cfg;   // write enable of TRIP_CFG
-    wire wen_env_min0;   // write enable of ENV_MIN0
-    wire wen_env_min1;   // write enable of ENV_MIN1
-    wire wen_env_min2;   // write enable of ENV_MIN2
-    wire wen_env_min3;   // write enable of ENV_MIN3
-    wire wen_env_max0;   // write enable of ENV_MAX0
-    wire wen_env_max1;   // write enable of ENV_MAX1
-    wire wen_env_max2;   // write enable of ENV_MAX2
-    wire wen_env_max3;   // write enable of ENV_MAX3
-    wire wen_box0_cond;  // write enable of BOX0_COND
-    wire wen_box1_cond;  // write enable of BOX1_COND
-    wire wen_box2_cond;  // write enable of BOX2_COND
-    wire wen_box3_cond;  // write enable of BOX3_COND
-    wire wen_box4_cond;  // write enable of BOX4_COND
-    wire wen_box5_cond;  // write enable of BOX5_COND
-    wire wen_box6_cond;  // write enable of BOX6_COND
-    wire wen_box7_cond;  // write enable of BOX7_COND
-    wire wen_l0_waddr;   // write enable of L0_WADDR
-    wire wen_l1_waddr;   // write enable of L1_WADDR
-    wire wen_l2_waddr;   // write enable of L2_WADDR
-    wire wen_l3_waddr;   // write enable of L3_WADDR
-    wire wen_l0_shape;   // write enable of L0_SHAPE
-    wire wen_l1_shape;   // write enable of L1_SHAPE
-    wire wen_l2_shape;   // write enable of L2_SHAPE
-    wire wen_l3_shape;   // write enable of L3_SHAPE
-    wire wen_l0_cfg;     // write enable of L0_CFG
-    wire wen_l1_cfg;     // write enable of L1_CFG
-    wire wen_l2_cfg;     // write enable of L2_CFG
-    wire wen_l3_cfg;     // write enable of L3_CFG
+    wire wen_ctrl;         // write enable of CTRL
+    wire wen_status;       // write enable of STATUS
+    wire wen_inte;         // write enable of INTE
+    wire wen_nlayers;      // write enable of NLAYERS
+    wire wen_decide;       // write enable of DECIDE
+    wire wen_thresh;       // write enable of THRESH
+    wire wen_conf;         // write enable of CONF
+    wire wen_in_cfg;       // write enable of IN_CFG
+    wire wen_env;          // write enable of ENV
+    wire wen_out_idx;      // write enable of OUT_IDX
+    wire wen_in_data;      // write enable of IN_DATA
+    wire wen_in_sow;       // write enable of IN_SOW
+    wire wen_fifo_offset;  // write enable of FIFO_OFFSET
+    wire wen_fifo_cond;    // write enable of FIFO_COND
+    wire wen_res_cfg;      // write enable of RES_CFG
+    wire wen_trip_cfg;     // write enable of TRIP_CFG
+    wire wen_env_min0;     // write enable of ENV_MIN0
+    wire wen_env_min1;     // write enable of ENV_MIN1
+    wire wen_env_min2;     // write enable of ENV_MIN2
+    wire wen_env_min3;     // write enable of ENV_MIN3
+    wire wen_env_max0;     // write enable of ENV_MAX0
+    wire wen_env_max1;     // write enable of ENV_MAX1
+    wire wen_env_max2;     // write enable of ENV_MAX2
+    wire wen_env_max3;     // write enable of ENV_MAX3
+    wire wen_in0_cond;     // write enable of IN0_COND
+    wire wen_in1_cond;     // write enable of IN1_COND
+    wire wen_in2_cond;     // write enable of IN2_COND
+    wire wen_in3_cond;     // write enable of IN3_COND
+    wire wen_l0_waddr;     // write enable of L0_WADDR
+    wire wen_l1_waddr;     // write enable of L1_WADDR
+    wire wen_l2_waddr;     // write enable of L2_WADDR
+    wire wen_l3_waddr;     // write enable of L3_WADDR
+    wire wen_l0_shape;     // write enable of L0_SHAPE
+    wire wen_l1_shape;     // write enable of L1_SHAPE
+    wire wen_l2_shape;     // write enable of L2_SHAPE
+    wire wen_l3_shape;     // write enable of L3_SHAPE
+    wire wen_l0_cfg;       // write enable of L0_CFG
+    wire wen_l1_cfg;       // write enable of L1_CFG
+    wire wen_l2_cfg;       // write enable of L2_CFG
+    wire wen_l3_cfg;       // write enable of L3_CFG
 
     // Register field wires: read them in your logic, drive the ones marked
     wire         ctrl_en;                  // CTRL.EN [0:0] rw
@@ -148,10 +146,11 @@ module mlacc #(
     wire         in_cfg_src;               // IN_CFG.SRC [0:0] rw
     wire         in_cfg_auto;              // IN_CFG.AUTO [1:1] rw
     wire         in_cfg_any;               // IN_CFG.ANY [2:2] rw
-    wire [7:0]   in_cfg_wmask;             // IN_CFG.WMASK [15:8] rw
+    wire [1:0]   in_cfg_pack;              // IN_CFG.PACK [5:4] rw
+    wire [3:0]   in_cfg_wmask;             // IN_CFG.WMASK [11:8] rw
     wire [8:0]   in_stat_bytes;            // IN_STAT.BYTES [8:0] ro, drive it in your logic
     wire [3:0]   in_stat_level;            // IN_STAT.LEVEL [19:16] ro, drive it in your logic
-    wire [7:0]   in_stat_pend;             // IN_STAT.PEND [31:24] ro, drive it in your logic
+    wire [3:0]   in_stat_pend;             // IN_STAT.PEND [27:24] ro, drive it in your logic
     wire [1:0]   env_mode;                 // ENV.MODE [1:0] rw
     wire         env_gate;                 // ENV.GATE [2:2] rw
     wire         env_clear;                // ENV.CLEAR [3:3] wf, strobe wen_env
@@ -165,8 +164,12 @@ module mlacc #(
     wire [31:0]  mask1_bits;               // MASK1.BITS [31:0] ro, drive it in your logic
     wire [31:0]  in_data_data;             // IN_DATA.DATA [31:0] wf, strobe wen_in_data
     wire [31:0]  in_sow_data;              // IN_SOW.DATA [31:0] wf, strobe wen_in_sow
+    wire [31:0]  fifo_offset_offset;       // FIFO_OFFSET.OFFSET [31:0] rw
+    wire [4:0]   fifo_cond_shift;          // FIFO_COND.SHIFT [4:0] rw
+    wire         fifo_cond_signed;         // FIFO_COND.SIGNED [8:8] rw
     wire [31:0]  runs_count;               // RUNS.COUNT [31:0] ro, drive it in your logic
     wire [2:0]   res_cfg_word;             // RES_CFG.WORD [2:0] rw
+    wire         res_cfg_pair;             // RES_CFG.PAIR [6:6] rw
     wire [1:0]   res_cfg_when;             // RES_CFG.WHEN [5:4] rw
     wire         trip_cfg_hit_en;          // TRIP_CFG.HIT_EN [0:0] rw
     wire [7:0]   trip_cfg_src_mask;        // TRIP_CFG.SRC_MASK [15:8] rw
@@ -185,9 +188,9 @@ module mlacc #(
     wire [127:0] env_max_value;            // ENV_MAX%s.VALUE [31:0] rw (dim=4 array)
     wire [3:0]   env_max_value_load;       // ENV_MAX%s.VALUE [31:0] rw (dim=4 array) source load: load, drive it in your logic
     wire [127:0] env_max_value_load_next;  // ENV_MAX%s.VALUE [31:0] rw (dim=4 array) source load value, drive it in your logic
-    wire [191:0] box_cond_offset;          // BOX%s_COND.OFFSET [23:0] rw (dim=8 array)
-    wire [39:0]  box_cond_shift;           // BOX%s_COND.SHIFT [28:24] rw (dim=8 array)
-    wire [7:0]   box_cond_signed;          // BOX%s_COND.SIGNED [31:31] rw (dim=8 array)
+    wire [95:0]  in_cond_offset;           // IN%s_COND.OFFSET [23:0] rw (dim=4 array)
+    wire [19:0]  in_cond_shift;            // IN%s_COND.SHIFT [28:24] rw (dim=4 array)
+    wire [3:0]   in_cond_signed;           // IN%s_COND.SIGNED [31:31] rw (dim=4 array)
     wire [127:0] l_waddr_addr;             // L%s_WADDR.ADDR [31:0] rw (dim=4 array)
     wire [35:0]  l_shape_k;                // L%s_SHAPE.K [8:0] rw (dim=4 array)
     wire [35:0]  l_shape_n;                // L%s_SHAPE.N [24:16] rw (dim=4 array)
@@ -216,13 +219,18 @@ module mlacc #(
     reg         reg_in_cfg_src;
     reg         reg_in_cfg_auto;
     reg         reg_in_cfg_any;
-    reg  [7:0]  reg_in_cfg_wmask;
+    reg  [1:0]  reg_in_cfg_pack;
+    reg  [3:0]  reg_in_cfg_wmask;
     reg  [1:0]  reg_env_mode;
     reg         reg_env_gate;
     reg  [7:0]  reg_env_margin;
     reg  [4:0]  reg_env_k;
     reg  [7:0]  reg_out_idx_idx;
+    reg  [31:0] reg_fifo_offset_offset;
+    reg  [4:0]  reg_fifo_cond_shift;
+    reg         reg_fifo_cond_signed;
     reg  [2:0]  reg_res_cfg_word;
+    reg         reg_res_cfg_pair;
     reg  [1:0]  reg_res_cfg_when;
     reg         reg_trip_cfg_hit_en;
     reg  [7:0]  reg_trip_cfg_src_mask;
@@ -234,30 +242,18 @@ module mlacc #(
     reg  [31:0] reg_env_max1_value;
     reg  [31:0] reg_env_max2_value;
     reg  [31:0] reg_env_max3_value;
-    reg  [23:0] reg_box0_cond_offset;
-    reg  [4:0]  reg_box0_cond_shift;
-    reg         reg_box0_cond_signed;
-    reg  [23:0] reg_box1_cond_offset;
-    reg  [4:0]  reg_box1_cond_shift;
-    reg         reg_box1_cond_signed;
-    reg  [23:0] reg_box2_cond_offset;
-    reg  [4:0]  reg_box2_cond_shift;
-    reg         reg_box2_cond_signed;
-    reg  [23:0] reg_box3_cond_offset;
-    reg  [4:0]  reg_box3_cond_shift;
-    reg         reg_box3_cond_signed;
-    reg  [23:0] reg_box4_cond_offset;
-    reg  [4:0]  reg_box4_cond_shift;
-    reg         reg_box4_cond_signed;
-    reg  [23:0] reg_box5_cond_offset;
-    reg  [4:0]  reg_box5_cond_shift;
-    reg         reg_box5_cond_signed;
-    reg  [23:0] reg_box6_cond_offset;
-    reg  [4:0]  reg_box6_cond_shift;
-    reg         reg_box6_cond_signed;
-    reg  [23:0] reg_box7_cond_offset;
-    reg  [4:0]  reg_box7_cond_shift;
-    reg         reg_box7_cond_signed;
+    reg  [23:0] reg_in0_cond_offset;
+    reg  [4:0]  reg_in0_cond_shift;
+    reg         reg_in0_cond_signed;
+    reg  [23:0] reg_in1_cond_offset;
+    reg  [4:0]  reg_in1_cond_shift;
+    reg         reg_in1_cond_signed;
+    reg  [23:0] reg_in2_cond_offset;
+    reg  [4:0]  reg_in2_cond_shift;
+    reg         reg_in2_cond_signed;
+    reg  [23:0] reg_in3_cond_offset;
+    reg  [4:0]  reg_in3_cond_shift;
+    reg         reg_in3_cond_signed;
     reg  [31:0] reg_l0_waddr_addr;
     reg  [31:0] reg_l1_waddr_addr;
     reg  [31:0] reg_l2_waddr_addr;
@@ -330,6 +326,8 @@ module mlacc #(
                || bus_addr == 12'h06C
                || bus_addr == 12'h080
                || bus_addr == 12'h084
+               || bus_addr == 12'h0D0
+               || bus_addr == 12'h0D4
                || bus_addr == 12'h0BC
                || bus_addr == 12'h0B4
                || bus_addr == 12'h0B8
@@ -346,10 +344,6 @@ module mlacc #(
                || bus_addr == 12'h0C4
                || bus_addr == 12'h0C8
                || bus_addr == 12'h0CC
-               || bus_addr == 12'h0D0
-               || bus_addr == 12'h0D4
-               || bus_addr == 12'h0D8
-               || bus_addr == 12'h0DC
                || bus_addr == 12'h100
                || bus_addr == 12'h110
                || bus_addr == 12'h120
@@ -379,6 +373,8 @@ module mlacc #(
     assign wen_out_idx = bus_wr && (bus_addr == 12'h060);
     assign wen_in_data = bus_wr && (bus_addr == 12'h080);
     assign wen_in_sow = bus_wr && (bus_addr == 12'h084);
+    assign wen_fifo_offset = bus_wr && (bus_addr == 12'h0D0);
+    assign wen_fifo_cond = bus_wr && (bus_addr == 12'h0D4);
     assign wen_res_cfg = bus_wr && (bus_addr == 12'h0B4);
     assign wen_trip_cfg = bus_wr && (bus_addr == 12'h0B8);
     assign wen_env_min0 = bus_wr && (bus_addr == 12'h040);
@@ -389,14 +385,10 @@ module mlacc #(
     assign wen_env_max1 = bus_wr && (bus_addr == 12'h054);
     assign wen_env_max2 = bus_wr && (bus_addr == 12'h058);
     assign wen_env_max3 = bus_wr && (bus_addr == 12'h05C);
-    assign wen_box0_cond = bus_wr && (bus_addr == 12'h0C0);
-    assign wen_box1_cond = bus_wr && (bus_addr == 12'h0C4);
-    assign wen_box2_cond = bus_wr && (bus_addr == 12'h0C8);
-    assign wen_box3_cond = bus_wr && (bus_addr == 12'h0CC);
-    assign wen_box4_cond = bus_wr && (bus_addr == 12'h0D0);
-    assign wen_box5_cond = bus_wr && (bus_addr == 12'h0D4);
-    assign wen_box6_cond = bus_wr && (bus_addr == 12'h0D8);
-    assign wen_box7_cond = bus_wr && (bus_addr == 12'h0DC);
+    assign wen_in0_cond = bus_wr && (bus_addr == 12'h0C0);
+    assign wen_in1_cond = bus_wr && (bus_addr == 12'h0C4);
+    assign wen_in2_cond = bus_wr && (bus_addr == 12'h0C8);
+    assign wen_in3_cond = bus_wr && (bus_addr == 12'h0CC);
     assign wen_l0_waddr = bus_wr && (bus_addr == 12'h100);
     assign wen_l1_waddr = bus_wr && (bus_addr == 12'h110);
     assign wen_l2_waddr = bus_wr && (bus_addr == 12'h120);
@@ -427,13 +419,18 @@ module mlacc #(
             reg_in_cfg_src <= 1'b0;
             reg_in_cfg_auto <= 1'b0;
             reg_in_cfg_any <= 1'b0;
-            reg_in_cfg_wmask <= 8'h00;
+            reg_in_cfg_pack <= 2'h0;
+            reg_in_cfg_wmask <= 4'h0;
             reg_env_mode <= 2'h0;
             reg_env_gate <= 1'b0;
             reg_env_margin <= 8'h00;
             reg_env_k <= 5'h00;
             reg_out_idx_idx <= 8'h00;
+            reg_fifo_offset_offset <= 32'h00000000;
+            reg_fifo_cond_shift <= 5'h00;
+            reg_fifo_cond_signed <= 1'b0;
             reg_res_cfg_word <= 3'h0;
+            reg_res_cfg_pair <= 1'b0;
             reg_res_cfg_when <= 2'h0;
             reg_trip_cfg_hit_en <= 1'b0;
             reg_trip_cfg_src_mask <= 8'h00;
@@ -445,30 +442,18 @@ module mlacc #(
             reg_env_max1_value <= 32'h00000000;
             reg_env_max2_value <= 32'h00000000;
             reg_env_max3_value <= 32'h00000000;
-            reg_box0_cond_offset <= 24'h000000;
-            reg_box0_cond_shift <= 5'h00;
-            reg_box0_cond_signed <= 1'b0;
-            reg_box1_cond_offset <= 24'h000000;
-            reg_box1_cond_shift <= 5'h00;
-            reg_box1_cond_signed <= 1'b0;
-            reg_box2_cond_offset <= 24'h000000;
-            reg_box2_cond_shift <= 5'h00;
-            reg_box2_cond_signed <= 1'b0;
-            reg_box3_cond_offset <= 24'h000000;
-            reg_box3_cond_shift <= 5'h00;
-            reg_box3_cond_signed <= 1'b0;
-            reg_box4_cond_offset <= 24'h000000;
-            reg_box4_cond_shift <= 5'h00;
-            reg_box4_cond_signed <= 1'b0;
-            reg_box5_cond_offset <= 24'h000000;
-            reg_box5_cond_shift <= 5'h00;
-            reg_box5_cond_signed <= 1'b0;
-            reg_box6_cond_offset <= 24'h000000;
-            reg_box6_cond_shift <= 5'h00;
-            reg_box6_cond_signed <= 1'b0;
-            reg_box7_cond_offset <= 24'h000000;
-            reg_box7_cond_shift <= 5'h00;
-            reg_box7_cond_signed <= 1'b0;
+            reg_in0_cond_offset <= 24'h000000;
+            reg_in0_cond_shift <= 5'h00;
+            reg_in0_cond_signed <= 1'b0;
+            reg_in1_cond_offset <= 24'h000000;
+            reg_in1_cond_shift <= 5'h00;
+            reg_in1_cond_signed <= 1'b0;
+            reg_in2_cond_offset <= 24'h000000;
+            reg_in2_cond_shift <= 5'h00;
+            reg_in2_cond_signed <= 1'b0;
+            reg_in3_cond_offset <= 24'h000000;
+            reg_in3_cond_shift <= 5'h00;
+            reg_in3_cond_signed <= 1'b0;
             reg_l0_waddr_addr <= 32'h00000000;
             reg_l1_waddr_addr <= 32'h00000000;
             reg_l2_waddr_addr <= 32'h00000000;
@@ -511,13 +496,18 @@ module mlacc #(
             if (wen_in_cfg) reg_in_cfg_src <= bus_wdata[0:0];
             if (wen_in_cfg) reg_in_cfg_auto <= bus_wdata[1:1];
             if (wen_in_cfg) reg_in_cfg_any <= bus_wdata[2:2];
-            if (wen_in_cfg) reg_in_cfg_wmask <= bus_wdata[15:8];
+            if (wen_in_cfg) reg_in_cfg_pack <= bus_wdata[5:4];
+            if (wen_in_cfg) reg_in_cfg_wmask <= bus_wdata[11:8];
             if (wen_env) reg_env_mode <= bus_wdata[1:0];
             if (wen_env) reg_env_gate <= bus_wdata[2:2];
             if (wen_env) reg_env_margin <= bus_wdata[15:8];
             if (wen_env) reg_env_k <= bus_wdata[20:16];
             if (wen_out_idx) reg_out_idx_idx <= bus_wdata[7:0];
+            if (wen_fifo_offset) reg_fifo_offset_offset <= bus_wdata[31:0];
+            if (wen_fifo_cond) reg_fifo_cond_shift <= bus_wdata[4:0];
+            if (wen_fifo_cond) reg_fifo_cond_signed <= bus_wdata[8:8];
             if (wen_res_cfg) reg_res_cfg_word <= bus_wdata[2:0];
+            if (wen_res_cfg) reg_res_cfg_pair <= bus_wdata[6:6];
             if (wen_res_cfg) reg_res_cfg_when <= bus_wdata[5:4];
             if (wen_trip_cfg) reg_trip_cfg_hit_en <= bus_wdata[0:0];
             if (wen_trip_cfg) reg_trip_cfg_src_mask <= bus_wdata[15:8];
@@ -529,30 +519,18 @@ module mlacc #(
             if (wen_env_max1) reg_env_max1_value <= bus_wdata[31:0];
             if (wen_env_max2) reg_env_max2_value <= bus_wdata[31:0];
             if (wen_env_max3) reg_env_max3_value <= bus_wdata[31:0];
-            if (wen_box0_cond) reg_box0_cond_offset <= bus_wdata[23:0];
-            if (wen_box0_cond) reg_box0_cond_shift <= bus_wdata[28:24];
-            if (wen_box0_cond) reg_box0_cond_signed <= bus_wdata[31:31];
-            if (wen_box1_cond) reg_box1_cond_offset <= bus_wdata[23:0];
-            if (wen_box1_cond) reg_box1_cond_shift <= bus_wdata[28:24];
-            if (wen_box1_cond) reg_box1_cond_signed <= bus_wdata[31:31];
-            if (wen_box2_cond) reg_box2_cond_offset <= bus_wdata[23:0];
-            if (wen_box2_cond) reg_box2_cond_shift <= bus_wdata[28:24];
-            if (wen_box2_cond) reg_box2_cond_signed <= bus_wdata[31:31];
-            if (wen_box3_cond) reg_box3_cond_offset <= bus_wdata[23:0];
-            if (wen_box3_cond) reg_box3_cond_shift <= bus_wdata[28:24];
-            if (wen_box3_cond) reg_box3_cond_signed <= bus_wdata[31:31];
-            if (wen_box4_cond) reg_box4_cond_offset <= bus_wdata[23:0];
-            if (wen_box4_cond) reg_box4_cond_shift <= bus_wdata[28:24];
-            if (wen_box4_cond) reg_box4_cond_signed <= bus_wdata[31:31];
-            if (wen_box5_cond) reg_box5_cond_offset <= bus_wdata[23:0];
-            if (wen_box5_cond) reg_box5_cond_shift <= bus_wdata[28:24];
-            if (wen_box5_cond) reg_box5_cond_signed <= bus_wdata[31:31];
-            if (wen_box6_cond) reg_box6_cond_offset <= bus_wdata[23:0];
-            if (wen_box6_cond) reg_box6_cond_shift <= bus_wdata[28:24];
-            if (wen_box6_cond) reg_box6_cond_signed <= bus_wdata[31:31];
-            if (wen_box7_cond) reg_box7_cond_offset <= bus_wdata[23:0];
-            if (wen_box7_cond) reg_box7_cond_shift <= bus_wdata[28:24];
-            if (wen_box7_cond) reg_box7_cond_signed <= bus_wdata[31:31];
+            if (wen_in0_cond) reg_in0_cond_offset <= bus_wdata[23:0];
+            if (wen_in0_cond) reg_in0_cond_shift <= bus_wdata[28:24];
+            if (wen_in0_cond) reg_in0_cond_signed <= bus_wdata[31:31];
+            if (wen_in1_cond) reg_in1_cond_offset <= bus_wdata[23:0];
+            if (wen_in1_cond) reg_in1_cond_shift <= bus_wdata[28:24];
+            if (wen_in1_cond) reg_in1_cond_signed <= bus_wdata[31:31];
+            if (wen_in2_cond) reg_in2_cond_offset <= bus_wdata[23:0];
+            if (wen_in2_cond) reg_in2_cond_shift <= bus_wdata[28:24];
+            if (wen_in2_cond) reg_in2_cond_signed <= bus_wdata[31:31];
+            if (wen_in3_cond) reg_in3_cond_offset <= bus_wdata[23:0];
+            if (wen_in3_cond) reg_in3_cond_shift <= bus_wdata[28:24];
+            if (wen_in3_cond) reg_in3_cond_signed <= bus_wdata[31:31];
             if (wen_l0_waddr) reg_l0_waddr_addr <= bus_wdata[31:0];
             if (wen_l1_waddr) reg_l1_waddr_addr <= bus_wdata[31:0];
             if (wen_l2_waddr) reg_l2_waddr_addr <= bus_wdata[31:0];
@@ -631,13 +609,18 @@ module mlacc #(
     assign in_cfg_src = reg_in_cfg_src;
     assign in_cfg_auto = reg_in_cfg_auto;
     assign in_cfg_any = reg_in_cfg_any;
+    assign in_cfg_pack = reg_in_cfg_pack;
     assign in_cfg_wmask = reg_in_cfg_wmask;
     assign env_mode = reg_env_mode;
     assign env_gate = reg_env_gate;
     assign env_margin = reg_env_margin;
     assign env_k = reg_env_k;
     assign out_idx_idx = reg_out_idx_idx;
+    assign fifo_offset_offset = reg_fifo_offset_offset;
+    assign fifo_cond_shift = reg_fifo_cond_shift;
+    assign fifo_cond_signed = reg_fifo_cond_signed;
     assign res_cfg_word = reg_res_cfg_word;
+    assign res_cfg_pair = reg_res_cfg_pair;
     assign res_cfg_when = reg_res_cfg_when;
     assign trip_cfg_hit_en = reg_trip_cfg_hit_en;
     assign trip_cfg_src_mask = reg_trip_cfg_src_mask;
@@ -649,30 +632,18 @@ module mlacc #(
     assign env_max_value[1*32 +: 32] = reg_env_max1_value;
     assign env_max_value[2*32 +: 32] = reg_env_max2_value;
     assign env_max_value[3*32 +: 32] = reg_env_max3_value;
-    assign box_cond_offset[0*24 +: 24] = reg_box0_cond_offset;
-    assign box_cond_shift[0*5 +: 5] = reg_box0_cond_shift;
-    assign box_cond_signed[0*1 +: 1] = reg_box0_cond_signed;
-    assign box_cond_offset[1*24 +: 24] = reg_box1_cond_offset;
-    assign box_cond_shift[1*5 +: 5] = reg_box1_cond_shift;
-    assign box_cond_signed[1*1 +: 1] = reg_box1_cond_signed;
-    assign box_cond_offset[2*24 +: 24] = reg_box2_cond_offset;
-    assign box_cond_shift[2*5 +: 5] = reg_box2_cond_shift;
-    assign box_cond_signed[2*1 +: 1] = reg_box2_cond_signed;
-    assign box_cond_offset[3*24 +: 24] = reg_box3_cond_offset;
-    assign box_cond_shift[3*5 +: 5] = reg_box3_cond_shift;
-    assign box_cond_signed[3*1 +: 1] = reg_box3_cond_signed;
-    assign box_cond_offset[4*24 +: 24] = reg_box4_cond_offset;
-    assign box_cond_shift[4*5 +: 5] = reg_box4_cond_shift;
-    assign box_cond_signed[4*1 +: 1] = reg_box4_cond_signed;
-    assign box_cond_offset[5*24 +: 24] = reg_box5_cond_offset;
-    assign box_cond_shift[5*5 +: 5] = reg_box5_cond_shift;
-    assign box_cond_signed[5*1 +: 1] = reg_box5_cond_signed;
-    assign box_cond_offset[6*24 +: 24] = reg_box6_cond_offset;
-    assign box_cond_shift[6*5 +: 5] = reg_box6_cond_shift;
-    assign box_cond_signed[6*1 +: 1] = reg_box6_cond_signed;
-    assign box_cond_offset[7*24 +: 24] = reg_box7_cond_offset;
-    assign box_cond_shift[7*5 +: 5] = reg_box7_cond_shift;
-    assign box_cond_signed[7*1 +: 1] = reg_box7_cond_signed;
+    assign in_cond_offset[0*24 +: 24] = reg_in0_cond_offset;
+    assign in_cond_shift[0*5 +: 5] = reg_in0_cond_shift;
+    assign in_cond_signed[0*1 +: 1] = reg_in0_cond_signed;
+    assign in_cond_offset[1*24 +: 24] = reg_in1_cond_offset;
+    assign in_cond_shift[1*5 +: 5] = reg_in1_cond_shift;
+    assign in_cond_signed[1*1 +: 1] = reg_in1_cond_signed;
+    assign in_cond_offset[2*24 +: 24] = reg_in2_cond_offset;
+    assign in_cond_shift[2*5 +: 5] = reg_in2_cond_shift;
+    assign in_cond_signed[2*1 +: 1] = reg_in2_cond_signed;
+    assign in_cond_offset[3*24 +: 24] = reg_in3_cond_offset;
+    assign in_cond_shift[3*5 +: 5] = reg_in3_cond_shift;
+    assign in_cond_signed[3*1 +: 1] = reg_in3_cond_signed;
     assign l_waddr_addr[0*32 +: 32] = reg_l0_waddr_addr;
     assign l_waddr_addr[1*32 +: 32] = reg_l1_waddr_addr;
     assign l_waddr_addr[2*32 +: 32] = reg_l2_waddr_addr;
@@ -796,12 +767,13 @@ module mlacc #(
                     bus_rdata[0:0] = in_cfg_src;
                     bus_rdata[1:1] = in_cfg_auto;
                     bus_rdata[2:2] = in_cfg_any;
-                    bus_rdata[15:8] = in_cfg_wmask;
+                    bus_rdata[5:4] = in_cfg_pack;
+                    bus_rdata[11:8] = in_cfg_wmask;
                 end
                 12'h02C: begin
                     bus_rdata[8:0] = in_stat_bytes;
                     bus_rdata[19:16] = in_stat_level;
-                    bus_rdata[31:24] = in_stat_pend;
+                    bus_rdata[27:24] = in_stat_pend;
                 end
                 12'h030: begin
                     bus_rdata[1:0] = env_mode;
@@ -831,11 +803,19 @@ module mlacc #(
                 12'h084: begin
                     // no readable fields
                 end
+                12'h0D0: begin
+                    bus_rdata[31:0] = fifo_offset_offset;
+                end
+                12'h0D4: begin
+                    bus_rdata[4:0] = fifo_cond_shift;
+                    bus_rdata[8:8] = fifo_cond_signed;
+                end
                 12'h0BC: begin
                     bus_rdata[31:0] = runs_count;
                 end
                 12'h0B4: begin
                     bus_rdata[2:0] = res_cfg_word;
+                    bus_rdata[6:6] = res_cfg_pair;
                     bus_rdata[5:4] = res_cfg_when;
                 end
                 12'h0B8: begin
@@ -878,44 +858,24 @@ module mlacc #(
                     bus_rdata[31:0] = env_max_value[127:96];
                 end
                 12'h0C0: begin
-                    bus_rdata[23:0] = box_cond_offset[23:0];
-                    bus_rdata[28:24] = box_cond_shift[4:0];
-                    bus_rdata[31:31] = box_cond_signed[0:0];
+                    bus_rdata[23:0] = in_cond_offset[23:0];
+                    bus_rdata[28:24] = in_cond_shift[4:0];
+                    bus_rdata[31:31] = in_cond_signed[0:0];
                 end
                 12'h0C4: begin
-                    bus_rdata[23:0] = box_cond_offset[47:24];
-                    bus_rdata[28:24] = box_cond_shift[9:5];
-                    bus_rdata[31:31] = box_cond_signed[1:1];
+                    bus_rdata[23:0] = in_cond_offset[47:24];
+                    bus_rdata[28:24] = in_cond_shift[9:5];
+                    bus_rdata[31:31] = in_cond_signed[1:1];
                 end
                 12'h0C8: begin
-                    bus_rdata[23:0] = box_cond_offset[71:48];
-                    bus_rdata[28:24] = box_cond_shift[14:10];
-                    bus_rdata[31:31] = box_cond_signed[2:2];
+                    bus_rdata[23:0] = in_cond_offset[71:48];
+                    bus_rdata[28:24] = in_cond_shift[14:10];
+                    bus_rdata[31:31] = in_cond_signed[2:2];
                 end
                 12'h0CC: begin
-                    bus_rdata[23:0] = box_cond_offset[95:72];
-                    bus_rdata[28:24] = box_cond_shift[19:15];
-                    bus_rdata[31:31] = box_cond_signed[3:3];
-                end
-                12'h0D0: begin
-                    bus_rdata[23:0] = box_cond_offset[119:96];
-                    bus_rdata[28:24] = box_cond_shift[24:20];
-                    bus_rdata[31:31] = box_cond_signed[4:4];
-                end
-                12'h0D4: begin
-                    bus_rdata[23:0] = box_cond_offset[143:120];
-                    bus_rdata[28:24] = box_cond_shift[29:25];
-                    bus_rdata[31:31] = box_cond_signed[5:5];
-                end
-                12'h0D8: begin
-                    bus_rdata[23:0] = box_cond_offset[167:144];
-                    bus_rdata[28:24] = box_cond_shift[34:30];
-                    bus_rdata[31:31] = box_cond_signed[6:6];
-                end
-                12'h0DC: begin
-                    bus_rdata[23:0] = box_cond_offset[191:168];
-                    bus_rdata[28:24] = box_cond_shift[39:35];
-                    bus_rdata[31:31] = box_cond_signed[7:7];
+                    bus_rdata[23:0] = in_cond_offset[95:72];
+                    bus_rdata[28:24] = in_cond_shift[19:15];
+                    bus_rdata[31:31] = in_cond_signed[3:3];
                 end
                 12'h100: begin
                     bus_rdata[31:0] = l_waddr_addr[31:0];
@@ -1116,9 +1076,11 @@ module mlacc #(
     //  - bulk (SRC 0): IN_DATA / IN_SOW -> FIFO in ({SOW, PSTRB, word}) -> buffer A at the window's count (IN_STAT.BYTES).
     //    One buffer write a clock: a whole word when its 4 lanes are enabled, none of it taken yet, the address word aligned
     //    and 4 bytes fit; else one byte (the lowest lane left). Window size: L0_SHAPE.K (0 or above BUFA: BUFA). A write
-    //    while the FIFO is full is dropped and sets STATUS.OVR; the bus is never stalled.
-    //  - mailbox (SRC 1, S_LOAD): box k = [31:24] TAG | [23:0] value -> int8 input k = clamp((value - OFFSET) >> SHIFT)
-    //    (BOXk_COND), one box a clock through one shared unit (load_k 0..7), then inputs 8-15 cleared (load_k 8, 9).
+    //    while the FIFO is full is dropped and sets STATUS.OVR; the bus is never stalled. IN_CFG.PACK 1 / 2 (req-ml-20):
+    //    16- or 32-bit values, one a clock through the shared converter (FIFO_OFFSET / FIFO_COND) as one int8 byte; a
+    //    value with a lane missing gives no input.
+    //  - mailbox (SRC 1, S_LOAD): box 4+j = [31:24] TAG | [23:0] value -> int8 input j = clamp((value - OFFSET) >> SHIFT)
+    //    (INj_COND), one box a clock through the shared converter (load_k 0..3), then inputs 4-15 cleared (load_k 4..6).
     // ------------------------------------------------------------------------------------------------------------------------
     localparam int AWA = $clog2(BUFA);
 
@@ -1147,13 +1109,38 @@ module mlacc #(
     wire [3:0]  q_strb   = fifo_in_rdata[35:32];
     wire [31:0] q_data   = fifo_in_rdata[31:0];
     wire [3:0]  q_left   = q_strb & ~wdone;
+    // IN_CFG.PACK 1 / 2 (req-ml-20): one value a clock; PACK 3 (reserved) acts as 2
+    wire        pk_wide  = (in_cfg_pack != 2'd0);
+    wire        pk_16    = (in_cfg_pack == 2'd1);
+    wire        h0_ok    = (q_strb[1:0] == 2'b11) && !wdone[0];      // 16-bit half 0 there, not taken yet
+    wire        h1_ok    = (q_strb[3:2] == 2'b11);                   // 16-bit half 1 there (taken last)
+    wire        w_has    = pk_16 ? (h0_ok || h1_ok) : (q_strb == 4'hF); // the entry gives a value this clock
+    wire        w_half   = !h0_ok;                                   // 16-bit: the half converted this clock
+    wire        w_last   = !pk_16 || !(h0_ok && h1_ok);              // no value of the entry is left after this clock
+
+    // ---- the int8 converter, shared: a box in S_LOAD (24-bit, INj_COND), else a bulk value (FIFO_OFFSET / FIFO_COND).
+    //      int8 = clamp((value - OFFSET) >>> SHIFT, -128, 127), value and offset signed or unsigned. ----
+    wire               cv_box  = (state == S_LOAD);
+    wire [31:0]        bx      = mb_words[32 * load_k[1:0] +: 32];
+    wire [23:0]        bx_off  = in_cond_offset[24 * load_k[1:0] +: 24];
+    wire [15:0]        fv16    = q_data[16 * w_half +: 16];
+    wire               cv_sgn  = cv_box ? in_cond_signed[load_k[1:0]] : fifo_cond_signed;
+    wire [4:0]         cv_sh   = cv_box ? in_cond_shift[5 * load_k[1:0] +: 5] : fifo_cond_shift;
+    wire signed [33:0] cv_v    = cv_box ? (cv_sgn ? {{10{bx[23]}}, bx[23:0]} : {10'd0, bx[23:0]})
+                               : pk_16  ? (cv_sgn ? {{18{fv16[15]}}, fv16} : {18'd0, fv16})
+                               :          (cv_sgn ? {{2{q_data[31]}}, q_data} : {2'd0, q_data});
+    wire signed [33:0] cv_o    = cv_box ? (cv_sgn ? {{10{bx_off[23]}}, bx_off} : {10'd0, bx_off})
+                               :          (cv_sgn ? {{2{fifo_offset_offset[31]}}, fifo_offset_offset} : {2'd0, fifo_offset_offset});
+    wire signed [33:0] cv_d    = cv_v - cv_o;
+    wire signed [33:0] cv_s    = cv_d >>> cv_sh;
+    wire [7:0]         cv_in8  = (cv_s > 34'sd127) ? 8'h7F : (cv_s < -34'sd128) ? 8'h80 : cv_s[7:0];
     wire [8:0]  eptr     = (q_sow && wdone == 4'h0) ? 9'd0 : wptr;    // a SOW entry restarts the window
     wire        win_full = (wptr >= win_size);
     wire        fill     = !fifo_in_empty && (eptr < win_size) && !busy && !in_cfg_src && !flush_wr;
-    wire        f_word   = (wdone == 4'h0) && (q_strb == 4'hF) && (eptr[1:0] == 2'd0) && ({1'b0, eptr} + 10'd4 <= {1'b0, win_size});
+    wire        f_word   = !pk_wide && (wdone == 4'h0) && (q_strb == 4'hF) && (eptr[1:0] == 2'd0) && ({1'b0, eptr} + 10'd4 <= {1'b0, win_size});
     wire [1:0]  f_lane   = q_left[0] ? 2'd0 : q_left[1] ? 2'd1 : q_left[2] ? 2'd2 : 2'd3;
     wire        f_lastl  = ((q_left & ~(4'h1 << f_lane)) == 4'h0);
-    assign fifo_in_pop = fill && (f_word || f_lastl);
+    assign fifo_in_pop = fill && (pk_wide ? w_last : (f_word || f_lastl));
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -1161,7 +1148,10 @@ module mlacc #(
         end else if (flush_wr) begin
             wptr <= 9'd0; wdone <= 4'h0;
         end else begin
-            if (fill) begin
+            if (fill && pk_wide) begin
+                wptr  <= w_has ? eptr + 9'd1 : eptr;    // a value-less entry still restarts the window (SOW)
+                wdone <= (pk_16 && !w_last) ? 4'h1 : 4'h0;
+            end else if (fill) begin
                 if (f_word) begin
                     wptr <= eptr + 9'd4;
                 end else begin
@@ -1173,31 +1163,23 @@ module mlacc #(
         end
     end
 
-    // ---- mailbox box -> int8 input (one shared unit, box load_k) ----
-    wire [31:0]        bx      = mb_words[32 * load_k[2:0] +: 32];
-    wire [23:0]        bx_off  = box_cond_offset[24 * load_k[2:0] +: 24];
-    wire [4:0]         bx_sh   = box_cond_shift[5 * load_k[2:0] +: 5];
-    wire               bx_sgn  = box_cond_signed[load_k[2:0]];
-    wire signed [25:0] bx_v    = bx_sgn ? {{2{bx[23]}}, bx[23:0]} : {2'b00, bx[23:0]};
-    wire signed [25:0] bx_o    = bx_sgn ? {{2{bx_off[23]}}, bx_off} : {2'b00, bx_off};
-    wire signed [25:0] bx_d    = bx_v - bx_o;
-    wire signed [25:0] bx_s    = bx_d >>> bx_sh;
-    wire [7:0]         bx_in   = (bx_s > 26'sd127) ? 8'h7F : (bx_s < -26'sd128) ? 8'h80 : bx_s[7:0];
-    wire               ld_box  = (state == S_LOAD) && !load_k[3];   // load_k 0..7: a byte; 8, 9: a cleared word
+    // ---- mailbox box -> int8 input (input load_k from box 4 + load_k, through the shared converter above) ----
+    wire [7:0]         bx_in   = cv_in8;
+    wire               ld_box  = (state == S_LOAD) && (load_k < 4'd4);   // load_k 0..3: a byte (inputs 0-3); 4..6: a cleared word (inputs 4-15)
 
     // buffer A: written by the bulk FIFO (SRC 0), the mailbox load (S_LOAD) or the results of L1 / L3 (S_NET); read at
     // chunk 0 by the envelope, at the sequencer's chunk while L0 / L2 run, else at OUT_DATA's word
     wire        net_wr_a, net_wr_b, net_word;     // network results (defined with the engine)
     wire [8:0]  net_out;
     wire [31:0] net_data;
-    assign bufa_wr_en    = fill | (state == S_LOAD) | net_wr_a;
+    assign bufa_wr_en    = (fill && (!pk_wide || w_has)) | (state == S_LOAD) | net_wr_a;
     assign bufa_wr_word  = (state == S_LOAD) ? !ld_box : net_wr_a ? net_word : f_word;
-    assign bufa_wr_addr  = (state == S_LOAD) ? (ld_box ? AWA'(load_k[2:0]) : AWA'({load_k[0] ? 4'd12 : 4'd8}))
+    assign bufa_wr_addr  = (state == S_LOAD) ? (ld_box ? AWA'(load_k[1:0]) : AWA'({load_k[2:0] - 3'd3, 2'b00}))
                          : net_wr_a ? (net_word ? AWA'({net_out, 2'b00}) : AWA'(net_out))
                          : AWA'(eptr);
     assign bufa_wr_data  = (state == S_LOAD) ? (ld_box ? {24'd0, bx_in} : 32'h0000_0000)
                          : net_wr_a ? net_data
-                         : f_word ? q_data : {24'd0, q_data[8 * f_lane +: 8]};
+                         : f_word ? q_data : pk_wide ? {24'd0, cv_in8} : {24'd0, q_data[8 * f_lane +: 8]};
     localparam int CWA = $clog2(BUFA / 16);
     localparam int CWB = $clog2(BUFB / 16);
     wire        net_rd_a, net_rd_b;               // the sequencer reads its source buffer
@@ -1205,22 +1187,23 @@ module mlacc #(
     assign bufa_rd_chunk = (state == S_ENV) ? '0 : net_rd_a ? CWA'(net_chunk) : out_idx_idx[CWA+1:2];
 
     // ---- box requests (IN_CFG.ANY / WMASK) ----
-    reg  [7:0] pend;                            // ANY: one request per box; ALL: the WMASK boxes written
-    reg  [2:0] rr_box;                          // ANY: the box after the last one served
-    wire [7:0] wm      = in_cfg_wmask;
-    reg  [2:0] pick, low_wm;
+    // bit j of pend / wm / mb_written: box 4+j (the ML window, adr psm-mailbox-v2)
+    reg  [3:0] pend;                            // ANY: one request per box; ALL: the WMASK boxes written
+    reg  [1:0] rr_box;                          // ANY: the window box after the last one served
+    wire [3:0] wm      = in_cfg_wmask;
+    reg  [1:0] pick, low_wm;
     reg        pick_ok;
     integer    bi;
     always @(*) begin
-        pick = 3'd0; pick_ok = 1'b0; low_wm = 3'd0;
-        for (bi = 7; bi >= 0; bi = bi - 1)
-            if (wm[bi]) low_wm = bi[2:0];
-        for (bi = 0; bi < 8; bi = bi + 1)
-            if (!pick_ok && pend[(rr_box + bi[2:0]) & 3'd7]) begin pick_ok = 1'b1; pick = (rr_box + bi[2:0]) & 3'd7; end
+        pick = 2'd0; pick_ok = 1'b0; low_wm = 2'd0;
+        for (bi = 3; bi >= 0; bi = bi - 1)
+            if (wm[bi]) low_wm = bi[1:0];
+        for (bi = 0; bi < 4; bi = bi + 1)
+            if (!pick_ok && pend[rr_box + bi[1:0]]) begin pick_ok = 1'b1; pick = rr_box + bi[1:0]; end
     end
     wire       any_trig = in_cfg_any && pick_ok;
-    wire       all_trig = !in_cfg_any && (wm != 8'h00) && ((pend & wm) == wm);
-    wire [2:0] req_box  = in_cfg_any ? pick : low_wm;
+    wire       all_trig = !in_cfg_any && (wm != 4'h0) && ((pend & wm) == wm);
+    wire [1:0] req_j    = in_cfg_any ? pick : low_wm;   // the requesting box is 4 + req_j
 
     // ------------------------------------------------------------------------------------------------------------------------
     // Run control: START / RUN_NOW / AUTO, EN aborts
@@ -1273,8 +1256,8 @@ module mlacc #(
         if (!rst_n) begin
             state      <= S_IDLE;
             load_k     <= 4'd0;
-            pend       <= 8'h00;
-            rr_box     <= 3'd0;
+            pend       <= 4'h0;
+            rr_box     <= 2'd0;
             tag_q      <= 8'h00;
             req_q      <= 3'd0;
             boxreq_q   <= 1'b0;
@@ -1288,16 +1271,16 @@ module mlacc #(
             // box requests: a write of a WMASK box is pending until a run serves it (a write in the clock of the
             // start counts for the next one)
             if (flush_wr)
-                pend <= 8'h00;
+                pend <= 4'h0;
             else if (box_start)
-                pend <= (in_cfg_any ? (pend & ~(8'h01 << pick)) : 8'h00) | (mb_written & wm);
+                pend <= (in_cfg_any ? (pend & ~(4'h1 << pick)) : 4'h0) | (mb_written & wm);
             else
                 pend <= pend | (mb_written & wm);
-            if (box_start && in_cfg_any) rr_box <= pick + 3'd1;
+            if (box_start && in_cfg_any) rr_box <= pick + 2'd1;
             if (start) begin
                 boxreq_q <= box_start;
-                req_q    <= box_start ? req_box : 3'd0;
-                tag_q    <= box_start ? mb_words[32 * req_box + 24 +: 8] : 8'h00;
+                req_q    <= box_start ? {1'b1, req_j} : 3'd0;                 // the box number, 4-7
+                tag_q    <= box_start ? mb_words[32 * req_j + 24 +: 8] : 8'h00;
             end
 
             // the run
@@ -1310,7 +1293,7 @@ module mlacc #(
                 case (state)
                     S_LOAD: begin
                         load_k <= load_k + 4'd1;
-                        if (load_k == 4'd9) state <= S_ENV;
+                        if (load_k == 4'd6) state <= S_ENV;
                     end
                     S_ENV: begin
                         flags_q <= env_detect ? envc_flags : 16'h0;
@@ -1421,7 +1404,8 @@ module mlacc #(
     end
     assign res_wr          = res_wr_q;
     assign res_word        = resword_q;
-    assign res_idx         = res_cfg_word;
+    // RES_CFG.PAIR: a run that served a request of box 4+j answers in box j (resword_q holds that run: BOXREQ, REQ)
+    assign res_idx         = (res_cfg_pair && resword_q[0]) ? {1'b0, resword_q[6:5]} : res_cfg_word;
     assign trip_req        = trip_q;
     assign status_rerr_set = res_err;
     assign resword_boxreq  = resword_q[0];

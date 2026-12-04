@@ -7,7 +7,6 @@ module irq_router (
     input  wire psme0_irq0,  // psme0.irq0: 6 PSME0_IRQ0
     input  wire psml0_irq0,  // psml0.irq0: 7 PSML0_IRQ0
     input  wire timer0_timer_irq_0,  // timer0.timer_irq[0]: 9 TIMER0_0
-    input  wire psml1_irq0,  // psml1.irq0: 10 PSML1_IRQ0
     input  wire mlacc0_mlacc_irq,  // mlacc0.mlacc_irq: 11 MLACC0
     input  wire sio0_timer_irq_c0,  // sio0.timer_irq_c0: 12 MTIMECMP_C0
     input  wire sio0_timer_irq_c1,  // sio0.timer_irq_c1: 13 MTIMECMP_C1
@@ -71,7 +70,7 @@ module irq_router (
     input  wire adc0_adc_irq_2,  // adc0.adc_irq[2]: 74 ADC0_TIMEOUT
     input  wire psme0_irq1,  // psme0.irq1: 75 PSME0_IRQ1
     input  wire psml0_irq1,  // psml0.irq1: 76 PSML0_IRQ1
-    input  wire psml1_irq1,  // psml1.irq1: 77 PSML1_IRQ1
+    input  wire psmshr0_shr_irq,  // psmshr0.shr_irq: 78 PSMSHR0
     input  wire rcc0_ready_clk_0,  // rcc0.ready_clk[0]: 79 CLK_READY_PIN
     input  wire rcc0_ready_clk_1,  // rcc0.ready_clk[1]: 80 CLK_READY_ROSC
 
@@ -94,7 +93,7 @@ module irq_router (
     assign core0_irq[7] = psml0_irq0;  // 7 PSML0_IRQ0
     assign core0_irq[8] = 1'h0;
     assign core0_irq[9] = timer0_timer_irq_0;  // 9 TIMER0_0
-    assign core0_irq[10] = psml1_irq0;  // 10 PSML1_IRQ0
+    assign core0_irq[10] = 1'h0;
     assign core0_irq[11] = mlacc0_mlacc_irq;  // 11 MLACC0
     assign core0_irq[12] = sio0_timer_irq_c0;  // 12 MTIMECMP_C0
     assign core0_irq[13] = sio0_timer_irq_c1;  // 13 MTIMECMP_C1
@@ -159,8 +158,8 @@ module irq_router (
     assign core0_irq[74] = adc0_adc_irq_2;  // 74 ADC0_TIMEOUT
     assign core0_irq[75] = psme0_irq1;  // 75 PSME0_IRQ1
     assign core0_irq[76] = psml0_irq1;  // 76 PSML0_IRQ1
-    assign core0_irq[77] = psml1_irq1;  // 77 PSML1_IRQ1
-    assign core0_irq[78] = 1'h0;
+    assign core0_irq[77] = 1'h0;
+    assign core0_irq[78] = psmshr0_shr_irq;  // 78 PSMSHR0
     assign core0_irq[79] = rcc0_ready_clk_0;  // 79 CLK_READY_PIN
     assign core0_irq[80] = rcc0_ready_clk_1;  // 80 CLK_READY_ROSC
     // core1.irq
@@ -173,7 +172,7 @@ module irq_router (
     assign core1_irq[7] = psml0_irq0;  // 7 PSML0_IRQ0
     assign core1_irq[8] = 1'h0;
     assign core1_irq[9] = timer0_timer_irq_0;  // 9 TIMER0_0
-    assign core1_irq[10] = psml1_irq0;  // 10 PSML1_IRQ0
+    assign core1_irq[10] = 1'h0;
     assign core1_irq[11] = mlacc0_mlacc_irq;  // 11 MLACC0
     assign core1_irq[12] = sio0_timer_irq_c0;  // 12 MTIMECMP_C0
     assign core1_irq[13] = sio0_timer_irq_c1;  // 13 MTIMECMP_C1
@@ -238,8 +237,8 @@ module irq_router (
     assign core1_irq[74] = adc0_adc_irq_2;  // 74 ADC0_TIMEOUT
     assign core1_irq[75] = psme0_irq1;  // 75 PSME0_IRQ1
     assign core1_irq[76] = psml0_irq1;  // 76 PSML0_IRQ1
-    assign core1_irq[77] = psml1_irq1;  // 77 PSML1_IRQ1
-    assign core1_irq[78] = 1'h0;
+    assign core1_irq[77] = 1'h0;
+    assign core1_irq[78] = psmshr0_shr_irq;  // 78 PSMSHR0
     assign core1_irq[79] = rcc0_ready_clk_0;  // 79 CLK_READY_PIN
     assign core1_irq[80] = rcc0_ready_clk_1;  // 80 CLK_READY_ROSC
 

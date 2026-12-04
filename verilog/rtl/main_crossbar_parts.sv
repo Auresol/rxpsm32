@@ -19,16 +19,16 @@ module main_crossbar_core0_data_decoder (
     input  wire m_hexcl,
 
     // slave side, one entry per slave (index = address order)
-    output wire [15:0][31:0] s_haddr,
-    output wire [15:0] s_hwrite,
-    output wire [15:0][1:0] s_htrans,
-    output wire [15:0][2:0] s_hsize,
-    output wire [15:0][31:0] s_hwdata,
-    input  wire [15:0][31:0] s_hrdata,
-    input  wire [15:0] s_hready,
-    input  wire [15:0] s_hresp,
-    output wire [15:0] s_hexcl,
-    input  wire [15:0] s_gnt,  // s_gnt[i]: slave i's mux accepted this master's request this cycle
+    output wire [14:0][31:0] s_haddr,
+    output wire [14:0] s_hwrite,
+    output wire [14:0][1:0] s_htrans,
+    output wire [14:0][2:0] s_hsize,
+    output wire [14:0][31:0] s_hwdata,
+    input  wire [14:0][31:0] s_hrdata,
+    input  wire [14:0] s_hready,
+    input  wire [14:0] s_hresp,
+    output wire [14:0] s_hexcl,
+    input  wire [14:0] s_gnt,  // s_gnt[i]: slave i's mux accepted this master's request this cycle
 
     // master reset fence (adr/master-reset-fence/): while it is up no request is held or presented; the answer says none is held
     input  wire fence,
@@ -50,11 +50,10 @@ module main_crossbar_core0_data_decoder (
     localparam DMA0 = 11;  // 0x50000000 + 0x4000
     localparam PSME0 = 12;  // 0x50200000 + 0x1000
     localparam PSML0 = 13;  // 0x50300000 + 0x1000
-    localparam PSML1 = 14;  // 0x50400000 + 0x1000
-    localparam PSMSHR0 = 15;  // 0x50500000 + 0x1000
+    localparam PSMSHR0 = 14;  // 0x50500000 + 0x1000
 
     // Signals shared by the parts below
-    reg  [15:0] dsel_r;         // slave owning the data phase
+    reg  [14:0] dsel_r;         // slave owning the data phase
     reg         err_r;          // data phase belongs to an unmapped address
     reg         err2_r;         // second cycle of the error response
     reg         hold_r;         // a mapped request was not granted and is being held
@@ -69,9 +68,9 @@ module main_crossbar_core0_data_decoder (
     wire [2:0]  a_hsize;
     wire        a_hexcl;
     wire        a_valid;        // the presented request is real
-    wire [15:0] hit;            // the address is in the window of each entry
-    wire [15:0] req;            // hit bits of a valid request
-    wire [15:0] acc;            // entries whose arbiter accepted the request
+    wire [14:0] hit;            // the address is in the window of each entry
+    wire [14:0] req;            // hit bits of a valid request
+    wire [14:0] acc;            // entries whose arbiter accepted the request
     wire        granted;        // some entry accepted the request this cycle
 
     // The request being worked on
@@ -100,10 +99,9 @@ module main_crossbar_core0_data_decoder (
     assign hit[DMA0] = (a_haddr[31:14] == 18'h14000);
     assign hit[PSME0] = (a_haddr[31:12] == 20'h50200);
     assign hit[PSML0] = (a_haddr[31:12] == 20'h50300);
-    assign hit[PSML1] = (a_haddr[31:12] == 20'h50400);
     assign hit[PSMSHR0] = (a_haddr[31:12] == 20'h50500);
     // request: a valid request is aimed at the entry that hits
-    assign req = hit & {16{a_valid}};
+    assign req = hit & {15{a_valid}};
     // accepted: only where the slave's arbiter grants it
     assign acc = req & s_gnt;
     assign granted = |acc;
@@ -111,7 +109,7 @@ module main_crossbar_core0_data_decoder (
     // Registers: data-phase owner and error response
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            dsel_r <= 16'b0;
+            dsel_r <= 15'b0;
             err_r  <= 1'b0;
             err2_r <= 1'b0;
             hold_r <= 1'b0;
@@ -131,7 +129,7 @@ module main_crossbar_core0_data_decoder (
                 dsel_r <= acc;  // this slave owns the data phase
                 hold_r <= 1'b0;
             end else if (!hold_r && m_hready) begin
-                dsel_r <= 16'b0;
+                dsel_r <= 15'b0;
                 hold_r <= |req;  // mapped but not granted: save it
                 if (|req) begin
                     hold_haddr_r <= m_haddr;
@@ -147,8 +145,8 @@ module main_crossbar_core0_data_decoder (
     end
 
     // Request path: fanned out to the entries
-    assign s_haddr = {16{a_haddr}};
-    assign s_hwrite = {16{a_hwrite}};
+    assign s_haddr = {15{a_haddr}};
+    assign s_hwrite = {15{a_hwrite}};
     assign s_htrans[ROM0] = req[ROM0] ? a_htrans : 2'b0;
     assign s_htrans[XIP] = req[XIP] ? a_htrans : 2'b0;
     assign s_htrans[SRAM0] = req[SRAM0] ? a_htrans : 2'b0;
@@ -163,11 +161,10 @@ module main_crossbar_core0_data_decoder (
     assign s_htrans[DMA0] = req[DMA0] ? a_htrans : 2'b0;
     assign s_htrans[PSME0] = req[PSME0] ? a_htrans : 2'b0;
     assign s_htrans[PSML0] = req[PSML0] ? a_htrans : 2'b0;
-    assign s_htrans[PSML1] = req[PSML1] ? a_htrans : 2'b0;
     assign s_htrans[PSMSHR0] = req[PSMSHR0] ? a_htrans : 2'b0;
-    assign s_hsize = {16{a_hsize}};
-    assign s_hwdata = {16{m_hwdata}};
-    assign s_hexcl = {16{a_hexcl}};
+    assign s_hsize = {15{a_hsize}};
+    assign s_hwdata = {15{m_hwdata}};
+    assign s_hexcl = {15{a_hexcl}};
 
     // Ready and response back to the master, from the entry in dsel_r
     // ready: the two-cycle error response, else the owning entry's ready
@@ -188,7 +185,6 @@ module main_crossbar_core0_data_decoder (
         ({32{dsel_r[DMA0]}} & s_hrdata[DMA0]) |
         ({32{dsel_r[PSME0]}} & s_hrdata[PSME0]) |
         ({32{dsel_r[PSML0]}} & s_hrdata[PSML0]) |
-        ({32{dsel_r[PSML1]}} & s_hrdata[PSML1]) |
         ({32{dsel_r[PSMSHR0]}} & s_hrdata[PSMSHR0]);
 
     // Fence answer: the fence is up and no request is saved
@@ -214,16 +210,16 @@ module main_crossbar_core1_data_decoder (
     input  wire m_hexcl,
 
     // slave side, one entry per slave (index = address order)
-    output wire [15:0][31:0] s_haddr,
-    output wire [15:0] s_hwrite,
-    output wire [15:0][1:0] s_htrans,
-    output wire [15:0][2:0] s_hsize,
-    output wire [15:0][31:0] s_hwdata,
-    input  wire [15:0][31:0] s_hrdata,
-    input  wire [15:0] s_hready,
-    input  wire [15:0] s_hresp,
-    output wire [15:0] s_hexcl,
-    input  wire [15:0] s_gnt,  // s_gnt[i]: slave i's mux accepted this master's request this cycle
+    output wire [14:0][31:0] s_haddr,
+    output wire [14:0] s_hwrite,
+    output wire [14:0][1:0] s_htrans,
+    output wire [14:0][2:0] s_hsize,
+    output wire [14:0][31:0] s_hwdata,
+    input  wire [14:0][31:0] s_hrdata,
+    input  wire [14:0] s_hready,
+    input  wire [14:0] s_hresp,
+    output wire [14:0] s_hexcl,
+    input  wire [14:0] s_gnt,  // s_gnt[i]: slave i's mux accepted this master's request this cycle
 
     // master reset fence (adr/master-reset-fence/): while it is up no request is held or presented; the answer says none is held
     input  wire fence,
@@ -245,11 +241,10 @@ module main_crossbar_core1_data_decoder (
     localparam DMA0 = 11;  // 0x50000000 + 0x4000
     localparam PSME0 = 12;  // 0x50200000 + 0x1000
     localparam PSML0 = 13;  // 0x50300000 + 0x1000
-    localparam PSML1 = 14;  // 0x50400000 + 0x1000
-    localparam PSMSHR0 = 15;  // 0x50500000 + 0x1000
+    localparam PSMSHR0 = 14;  // 0x50500000 + 0x1000
 
     // Signals shared by the parts below
-    reg  [15:0] dsel_r;         // slave owning the data phase
+    reg  [14:0] dsel_r;         // slave owning the data phase
     reg         err_r;          // data phase belongs to an unmapped address
     reg         err2_r;         // second cycle of the error response
     reg         hold_r;         // a mapped request was not granted and is being held
@@ -264,9 +259,9 @@ module main_crossbar_core1_data_decoder (
     wire [2:0]  a_hsize;
     wire        a_hexcl;
     wire        a_valid;        // the presented request is real
-    wire [15:0] hit;            // the address is in the window of each entry
-    wire [15:0] req;            // hit bits of a valid request
-    wire [15:0] acc;            // entries whose arbiter accepted the request
+    wire [14:0] hit;            // the address is in the window of each entry
+    wire [14:0] req;            // hit bits of a valid request
+    wire [14:0] acc;            // entries whose arbiter accepted the request
     wire        granted;        // some entry accepted the request this cycle
 
     // The request being worked on
@@ -295,10 +290,9 @@ module main_crossbar_core1_data_decoder (
     assign hit[DMA0] = (a_haddr[31:14] == 18'h14000);
     assign hit[PSME0] = (a_haddr[31:12] == 20'h50200);
     assign hit[PSML0] = (a_haddr[31:12] == 20'h50300);
-    assign hit[PSML1] = (a_haddr[31:12] == 20'h50400);
     assign hit[PSMSHR0] = (a_haddr[31:12] == 20'h50500);
     // request: a valid request is aimed at the entry that hits
-    assign req = hit & {16{a_valid}};
+    assign req = hit & {15{a_valid}};
     // accepted: only where the slave's arbiter grants it
     assign acc = req & s_gnt;
     assign granted = |acc;
@@ -306,7 +300,7 @@ module main_crossbar_core1_data_decoder (
     // Registers: data-phase owner and error response
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            dsel_r <= 16'b0;
+            dsel_r <= 15'b0;
             err_r  <= 1'b0;
             err2_r <= 1'b0;
             hold_r <= 1'b0;
@@ -326,7 +320,7 @@ module main_crossbar_core1_data_decoder (
                 dsel_r <= acc;  // this slave owns the data phase
                 hold_r <= 1'b0;
             end else if (!hold_r && m_hready) begin
-                dsel_r <= 16'b0;
+                dsel_r <= 15'b0;
                 hold_r <= |req;  // mapped but not granted: save it
                 if (|req) begin
                     hold_haddr_r <= m_haddr;
@@ -342,8 +336,8 @@ module main_crossbar_core1_data_decoder (
     end
 
     // Request path: fanned out to the entries
-    assign s_haddr = {16{a_haddr}};
-    assign s_hwrite = {16{a_hwrite}};
+    assign s_haddr = {15{a_haddr}};
+    assign s_hwrite = {15{a_hwrite}};
     assign s_htrans[ROM0] = req[ROM0] ? a_htrans : 2'b0;
     assign s_htrans[XIP] = req[XIP] ? a_htrans : 2'b0;
     assign s_htrans[SRAM0] = req[SRAM0] ? a_htrans : 2'b0;
@@ -358,11 +352,10 @@ module main_crossbar_core1_data_decoder (
     assign s_htrans[DMA0] = req[DMA0] ? a_htrans : 2'b0;
     assign s_htrans[PSME0] = req[PSME0] ? a_htrans : 2'b0;
     assign s_htrans[PSML0] = req[PSML0] ? a_htrans : 2'b0;
-    assign s_htrans[PSML1] = req[PSML1] ? a_htrans : 2'b0;
     assign s_htrans[PSMSHR0] = req[PSMSHR0] ? a_htrans : 2'b0;
-    assign s_hsize = {16{a_hsize}};
-    assign s_hwdata = {16{m_hwdata}};
-    assign s_hexcl = {16{a_hexcl}};
+    assign s_hsize = {15{a_hsize}};
+    assign s_hwdata = {15{m_hwdata}};
+    assign s_hexcl = {15{a_hexcl}};
 
     // Ready and response back to the master, from the entry in dsel_r
     // ready: the two-cycle error response, else the owning entry's ready
@@ -383,7 +376,6 @@ module main_crossbar_core1_data_decoder (
         ({32{dsel_r[DMA0]}} & s_hrdata[DMA0]) |
         ({32{dsel_r[PSME0]}} & s_hrdata[PSME0]) |
         ({32{dsel_r[PSML0]}} & s_hrdata[PSML0]) |
-        ({32{dsel_r[PSML1]}} & s_hrdata[PSML1]) |
         ({32{dsel_r[PSMSHR0]}} & s_hrdata[PSMSHR0]);
 
     // Fence answer: the fence is up and no request is saved
@@ -734,15 +726,15 @@ module main_crossbar_dma0_mem_decoder (
     output wire m_hresp,
 
     // slave side, one entry per slave (index = address order)
-    output wire [15:0][31:0] s_haddr,
-    output wire [15:0] s_hwrite,
-    output wire [15:0][1:0] s_htrans,
-    output wire [15:0][2:0] s_hsize,
-    output wire [15:0][31:0] s_hwdata,
-    input  wire [15:0][31:0] s_hrdata,
-    input  wire [15:0] s_hready,
-    input  wire [15:0] s_hresp,
-    input  wire [15:0] s_gnt,  // s_gnt[i]: slave i's mux accepted this master's request this cycle
+    output wire [14:0][31:0] s_haddr,
+    output wire [14:0] s_hwrite,
+    output wire [14:0][1:0] s_htrans,
+    output wire [14:0][2:0] s_hsize,
+    output wire [14:0][31:0] s_hwdata,
+    input  wire [14:0][31:0] s_hrdata,
+    input  wire [14:0] s_hready,
+    input  wire [14:0] s_hresp,
+    input  wire [14:0] s_gnt,  // s_gnt[i]: slave i's mux accepted this master's request this cycle
 
     // master reset fence (adr/master-reset-fence/): while it is up no request is held or presented; the answer says none is held
     input  wire fence,
@@ -764,11 +756,10 @@ module main_crossbar_dma0_mem_decoder (
     localparam DMA0 = 11;  // 0x50000000 + 0x4000
     localparam PSME0 = 12;  // 0x50200000 + 0x1000
     localparam PSML0 = 13;  // 0x50300000 + 0x1000
-    localparam PSML1 = 14;  // 0x50400000 + 0x1000
-    localparam PSMSHR0 = 15;  // 0x50500000 + 0x1000
+    localparam PSMSHR0 = 14;  // 0x50500000 + 0x1000
 
     // Signals shared by the parts below
-    reg  [15:0] dsel_r;         // slave owning the data phase
+    reg  [14:0] dsel_r;         // slave owning the data phase
     reg         err_r;          // data phase belongs to an unmapped address
     reg         err2_r;         // second cycle of the error response
     reg         hold_r;         // a mapped request was not granted and is being held
@@ -781,9 +772,9 @@ module main_crossbar_dma0_mem_decoder (
     wire [1:0]  a_htrans;
     wire [2:0]  a_hsize;
     wire        a_valid;        // the presented request is real
-    wire [15:0] hit;            // the address is in the window of each entry
-    wire [15:0] req;            // hit bits of a valid request
-    wire [15:0] acc;            // entries whose arbiter accepted the request
+    wire [14:0] hit;            // the address is in the window of each entry
+    wire [14:0] req;            // hit bits of a valid request
+    wire [14:0] acc;            // entries whose arbiter accepted the request
     wire        granted;        // some entry accepted the request this cycle
 
     // The request being worked on
@@ -811,10 +802,9 @@ module main_crossbar_dma0_mem_decoder (
     assign hit[DMA0] = (a_haddr[31:14] == 18'h14000);
     assign hit[PSME0] = (a_haddr[31:12] == 20'h50200);
     assign hit[PSML0] = (a_haddr[31:12] == 20'h50300);
-    assign hit[PSML1] = (a_haddr[31:12] == 20'h50400);
     assign hit[PSMSHR0] = (a_haddr[31:12] == 20'h50500);
     // request: a valid request is aimed at the entry that hits
-    assign req = hit & {16{a_valid}};
+    assign req = hit & {15{a_valid}};
     // accepted: only where the slave's arbiter grants it
     assign acc = req & s_gnt;
     assign granted = |acc;
@@ -822,7 +812,7 @@ module main_crossbar_dma0_mem_decoder (
     // Registers: data-phase owner and error response
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            dsel_r <= 16'b0;
+            dsel_r <= 15'b0;
             err_r  <= 1'b0;
             err2_r <= 1'b0;
             hold_r <= 1'b0;
@@ -841,7 +831,7 @@ module main_crossbar_dma0_mem_decoder (
                 dsel_r <= acc;  // this slave owns the data phase
                 hold_r <= 1'b0;
             end else if (!hold_r && m_hready) begin
-                dsel_r <= 16'b0;
+                dsel_r <= 15'b0;
                 hold_r <= |req;  // mapped but not granted: save it
                 if (|req) begin
                     hold_haddr_r <= m_haddr;
@@ -856,8 +846,8 @@ module main_crossbar_dma0_mem_decoder (
     end
 
     // Request path: fanned out to the entries
-    assign s_haddr = {16{a_haddr}};
-    assign s_hwrite = {16{a_hwrite}};
+    assign s_haddr = {15{a_haddr}};
+    assign s_hwrite = {15{a_hwrite}};
     assign s_htrans[ROM0] = req[ROM0] ? a_htrans : 2'b0;
     assign s_htrans[XIP] = req[XIP] ? a_htrans : 2'b0;
     assign s_htrans[SRAM0] = req[SRAM0] ? a_htrans : 2'b0;
@@ -872,10 +862,9 @@ module main_crossbar_dma0_mem_decoder (
     assign s_htrans[DMA0] = req[DMA0] ? a_htrans : 2'b0;
     assign s_htrans[PSME0] = req[PSME0] ? a_htrans : 2'b0;
     assign s_htrans[PSML0] = req[PSML0] ? a_htrans : 2'b0;
-    assign s_htrans[PSML1] = req[PSML1] ? a_htrans : 2'b0;
     assign s_htrans[PSMSHR0] = req[PSMSHR0] ? a_htrans : 2'b0;
-    assign s_hsize = {16{a_hsize}};
-    assign s_hwdata = {16{m_hwdata}};
+    assign s_hsize = {15{a_hsize}};
+    assign s_hwdata = {15{m_hwdata}};
 
     // Ready and response back to the master, from the entry in dsel_r
     // ready: the two-cycle error response, else the owning entry's ready
@@ -896,7 +885,6 @@ module main_crossbar_dma0_mem_decoder (
         ({32{dsel_r[DMA0]}} & s_hrdata[DMA0]) |
         ({32{dsel_r[PSME0]}} & s_hrdata[PSME0]) |
         ({32{dsel_r[PSML0]}} & s_hrdata[PSML0]) |
-        ({32{dsel_r[PSML1]}} & s_hrdata[PSML1]) |
         ({32{dsel_r[PSMSHR0]}} & s_hrdata[PSMSHR0]);
 
     // Fence answer: the fence is up and no request is saved
@@ -1056,15 +1044,15 @@ module main_crossbar_sba0_mem_decoder (
     output wire m_hresp,
 
     // slave side, one entry per slave (index = address order)
-    output wire [13:0][31:0] s_haddr,
-    output wire [13:0] s_hwrite,
-    output wire [13:0][1:0] s_htrans,
-    output wire [13:0][2:0] s_hsize,
-    output wire [13:0][31:0] s_hwdata,
-    input  wire [13:0][31:0] s_hrdata,
-    input  wire [13:0] s_hready,
-    input  wire [13:0] s_hresp,
-    input  wire [13:0] s_gnt  // s_gnt[i]: slave i's mux accepted this master's request this cycle
+    output wire [12:0][31:0] s_haddr,
+    output wire [12:0] s_hwrite,
+    output wire [12:0][1:0] s_htrans,
+    output wire [12:0][2:0] s_hsize,
+    output wire [12:0][31:0] s_hwdata,
+    input  wire [12:0][31:0] s_hrdata,
+    input  wire [12:0] s_hready,
+    input  wire [12:0] s_hresp,
+    input  wire [12:0] s_gnt  // s_gnt[i]: slave i's mux accepted this master's request this cycle
 );
 
     // Name for the position of each entry
@@ -1080,11 +1068,10 @@ module main_crossbar_sba0_mem_decoder (
     localparam DMA0 = 9;  // 0x50000000 + 0x4000
     localparam PSME0 = 10;  // 0x50200000 + 0x1000
     localparam PSML0 = 11;  // 0x50300000 + 0x1000
-    localparam PSML1 = 12;  // 0x50400000 + 0x1000
-    localparam PSMSHR0 = 13;  // 0x50500000 + 0x1000
+    localparam PSMSHR0 = 12;  // 0x50500000 + 0x1000
 
     // Signals shared by the parts below
-    reg  [13:0] dsel_r;         // slave owning the data phase
+    reg  [12:0] dsel_r;         // slave owning the data phase
     reg         err_r;          // data phase belongs to an unmapped address
     reg         err2_r;         // second cycle of the error response
     reg         hold_r;         // a mapped request was not granted and is being held
@@ -1097,9 +1084,9 @@ module main_crossbar_sba0_mem_decoder (
     wire [1:0]  a_htrans;
     wire [2:0]  a_hsize;
     wire        a_valid;        // the presented request is real
-    wire [13:0] hit;            // the address is in the window of each entry
-    wire [13:0] req;            // hit bits of a valid request
-    wire [13:0] acc;            // entries whose arbiter accepted the request
+    wire [12:0] hit;            // the address is in the window of each entry
+    wire [12:0] req;            // hit bits of a valid request
+    wire [12:0] acc;            // entries whose arbiter accepted the request
     wire        granted;        // some entry accepted the request this cycle
 
     // The request being worked on
@@ -1125,10 +1112,9 @@ module main_crossbar_sba0_mem_decoder (
     assign hit[DMA0] = (a_haddr[31:14] == 18'h14000);
     assign hit[PSME0] = (a_haddr[31:12] == 20'h50200);
     assign hit[PSML0] = (a_haddr[31:12] == 20'h50300);
-    assign hit[PSML1] = (a_haddr[31:12] == 20'h50400);
     assign hit[PSMSHR0] = (a_haddr[31:12] == 20'h50500);
     // request: a valid request is aimed at the entry that hits
-    assign req = hit & {14{a_valid}};
+    assign req = hit & {13{a_valid}};
     // accepted: only where the slave's arbiter grants it
     assign acc = req & s_gnt;
     assign granted = |acc;
@@ -1136,7 +1122,7 @@ module main_crossbar_sba0_mem_decoder (
     // Registers: data-phase owner and error response
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            dsel_r <= 14'b0;
+            dsel_r <= 13'b0;
             err_r  <= 1'b0;
             err2_r <= 1'b0;
             hold_r <= 1'b0;
@@ -1155,7 +1141,7 @@ module main_crossbar_sba0_mem_decoder (
                 dsel_r <= acc;  // this slave owns the data phase
                 hold_r <= 1'b0;
             end else if (!hold_r && m_hready) begin
-                dsel_r <= 14'b0;
+                dsel_r <= 13'b0;
                 hold_r <= |req;  // mapped but not granted: save it
                 if (|req) begin
                     hold_haddr_r <= m_haddr;
@@ -1168,8 +1154,8 @@ module main_crossbar_sba0_mem_decoder (
     end
 
     // Request path: fanned out to the entries
-    assign s_haddr = {14{a_haddr}};
-    assign s_hwrite = {14{a_hwrite}};
+    assign s_haddr = {13{a_haddr}};
+    assign s_hwrite = {13{a_hwrite}};
     assign s_htrans[SRAM0] = req[SRAM0] ? a_htrans : 2'b0;
     assign s_htrans[SRAM1] = req[SRAM1] ? a_htrans : 2'b0;
     assign s_htrans[SRAM2] = req[SRAM2] ? a_htrans : 2'b0;
@@ -1182,10 +1168,9 @@ module main_crossbar_sba0_mem_decoder (
     assign s_htrans[DMA0] = req[DMA0] ? a_htrans : 2'b0;
     assign s_htrans[PSME0] = req[PSME0] ? a_htrans : 2'b0;
     assign s_htrans[PSML0] = req[PSML0] ? a_htrans : 2'b0;
-    assign s_htrans[PSML1] = req[PSML1] ? a_htrans : 2'b0;
     assign s_htrans[PSMSHR0] = req[PSMSHR0] ? a_htrans : 2'b0;
-    assign s_hsize = {14{a_hsize}};
-    assign s_hwdata = {14{m_hwdata}};
+    assign s_hsize = {13{a_hsize}};
+    assign s_hwdata = {13{m_hwdata}};
 
     // Ready and response back to the master, from the entry in dsel_r
     // ready: the two-cycle error response, else the owning entry's ready
@@ -1204,7 +1189,6 @@ module main_crossbar_sba0_mem_decoder (
         ({32{dsel_r[DMA0]}} & s_hrdata[DMA0]) |
         ({32{dsel_r[PSME0]}} & s_hrdata[PSME0]) |
         ({32{dsel_r[PSML0]}} & s_hrdata[PSML0]) |
-        ({32{dsel_r[PSML1]}} & s_hrdata[PSML1]) |
         ({32{dsel_r[PSMSHR0]}} & s_hrdata[PSMSHR0]);
 
 endmodule
@@ -3052,120 +3036,6 @@ module main_crossbar_psml0_mux (
     output wire [3:0] m_gnt,  // m_gnt[i]: master i's request is passed to the slave this cycle
 
     // slave side (to psml0)
-    output wire [31:0] s_haddr,
-    output wire s_hwrite,
-    output wire [1:0] s_htrans,
-    output wire [2:0] s_hsize,
-    output wire [31:0] s_hwdata,
-    input  wire [31:0] s_hrdata,
-    input  wire s_hready,
-    input  wire s_hresp
-);
-
-    // Name for the position of each entry
-    localparam CORE0_DATA = 0;  // core0.data (hazard3_cpu_2port)
-    localparam CORE1_DATA = 1;  // core1.data (hazard3_cpu_2port)
-    localparam DMA0_MEM = 2;  // dma0.mem (dma)
-    localparam SBA0_MEM = 3;  // sba0.mem (hazard3_sbus_to_ahb)
-
-    // Signals shared by the parts below
-    wire [3:0] req;        // request of each master
-    wire [3:0] arb_hi;     // requests at or after the pointer
-    wire [3:0] pick;       // winning master: one-hot, or zero when nobody requests
-    reg  [3:0] dgnt_r;     // master owning the data phase
-    reg  [1:0] arb_ptr_r;  // master with the first claim
-
-    // Arbiter: which master gets the slave this cycle
-    // request bits: the master drives the transfer select
-    assign req[CORE0_DATA] = m_htrans[CORE0_DATA][1];
-    assign req[CORE1_DATA] = m_htrans[CORE1_DATA][1];
-    assign req[DMA0_MEM] = m_htrans[DMA0_MEM][1];
-    assign req[SBA0_MEM] = m_htrans[SBA0_MEM][1];
-    // requests at or after the pointer
-    assign arb_hi[CORE0_DATA] = req[CORE0_DATA] & (arb_ptr_r <= 2'd0);
-    assign arb_hi[CORE1_DATA] = req[CORE1_DATA] & (arb_ptr_r <= 2'd1);
-    assign arb_hi[DMA0_MEM] = req[DMA0_MEM] & (arb_ptr_r <= 2'd2);
-    assign arb_hi[SBA0_MEM] = req[SBA0_MEM];
-    // pick: the first requester from the pointer, wrapping; else the lowest requester
-    assign pick[CORE0_DATA] = (|arb_hi) ? arb_hi[CORE0_DATA] : req[CORE0_DATA];
-    assign pick[CORE1_DATA] = (|arb_hi) ? (arb_hi[CORE1_DATA] & ~(|arb_hi[0])) : (req[CORE1_DATA] & ~(|req[0]));
-    assign pick[DMA0_MEM] = (|arb_hi) ? (arb_hi[DMA0_MEM] & ~(|arb_hi[1:0])) : (req[DMA0_MEM] & ~(|req[1:0]));
-    assign pick[SBA0_MEM] = (|arb_hi) ? (arb_hi[SBA0_MEM] & ~(|arb_hi[2:0])) : (req[SBA0_MEM] & ~(|req[2:0]));
-    // grant: the pick, when the slave can accept
-    assign m_gnt = pick & {4{s_hready}};
-
-    // Round-robin pointer and run counter
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            arb_ptr_r <= 2'b0;
-        end else if (|m_gnt) begin
-            if (m_gnt[CORE0_DATA]) begin
-                arb_ptr_r <= 2'd1;
-            end else if (m_gnt[CORE1_DATA]) begin
-                arb_ptr_r <= 2'd2;
-            end else if (m_gnt[DMA0_MEM]) begin
-                arb_ptr_r <= 2'd3;
-            end else if (m_gnt[SBA0_MEM]) begin
-                arb_ptr_r <= 2'd0;
-            end
-        end
-    end
-
-    // Registered grant: the master that owns the data phase
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n)
-            dgnt_r <= 4'b0;
-        else if (s_hready)
-            dgnt_r <= m_gnt;
-    end
-
-    // Request path: the picked master, select gated by the slave's ready
-    assign s_haddr  = ({32{pick[CORE0_DATA]}} & m_haddr[CORE0_DATA]) |
-        ({32{pick[CORE1_DATA]}} & m_haddr[CORE1_DATA]) |
-        ({32{pick[DMA0_MEM]}} & m_haddr[DMA0_MEM]) |
-        ({32{pick[SBA0_MEM]}} & m_haddr[SBA0_MEM]);
-    assign s_hwrite = (pick[CORE0_DATA] & m_hwrite[CORE0_DATA]) |
-        (pick[CORE1_DATA] & m_hwrite[CORE1_DATA]) |
-        (pick[DMA0_MEM] & m_hwrite[DMA0_MEM]) |
-        (pick[SBA0_MEM] & m_hwrite[SBA0_MEM]);
-    assign s_htrans = s_hready ? (({2{pick[CORE0_DATA]}} & m_htrans[CORE0_DATA]) |
-        ({2{pick[CORE1_DATA]}} & m_htrans[CORE1_DATA]) |
-        ({2{pick[DMA0_MEM]}} & m_htrans[DMA0_MEM]) |
-        ({2{pick[SBA0_MEM]}} & m_htrans[SBA0_MEM])) : 2'b0;
-    assign s_hsize  = ({3{pick[CORE0_DATA]}} & m_hsize[CORE0_DATA]) |
-        ({3{pick[CORE1_DATA]}} & m_hsize[CORE1_DATA]) |
-        ({3{pick[DMA0_MEM]}} & m_hsize[DMA0_MEM]) |
-        ({3{pick[SBA0_MEM]}} & m_hsize[SBA0_MEM]);
-    assign s_hwdata = ({32{dgnt_r[CORE0_DATA]}} & m_hwdata[CORE0_DATA]) |
-        ({32{dgnt_r[CORE1_DATA]}} & m_hwdata[CORE1_DATA]) |
-        ({32{dgnt_r[DMA0_MEM]}} & m_hwdata[DMA0_MEM]) |
-        ({32{dgnt_r[SBA0_MEM]}} & m_hwdata[SBA0_MEM]);
-
-    // Response path: fanned out to every master
-    assign m_hrdata = {4{s_hrdata}};
-    assign m_hready = {4{s_hready}};
-    assign m_hresp  = {4{s_hresp}};
-
-endmodule
-
-// ---- mux: main_crossbar psml1 ----
-
-module main_crossbar_psml1_mux (
-    input  wire clk,
-    input  wire rst_n,
-
-    // master side, one entry per connected master port (index 0 = highest priority)
-    input  wire [3:0][31:0] m_haddr,
-    input  wire [3:0] m_hwrite,
-    input  wire [3:0][1:0] m_htrans,
-    input  wire [3:0][2:0] m_hsize,
-    input  wire [3:0][31:0] m_hwdata,
-    output wire [3:0][31:0] m_hrdata,
-    output wire [3:0] m_hready,
-    output wire [3:0] m_hresp,
-    output wire [3:0] m_gnt,  // m_gnt[i]: master i's request is passed to the slave this cycle
-
-    // slave side (to psml1)
     output wire [31:0] s_haddr,
     output wire s_hwrite,
     output wire [1:0] s_htrans,

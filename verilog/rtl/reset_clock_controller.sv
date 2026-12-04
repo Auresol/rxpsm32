@@ -50,7 +50,6 @@ module reset_clock_controller #(
     output wire done_core1,
     output wire rst_n_psme0,
     output wire rst_n_psml0,
-    output wire rst_n_psml1,
     output wire rst_n_psmshr0,
     output wire rst_n_uart0,
     output wire rst_n_spi0,
@@ -107,44 +106,41 @@ module reset_clock_controller #(
     wire        reset_psme0_reset;                 // RESET.PSME0 [0:0] rw source reset: set, drive it in your logic
     wire        reset_psml0;                       // RESET.PSML0 [1:1] rw
     wire        reset_psml0_reset;                 // RESET.PSML0 [1:1] rw source reset: set, drive it in your logic
-    wire        reset_psml1;                       // RESET.PSML1 [2:2] rw
-    wire        reset_psml1_reset;                 // RESET.PSML1 [2:2] rw source reset: set, drive it in your logic
-    wire        reset_psmshr0;                     // RESET.PSMSHR0 [3:3] rw
-    wire        reset_psmshr0_reset;               // RESET.PSMSHR0 [3:3] rw source reset: set, drive it in your logic
-    wire        reset_uart0;                       // RESET.UART0 [4:4] rw
-    wire        reset_uart0_reset;                 // RESET.UART0 [4:4] rw source reset: set, drive it in your logic
-    wire        reset_spi0;                        // RESET.SPI0 [5:5] rw
-    wire        reset_spi0_reset;                  // RESET.SPI0 [5:5] rw source reset: set, drive it in your logic
-    wire        reset_timer0;                      // RESET.TIMER0 [6:6] rw
-    wire        reset_timer0_reset;                // RESET.TIMER0 [6:6] rw source reset: set, drive it in your logic
-    wire        reset_dma0;                        // RESET.DMA0 [7:7] rw
-    wire        reset_dma0_reset;                  // RESET.DMA0 [7:7] rw source reset: set, drive it in your logic
-    wire        reset_core0;                       // RESET.CORE0 [8:8] rw
-    wire        reset_core0_boot;                  // RESET.CORE0 [8:8] rw source boot: clear, drive it in your logic
-    wire        reset_core0_reset;                 // RESET.CORE0 [8:8] rw source reset: clear, drive it in your logic
-    wire        reset_core1;                       // RESET.CORE1 [9:9] rw
-    wire        reset_core1_boot;                  // RESET.CORE1 [9:9] rw source boot: clear, drive it in your logic
-    wire        reset_core1_reset;                 // RESET.CORE1 [9:9] rw source reset: clear, drive it in your logic
-    wire        reset_adc0;                        // RESET.ADC0 [10:10] rw
-    wire        reset_adc0_reset;                  // RESET.ADC0 [10:10] rw source reset: set, drive it in your logic
-    wire        reset_xip;                         // RESET.XIP [11:11] rw
-    wire        reset_xip_boot;                    // RESET.XIP [11:11] rw source boot: clear, drive it in your logic
-    wire        reset_xip_reset;                   // RESET.XIP [11:11] rw source reset: clear, drive it in your logic
-    wire        reset_mlacc0;                      // RESET.MLACC0 [12:12] rw
-    wire        reset_mlacc0_reset;                // RESET.MLACC0 [12:12] rw source reset: set, drive it in your logic
+    wire        reset_psmshr0;                     // RESET.PSMSHR0 [2:2] rw
+    wire        reset_psmshr0_reset;               // RESET.PSMSHR0 [2:2] rw source reset: set, drive it in your logic
+    wire        reset_uart0;                       // RESET.UART0 [3:3] rw
+    wire        reset_uart0_reset;                 // RESET.UART0 [3:3] rw source reset: set, drive it in your logic
+    wire        reset_spi0;                        // RESET.SPI0 [4:4] rw
+    wire        reset_spi0_reset;                  // RESET.SPI0 [4:4] rw source reset: set, drive it in your logic
+    wire        reset_timer0;                      // RESET.TIMER0 [5:5] rw
+    wire        reset_timer0_reset;                // RESET.TIMER0 [5:5] rw source reset: set, drive it in your logic
+    wire        reset_dma0;                        // RESET.DMA0 [6:6] rw
+    wire        reset_dma0_reset;                  // RESET.DMA0 [6:6] rw source reset: set, drive it in your logic
+    wire        reset_core0;                       // RESET.CORE0 [7:7] rw
+    wire        reset_core0_boot;                  // RESET.CORE0 [7:7] rw source boot: clear, drive it in your logic
+    wire        reset_core0_reset;                 // RESET.CORE0 [7:7] rw source reset: clear, drive it in your logic
+    wire        reset_core1;                       // RESET.CORE1 [8:8] rw
+    wire        reset_core1_boot;                  // RESET.CORE1 [8:8] rw source boot: clear, drive it in your logic
+    wire        reset_core1_reset;                 // RESET.CORE1 [8:8] rw source reset: clear, drive it in your logic
+    wire        reset_adc0;                        // RESET.ADC0 [9:9] rw
+    wire        reset_adc0_reset;                  // RESET.ADC0 [9:9] rw source reset: set, drive it in your logic
+    wire        reset_xip;                         // RESET.XIP [10:10] rw
+    wire        reset_xip_boot;                    // RESET.XIP [10:10] rw source boot: clear, drive it in your logic
+    wire        reset_xip_reset;                   // RESET.XIP [10:10] rw source reset: clear, drive it in your logic
+    wire        reset_mlacc0;                      // RESET.MLACC0 [11:11] rw
+    wire        reset_mlacc0_reset;                // RESET.MLACC0 [11:11] rw source reset: set, drive it in your logic
     wire        reset_done_psme0;                  // RESET_DONE.PSME0 [0:0] ro, drive it in your logic
     wire        reset_done_psml0;                  // RESET_DONE.PSML0 [1:1] ro, drive it in your logic
-    wire        reset_done_psml1;                  // RESET_DONE.PSML1 [2:2] ro, drive it in your logic
-    wire        reset_done_psmshr0;                // RESET_DONE.PSMSHR0 [3:3] ro, drive it in your logic
-    wire        reset_done_uart0;                  // RESET_DONE.UART0 [4:4] ro, drive it in your logic
-    wire        reset_done_spi0;                   // RESET_DONE.SPI0 [5:5] ro, drive it in your logic
-    wire        reset_done_timer0;                 // RESET_DONE.TIMER0 [6:6] ro, drive it in your logic
-    wire        reset_done_dma0;                   // RESET_DONE.DMA0 [7:7] ro, drive it in your logic
-    wire        reset_done_core0;                  // RESET_DONE.CORE0 [8:8] ro, drive it in your logic
-    wire        reset_done_core1;                  // RESET_DONE.CORE1 [9:9] ro, drive it in your logic
-    wire        reset_done_adc0;                   // RESET_DONE.ADC0 [10:10] ro, drive it in your logic
-    wire        reset_done_xip;                    // RESET_DONE.XIP [11:11] ro, drive it in your logic
-    wire        reset_done_mlacc0;                 // RESET_DONE.MLACC0 [12:12] ro, drive it in your logic
+    wire        reset_done_psmshr0;                // RESET_DONE.PSMSHR0 [2:2] ro, drive it in your logic
+    wire        reset_done_uart0;                  // RESET_DONE.UART0 [3:3] ro, drive it in your logic
+    wire        reset_done_spi0;                   // RESET_DONE.SPI0 [4:4] ro, drive it in your logic
+    wire        reset_done_timer0;                 // RESET_DONE.TIMER0 [5:5] ro, drive it in your logic
+    wire        reset_done_dma0;                   // RESET_DONE.DMA0 [6:6] ro, drive it in your logic
+    wire        reset_done_core0;                  // RESET_DONE.CORE0 [7:7] ro, drive it in your logic
+    wire        reset_done_core1;                  // RESET_DONE.CORE1 [8:8] ro, drive it in your logic
+    wire        reset_done_adc0;                   // RESET_DONE.ADC0 [9:9] ro, drive it in your logic
+    wire        reset_done_xip;                    // RESET_DONE.XIP [10:10] ro, drive it in your logic
+    wire        reset_done_mlacc0;                 // RESET_DONE.MLACC0 [11:11] ro, drive it in your logic
     wire        reason_por_n_set;                  // REASON.POR_N [0:0] w1c source set: set, drive it in your logic
     wire        reason_por_n;                      // REASON.POR_N [0:0] w1c status
     wire        reason_resetb_set;                 // REASON.RESETB [1:1] w1c source set: set, drive it in your logic
@@ -200,7 +196,6 @@ module reset_clock_controller #(
     // Field flops
     reg         reg_reset_psme0;
     reg         reg_reset_psml0;
-    reg         reg_reset_psml1;
     reg         reg_reset_psmshr0;
     reg         reg_reset_uart0;
     reg         reg_reset_spi0;
@@ -597,7 +592,6 @@ module reset_clock_controller #(
         if (!rcc_rst_n) begin
             reg_reset_psme0 <= 1'b1;
             reg_reset_psml0 <= 1'b1;
-            reg_reset_psml1 <= 1'b1;
             reg_reset_psmshr0 <= 1'b1;
             reg_reset_uart0 <= 1'b1;
             reg_reset_spi0 <= 1'b1;
@@ -623,7 +617,6 @@ module reset_clock_controller #(
         end else begin
             if (reset_psme0_reset) reg_reset_psme0 <= 1'b1;
             if (reset_psml0_reset) reg_reset_psml0 <= 1'b1;
-            if (reset_psml1_reset) reg_reset_psml1 <= 1'b1;
             if (reset_psmshr0_reset) reg_reset_psmshr0 <= 1'b1;
             if (reset_uart0_reset) reg_reset_uart0 <= 1'b1;
             if (reset_spi0_reset) reg_reset_spi0 <= 1'b1;
@@ -637,17 +630,16 @@ module reset_clock_controller #(
             if (clk_clk_ctrl_src_taken) reg_clk_clk_ctrl_src <= clk_clk_ctrl_src_taken_next;
             if (wen_reset) reg_reset_psme0 <= bus_wdata[0:0];
             if (wen_reset) reg_reset_psml0 <= bus_wdata[1:1];
-            if (wen_reset) reg_reset_psml1 <= bus_wdata[2:2];
-            if (wen_reset) reg_reset_psmshr0 <= bus_wdata[3:3];
-            if (wen_reset) reg_reset_uart0 <= bus_wdata[4:4];
-            if (wen_reset) reg_reset_spi0 <= bus_wdata[5:5];
-            if (wen_reset) reg_reset_timer0 <= bus_wdata[6:6];
-            if (wen_reset) reg_reset_dma0 <= bus_wdata[7:7];
-            if (wen_reset) reg_reset_core0 <= bus_wdata[8:8];
-            if (wen_reset) reg_reset_core1 <= bus_wdata[9:9];
-            if (wen_reset) reg_reset_adc0 <= bus_wdata[10:10];
-            if (wen_reset) reg_reset_xip <= bus_wdata[11:11];
-            if (wen_reset) reg_reset_mlacc0 <= bus_wdata[12:12];
+            if (wen_reset) reg_reset_psmshr0 <= bus_wdata[2:2];
+            if (wen_reset) reg_reset_uart0 <= bus_wdata[3:3];
+            if (wen_reset) reg_reset_spi0 <= bus_wdata[4:4];
+            if (wen_reset) reg_reset_timer0 <= bus_wdata[5:5];
+            if (wen_reset) reg_reset_dma0 <= bus_wdata[6:6];
+            if (wen_reset) reg_reset_core0 <= bus_wdata[7:7];
+            if (wen_reset) reg_reset_core1 <= bus_wdata[8:8];
+            if (wen_reset) reg_reset_adc0 <= bus_wdata[9:9];
+            if (wen_reset) reg_reset_xip <= bus_wdata[10:10];
+            if (wen_reset) reg_reset_mlacc0 <= bus_wdata[11:11];
             if (wen_clk_clk_ctrl) reg_clk_clk_ctrl_src <= bus_wdata[0:0];
             if (wen_clk_clk_ctrl) reg_clk_clk_ctrl_div <= bus_wdata[4:2];
             if (wen_clk_clk_range_lo_clk_pin_rosc) reg_clk_clk_range_lo_clk_pin_rosc_lo <= bus_wdata[13:0];
@@ -702,7 +694,6 @@ module reset_clock_controller #(
     // Fields connected to their flops, the write data and the module ports
     assign reset_psme0 = reg_reset_psme0;
     assign reset_psml0 = reg_reset_psml0;
-    assign reset_psml1 = reg_reset_psml1;
     assign reset_psmshr0 = reg_reset_psmshr0;
     assign reset_uart0 = reg_reset_uart0;
     assign reset_spi0 = reg_reset_spi0;
@@ -750,32 +741,30 @@ module reset_clock_controller #(
                 12'h000: begin
                     bus_rdata[0:0] = reset_psme0;
                     bus_rdata[1:1] = reset_psml0;
-                    bus_rdata[2:2] = reset_psml1;
-                    bus_rdata[3:3] = reset_psmshr0;
-                    bus_rdata[4:4] = reset_uart0;
-                    bus_rdata[5:5] = reset_spi0;
-                    bus_rdata[6:6] = reset_timer0;
-                    bus_rdata[7:7] = reset_dma0;
-                    bus_rdata[8:8] = reset_core0;
-                    bus_rdata[9:9] = reset_core1;
-                    bus_rdata[10:10] = reset_adc0;
-                    bus_rdata[11:11] = reset_xip;
-                    bus_rdata[12:12] = reset_mlacc0;
+                    bus_rdata[2:2] = reset_psmshr0;
+                    bus_rdata[3:3] = reset_uart0;
+                    bus_rdata[4:4] = reset_spi0;
+                    bus_rdata[5:5] = reset_timer0;
+                    bus_rdata[6:6] = reset_dma0;
+                    bus_rdata[7:7] = reset_core0;
+                    bus_rdata[8:8] = reset_core1;
+                    bus_rdata[9:9] = reset_adc0;
+                    bus_rdata[10:10] = reset_xip;
+                    bus_rdata[11:11] = reset_mlacc0;
                 end
                 12'h004: begin
                     bus_rdata[0:0] = reset_done_psme0;
                     bus_rdata[1:1] = reset_done_psml0;
-                    bus_rdata[2:2] = reset_done_psml1;
-                    bus_rdata[3:3] = reset_done_psmshr0;
-                    bus_rdata[4:4] = reset_done_uart0;
-                    bus_rdata[5:5] = reset_done_spi0;
-                    bus_rdata[6:6] = reset_done_timer0;
-                    bus_rdata[7:7] = reset_done_dma0;
-                    bus_rdata[8:8] = reset_done_core0;
-                    bus_rdata[9:9] = reset_done_core1;
-                    bus_rdata[10:10] = reset_done_adc0;
-                    bus_rdata[11:11] = reset_done_xip;
-                    bus_rdata[12:12] = reset_done_mlacc0;
+                    bus_rdata[2:2] = reset_done_psmshr0;
+                    bus_rdata[3:3] = reset_done_uart0;
+                    bus_rdata[4:4] = reset_done_spi0;
+                    bus_rdata[5:5] = reset_done_timer0;
+                    bus_rdata[6:6] = reset_done_dma0;
+                    bus_rdata[7:7] = reset_done_core0;
+                    bus_rdata[8:8] = reset_done_core1;
+                    bus_rdata[9:9] = reset_done_adc0;
+                    bus_rdata[10:10] = reset_done_xip;
+                    bus_rdata[11:11] = reset_done_mlacc0;
                 end
                 12'h008: begin
                     bus_rdata[0:0] = reason_por_n;
@@ -1303,7 +1292,6 @@ module reset_clock_controller #(
     // RESET bits: set by the software sources for a peripheral, cleared for a core
     assign reset_psme0_reset = sw_seen;
     assign reset_psml0_reset = sw_seen;
-    assign reset_psml1_reset = sw_seen;
     assign reset_psmshr0_reset = sw_seen;
     assign reset_uart0_reset = sw_seen;
     assign reset_spi0_reset = sw_seen;
@@ -1886,14 +1874,6 @@ module reset_clock_controller #(
         else            sync_psml0 <= {sync_psml0[0], 1'b1};
     end
     assign rst_n_psml0 = sync_psml0[1];
-    wire held_psml1;
-    hwp_async_or2 u_async_held_psml1_0 (.a(reset_psml1), .b(sw_hold), .y(held_psml1));
-    reg  [1:0] sync_psml1;
-    always_ff @(posedge clk or posedge held_psml1) begin
-        if (held_psml1) sync_psml1 <= 2'b00;
-        else            sync_psml1 <= {sync_psml1[0], 1'b1};
-    end
-    assign rst_n_psml1 = sync_psml1[1];
     wire held_psmshr0;
     hwp_async_or2 u_async_held_psmshr0_0 (.a(reset_psmshr0), .b(sw_hold), .y(held_psmshr0));
     reg  [1:0] sync_psmshr0;
@@ -1970,7 +1950,6 @@ module reset_clock_controller #(
     // RESET_DONE reads the released state
     assign reset_done_psme0 = rst_n_psme0;
     assign reset_done_psml0 = rst_n_psml0;
-    assign reset_done_psml1 = rst_n_psml1;
     assign reset_done_psmshr0 = rst_n_psmshr0;
     assign reset_done_uart0 = rst_n_uart0;
     assign reset_done_spi0 = rst_n_spi0;

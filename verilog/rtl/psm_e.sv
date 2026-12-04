@@ -293,6 +293,10 @@ module psm_e #(
     wire [63:0]   sm_dbg_y_value;              // SM%s_DBG_Y.VALUE [31:0] ro (dim=2 array), drive it in your logic
     wire [63:0]   sm_dbg_r2_value;             // SM%s_DBG_R2.VALUE [31:0] ro (dim=2 array), drive it in your logic
     wire [63:0]   sm_dbg_r3_value;             // SM%s_DBG_R3.VALUE [31:0] ro (dim=2 array), drive it in your logic
+    wire [63:0]   sm_dbg_r4_value;             // SM%s_DBG_R4.VALUE [31:0] ro (dim=2 array), drive it in your logic
+    wire [63:0]   sm_dbg_r5_value;             // SM%s_DBG_R5.VALUE [31:0] ro (dim=2 array), drive it in your logic
+    wire [63:0]   sm_dbg_r6_value;             // SM%s_DBG_R6.VALUE [31:0] ro (dim=2 array), drive it in your logic
+    wire [63:0]   sm_dbg_r7_value;             // SM%s_DBG_R7.VALUE [31:0] ro (dim=2 array), drive it in your logic
     wire [7:0]    sm_execctrl_status_n;        // SM%s_EXECCTRL.STATUS_N [3:0] rw (dim=2 array)
     wire [1:0]    sm_execctrl_status_sel;      // SM%s_EXECCTRL.STATUS_SEL [4:4] rw (dim=2 array)
     wire [1:0]    sm_execctrl_status_irq;      // SM%s_EXECCTRL.STATUS_IRQ [5:5] rw (dim=2 array)
@@ -527,6 +531,14 @@ module psm_e #(
                || bus_addr == 12'h1A8
                || bus_addr == 12'h12C
                || bus_addr == 12'h1AC
+               || bus_addr == 12'h130
+               || bus_addr == 12'h1B0
+               || bus_addr == 12'h134
+               || bus_addr == 12'h1B4
+               || bus_addr == 12'h138
+               || bus_addr == 12'h1B8
+               || bus_addr == 12'h13C
+               || bus_addr == 12'h1BC
                || bus_addr == 12'h140
                || bus_addr == 12'h1C0
                || bus_addr == 12'h144
@@ -1378,6 +1390,30 @@ module psm_e #(
                 12'h1AC: begin
                     bus_rdata[31:0] = sm_dbg_r3_value[63:32];
                 end
+                12'h130: begin
+                    bus_rdata[31:0] = sm_dbg_r4_value[31:0];
+                end
+                12'h1B0: begin
+                    bus_rdata[31:0] = sm_dbg_r4_value[63:32];
+                end
+                12'h134: begin
+                    bus_rdata[31:0] = sm_dbg_r5_value[31:0];
+                end
+                12'h1B4: begin
+                    bus_rdata[31:0] = sm_dbg_r5_value[63:32];
+                end
+                12'h138: begin
+                    bus_rdata[31:0] = sm_dbg_r6_value[31:0];
+                end
+                12'h1B8: begin
+                    bus_rdata[31:0] = sm_dbg_r6_value[63:32];
+                end
+                12'h13C: begin
+                    bus_rdata[31:0] = sm_dbg_r7_value[31:0];
+                end
+                12'h1BC: begin
+                    bus_rdata[31:0] = sm_dbg_r7_value[63:32];
+                end
                 12'h140: begin
                     bus_rdata[3:0] = sm_execctrl_status_n[3:0];
                     bus_rdata[4:4] = sm_execctrl_status_sel[0:0];
@@ -1758,6 +1794,7 @@ logic [NSM-1:0] illegal_stop, txstall_ev, rxstall_ev, exec_stalled;
 logic [6:0]     sm_pc [NSM];
 logic [31:0]    sm_cur_instr [NSM];
 logic [31:0]    dbg_x [NSM], dbg_y [NSM], dbg_r2 [NSM], dbg_r3 [NSM], dbg_isr [NSM], dbg_osr [NSM], dbg_state [NSM];
+logic [31:0]    dbg_r4 [NSM], dbg_r5 [NSM], dbg_r6 [NSM], dbg_r7 [NSM];
 logic [7:0]     last_match [NSM];
 logic [NSM-1:0] timeout_flag;
 logic [7:0]     ev_pending [NSM];
@@ -2101,6 +2138,10 @@ for (genvar n = 0; n < NSM; n++) begin : g_sm
         .dbg_y           (dbg_y[n]),
         .dbg_r2          (dbg_r2[n]),
         .dbg_r3          (dbg_r3[n]),
+        .dbg_r4          (dbg_r4[n]),
+        .dbg_r5          (dbg_r5[n]),
+        .dbg_r6          (dbg_r6[n]),
+        .dbg_r7          (dbg_r7[n]),
         .dbg_isr         (dbg_isr[n]),
         .dbg_osr         (dbg_osr[n]),
         .dbg_state       (dbg_state[n]),
@@ -2129,6 +2170,10 @@ for (genvar n = 0; n < NSM; n++) begin : g_sm
     assign sm_dbg_y_value[32*n +: 32]         = dbg_y[n];
     assign sm_dbg_r2_value[32*n +: 32]        = dbg_r2[n];
     assign sm_dbg_r3_value[32*n +: 32]        = dbg_r3[n];
+    assign sm_dbg_r4_value[32*n +: 32]        = dbg_r4[n];
+    assign sm_dbg_r5_value[32*n +: 32]        = dbg_r5[n];
+    assign sm_dbg_r6_value[32*n +: 32]        = dbg_r6[n];
+    assign sm_dbg_r7_value[32*n +: 32]        = dbg_r7[n];
     assign sm_execctrl_exec_stalled[n]        = exec_stalled[n];
     assign sm_dbg_isr_value[32*n +: 32]       = dbg_isr[n];
     assign sm_dbg_osr_value[32*n +: 32]       = dbg_osr[n];

@@ -38,17 +38,24 @@ module psm_shr #(
     input  wire [17:0] rd_idx,  // read index per SM port
     output wire [191:0] rd_data,  // the current word per SM port (combinational)
 
-    // Result writer
-    input  wire [1:0] ext_wr_req,  // bit e: ext writer port e (writer code 8 + e: 0 mlacc0's result word, 1 adc0's latest result) writes word ext_wr_idx[3e +: 3] this clock
-    input  wire [5:0] ext_wr_idx,  // word index per ext writer port
+    // Result writers
+    input  wire [1:0] ext_wr_req,  // bit e: ext writer port e (writer code 8 + e: 0 mlacc0's result, 1 adc0's latest result) writes box ext_wr_idx[3e +: 3] this clock
+    input  wire [5:0] ext_wr_idx,  // box index per ext writer port
     input  wire [63:0] ext_wr_data,  // word per ext writer port
-    output wire [1:0] ext_wr_err,  // bit e: the ext write is refused (OWNERk is not 8 + e, or index >= 8): combinational
+    output wire [1:0] ext_wr_err,  // bit e: the ext write is refused (OWNERk is not 8 + e, or index >= 8): combinational; also sets REFUSED bit 8 + e
 
-    // Words
-    output wire [255:0] words,  // every word's current value, word k at [32k +: 32] (mlacc0's mailbox input, owner 2026-12-03)
+    // Boxes
+    output wire [255:0] words,  // every box's current value, box k at [32k +: 32]; system.yaml wires only boxes 4-7 ([255:128]) to mlacc0 (adr psm-mailbox-v2: 128 wires); the unread bits have no load
+    output wire [7:0] written,  // bit k: one-clock pulse the clock after box k was stored (EVSRC sources 7:0; bits 7:4 are mlacc0's box requests)
+
+    // EMIT inputs
+    input  wire [23:0] emit,  // EVSRC sources: bits 7:0 psme0 EMIT 0-7, 23:8 psml0 EMIT 0-15 (SM n at 4n+3:4n) (one-clock pulses from flops)
 
     // Events
-    output wire [7:0] written  // bit k: one-clock pulse the clock after word k was stored (words 0-3 on lines 1-4 of psmev; words 4-7 have no psmev line, the bus is full: mlacc0 sees all 8)
+    output wire [3:0] evline,  // bit j: psmev line j+1 = OR of the sources EVSRCj selects ({emit, box-written[7:0]}); a combinational OR of flop outputs, so a line pulses in the same clock as its source (box written: the clock after the store, as SHR_WRITTENk before)
+
+    // Interrupt
+    output wire shr_irq  // |(INTR & INTE)
 );
 // hw-proj: GENERATE HEADER END
 
@@ -117,6 +124,11 @@ module psm_shr #(
     wire wen_ints;      // write enable of INTS
     wire wen_new;       // write enable of NEW
     wire wen_identity;  // write enable of IDENTITY
+    wire wen_refused;   // write enable of REFUSED
+    wire wen_evsrc0;    // write enable of EVSRC0
+    wire wen_evsrc1;    // write enable of EVSRC1
+    wire wen_evsrc2;    // write enable of EVSRC2
+    wire wen_evsrc3;    // write enable of EVSRC3
     wire try_word0;     // write attempt of WORD0: high for a write the zone refuses too (wen_word0 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
     wire try_word1;     // write attempt of WORD1: high for a write the zone refuses too (wen_word1 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
     wire try_word2;     // write attempt of WORD2: high for a write the zone refuses too (wen_word2 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
@@ -178,6 +190,11 @@ module psm_shr #(
     wire ren_ints;      // read enable of INTS
     wire ren_new;       // read enable of NEW
     wire ren_identity;  // read enable of IDENTITY
+    wire ren_refused;   // read enable of REFUSED
+    wire ren_evsrc0;    // read enable of EVSRC0
+    wire ren_evsrc1;    // read enable of EVSRC1
+    wire ren_evsrc2;    // read enable of EVSRC2
+    wire ren_evsrc3;    // read enable of EVSRC3
 
     // Register field wires: read them in your logic, drive the ones marked
     wire [31:0] word0_value;              // WORD0.VALUE [31:0] ext, strobe wen_word0
@@ -244,14 +261,14 @@ module psm_shr #(
     wire [3:0]  owner14_owner_rdata;      // OWNER14.OWNER [3:0] ext read data, drive it; read strobe ren_owner14
     wire [3:0]  owner15_owner;            // OWNER15.OWNER [3:0] ext, strobe wen_owner15
     wire [3:0]  owner15_owner_rdata;      // OWNER15.OWNER [3:0] ext read data, drive it; read strobe ren_owner15
-    wire [3:0]  intr_written;             // INTR.WRITTEN [3:0] ext, strobe wen_intr
-    wire [3:0]  intr_written_rdata;       // INTR.WRITTEN [3:0] ext read data, drive it; read strobe ren_intr
-    wire [3:0]  inte_written;             // INTE.WRITTEN [3:0] ext, strobe wen_inte
-    wire [3:0]  inte_written_rdata;       // INTE.WRITTEN [3:0] ext read data, drive it; read strobe ren_inte
-    wire [3:0]  ints_written;             // INTS.WRITTEN [3:0] ext, strobe wen_ints
-    wire [3:0]  ints_written_rdata;       // INTS.WRITTEN [3:0] ext read data, drive it; read strobe ren_ints
-    wire [3:0]  new_word;                 // NEW.WORD [3:0] ext, strobe wen_new
-    wire [3:0]  new_word_rdata;           // NEW.WORD [3:0] ext read data, drive it; read strobe ren_new
+    wire [7:0]  intr_written;             // INTR.WRITTEN [7:0] ext, strobe wen_intr
+    wire [7:0]  intr_written_rdata;       // INTR.WRITTEN [7:0] ext read data, drive it; read strobe ren_intr
+    wire [7:0]  inte_written;             // INTE.WRITTEN [7:0] ext, strobe wen_inte
+    wire [7:0]  inte_written_rdata;       // INTE.WRITTEN [7:0] ext read data, drive it; read strobe ren_inte
+    wire [7:0]  ints_written;             // INTS.WRITTEN [7:0] ext, strobe wen_ints
+    wire [7:0]  ints_written_rdata;       // INTS.WRITTEN [7:0] ext read data, drive it; read strobe ren_ints
+    wire [7:0]  new_word;                 // NEW.WORD [7:0] ext, strobe wen_new
+    wire [7:0]  new_word_rdata;           // NEW.WORD [7:0] ext read data, drive it; read strobe ren_new
     wire [7:0]  identity_n;               // IDENTITY.N [7:0] ext, strobe wen_identity
     wire [7:0]  identity_n_rdata;         // IDENTITY.N [7:0] ext read data, drive it; read strobe ren_identity
     wire        identity_owner_en;        // IDENTITY.OWNER_EN [8:8] ext, strobe wen_identity
@@ -260,6 +277,16 @@ module psm_shr #(
     wire        identity_irq_en_rdata;    // IDENTITY.IRQ_EN [9:9] ext read data, drive it; read strobe ren_identity
     wire        identity_dreq_en;         // IDENTITY.DREQ_EN [10:10] ext, strobe wen_identity
     wire        identity_dreq_en_rdata;   // IDENTITY.DREQ_EN [10:10] ext read data, drive it; read strobe ren_identity
+    wire [9:0]  refused_code;             // REFUSED.CODE [9:0] ext, strobe wen_refused
+    wire [9:0]  refused_code_rdata;       // REFUSED.CODE [9:0] ext read data, drive it; read strobe ren_refused
+    wire [31:0] evsrc0_mask;              // EVSRC0.MASK [31:0] ext, strobe wen_evsrc0
+    wire [31:0] evsrc0_mask_rdata;        // EVSRC0.MASK [31:0] ext read data, drive it; read strobe ren_evsrc0
+    wire [31:0] evsrc1_mask;              // EVSRC1.MASK [31:0] ext, strobe wen_evsrc1
+    wire [31:0] evsrc1_mask_rdata;        // EVSRC1.MASK [31:0] ext read data, drive it; read strobe ren_evsrc1
+    wire [31:0] evsrc2_mask;              // EVSRC2.MASK [31:0] ext, strobe wen_evsrc2
+    wire [31:0] evsrc2_mask_rdata;        // EVSRC2.MASK [31:0] ext read data, drive it; read strobe ren_evsrc2
+    wire [31:0] evsrc3_mask;              // EVSRC3.MASK [31:0] ext, strobe wen_evsrc3
+    wire [31:0] evsrc3_mask_rdata;        // EVSRC3.MASK [31:0] ext read data, drive it; read strobe ren_evsrc3
     wire        shr_refused;              // error line of wen_word0, wen_word1, wen_word2, wen_word3, wen_word4, wen_word5, wen_word6, wen_word7, wen_word8, wen_word9, wen_word10, wen_word11, wen_word12, wen_word13, wen_word14, wen_word15, wen_owner8, wen_owner9, wen_owner10, wen_owner11, wen_owner12, wen_owner13, wen_owner14 and wen_owner15, drive it in your logic: a write to it while the line is high is answered with ERROR and has no write strobe; drive it from state, the address and the write data, never from a strobe of this zone
 
     // Address phase captured for the data phase
@@ -422,7 +449,12 @@ module psm_shr #(
                || bus_addr == 12'h084
                || bus_addr == 12'h088
                || bus_addr == 12'h08C
-               || bus_addr == 12'h090);
+               || bus_addr == 12'h090
+               || bus_addr == 12'h094
+               || bus_addr == 12'h098
+               || bus_addr == 12'h09C
+               || bus_addr == 12'h0A0
+               || bus_addr == 12'h0A4);
     assign hready = ~(bus_refused | bus_wr_cap);   // the first cycle of an ERROR is not ready, otherwise no wait states; and the capture cycle of a write to a register whose refusal reads the write data
     assign hresp  = bus_refused | bus_err2_r;   // the two-cycle AHB answer: hresp high in both (first not ready, second ready); ERROR: a refused write (bus_refused: an offset no register is at, a narrow write, an alias verb with a 1 for a field with no flop, a gate then: error or an error line of the register), which changes nothing
 
@@ -465,6 +497,11 @@ module psm_shr #(
     assign wen_ints = bus_wr && (bus_addr == 12'h088);
     assign wen_new = bus_wr && (bus_addr == 12'h08C);
     assign wen_identity = bus_wr && (bus_addr == 12'h090);
+    assign wen_refused = bus_wr && (bus_addr == 12'h094);
+    assign wen_evsrc0 = bus_wr && (bus_addr == 12'h098);
+    assign wen_evsrc1 = bus_wr && (bus_addr == 12'h09C);
+    assign wen_evsrc2 = bus_wr && (bus_addr == 12'h0A0);
+    assign wen_evsrc3 = bus_wr && (bus_addr == 12'h0A4);
 
     // write attempt per register with an error: line (high for a refused write too, wen_<reg> is not; never drive an error line from it)
     assign try_word0 = bus_try && (bus_addr == 12'h000);
@@ -530,6 +567,11 @@ module psm_shr #(
     assign ren_ints = bus_rd && (bus_addr == 12'h088);
     assign ren_new = bus_rd && (bus_addr == 12'h08C);
     assign ren_identity = bus_rd && (bus_addr == 12'h090);
+    assign ren_refused = bus_rd && (bus_addr == 12'h094);
+    assign ren_evsrc0 = bus_rd && (bus_addr == 12'h098);
+    assign ren_evsrc1 = bus_rd && (bus_addr == 12'h09C);
+    assign ren_evsrc2 = bus_rd && (bus_addr == 12'h0A0);
+    assign ren_evsrc3 = bus_rd && (bus_addr == 12'h0A4);
 
     // Fields connected to their flops, the write data and the module ports
     assign word0_value = bus_wdata[31:0];
@@ -564,14 +606,19 @@ module psm_shr #(
     assign owner13_owner = bus_wdata[3:0];
     assign owner14_owner = bus_wdata[3:0];
     assign owner15_owner = bus_wdata[3:0];
-    assign intr_written = bus_wdata[3:0];
-    assign inte_written = bus_wdata[3:0];
-    assign ints_written = bus_wdata[3:0];
-    assign new_word = bus_wdata[3:0];
+    assign intr_written = bus_wdata[7:0];
+    assign inte_written = bus_wdata[7:0];
+    assign ints_written = bus_wdata[7:0];
+    assign new_word = bus_wdata[7:0];
     assign identity_n = bus_wdata[7:0];
     assign identity_owner_en = bus_wdata[8:8];
     assign identity_irq_en = bus_wdata[9:9];
     assign identity_dreq_en = bus_wdata[10:10];
+    assign refused_code = bus_wdata[9:0];
+    assign evsrc0_mask = bus_wdata[31:0];
+    assign evsrc1_mask = bus_wdata[31:0];
+    assign evsrc2_mask = bus_wdata[31:0];
+    assign evsrc3_mask = bus_wdata[31:0];
 
     // Read mux: bus_rdata by register address
     always_comb begin
@@ -675,22 +722,37 @@ module psm_shr #(
                     bus_rdata[3:0] = owner15_owner_rdata;
                 end
                 12'h080: begin
-                    bus_rdata[3:0] = intr_written_rdata;
+                    bus_rdata[7:0] = intr_written_rdata;
                 end
                 12'h084: begin
-                    bus_rdata[3:0] = inte_written_rdata;
+                    bus_rdata[7:0] = inte_written_rdata;
                 end
                 12'h088: begin
-                    bus_rdata[3:0] = ints_written_rdata;
+                    bus_rdata[7:0] = ints_written_rdata;
                 end
                 12'h08C: begin
-                    bus_rdata[3:0] = new_word_rdata;
+                    bus_rdata[7:0] = new_word_rdata;
                 end
                 12'h090: begin
                     bus_rdata[7:0] = identity_n_rdata;
                     bus_rdata[8:8] = identity_owner_en_rdata;
                     bus_rdata[9:9] = identity_irq_en_rdata;
                     bus_rdata[10:10] = identity_dreq_en_rdata;
+                end
+                12'h094: begin
+                    bus_rdata[9:0] = refused_code_rdata;
+                end
+                12'h098: begin
+                    bus_rdata[31:0] = evsrc0_mask_rdata;
+                end
+                12'h09C: begin
+                    bus_rdata[31:0] = evsrc1_mask_rdata;
+                end
+                12'h0A0: begin
+                    bus_rdata[31:0] = evsrc2_mask_rdata;
+                end
+                12'h0A4: begin
+                    bus_rdata[31:0] = evsrc3_mask_rdata;
                 end
                 default: ;
             endcase
@@ -705,23 +767,31 @@ module psm_shr #(
 // =====================================================================================================================
 // Hand logic: psm_shreg behind the zone
 // =====================================================================================================================
-// WORD4-15 / OWNER4-15 are declared (not built, k >= N = 4) so that a write there answers ERROR: psm_shreg's
-// reg_err, the same rule as an SM write to an index >= N (wr_err); psm_shreg reads them as 0.
+// WORD8-15 / OWNER8-15 are declared (not built, k >= N = 8) so that a write there answers ERROR: psm_shreg's
+// reg_refuse, the same rule as an SM write to an index >= N (wr_err); psm_shreg reads them as 0. A WORD write of a box
+// the bus does not own (OWNER != 6) is refused the same way (BUG-0306, adr peripherals/psm-mailbox-v2).
 wire wen_any = wen_word0 | wen_word1 | wen_word2 | wen_word3 | wen_word4 | wen_word5 | wen_word6 | wen_word7 |
                wen_word8 | wen_word9 | wen_word10 | wen_word11 | wen_word12 | wen_word13 | wen_word14 | wen_word15
                | wen_owner0 | wen_owner1 | wen_owner2 | wen_owner3 | wen_owner4 | wen_owner5 | wen_owner6 |
                wen_owner7 | wen_owner8 | wen_owner9 | wen_owner10 | wen_owner11 | wen_owner12 | wen_owner13 |
-               wen_owner14 | wen_owner15 | wen_intr | wen_inte | wen_ints | wen_new | wen_identity;
+               wen_owner14 | wen_owner15 | wen_intr | wen_inte | wen_ints | wen_new | wen_identity | wen_refused |
+               wen_evsrc0 | wen_evsrc1 | wen_evsrc2 | wen_evsrc3;
 wire ren_any = ren_word0 | ren_word1 | ren_word2 | ren_word3 | ren_word4 | ren_word5 | ren_word6 | ren_word7 |
                ren_word8 | ren_word9 | ren_word10 | ren_word11 | ren_word12 | ren_word13 | ren_word14 | ren_word15
                | ren_owner0 | ren_owner1 | ren_owner2 | ren_owner3 | ren_owner4 | ren_owner5 | ren_owner6 |
                ren_owner7 | ren_owner8 | ren_owner9 | ren_owner10 | ren_owner11 | ren_owner12 | ren_owner13 |
-               ren_owner14 | ren_owner15 | ren_intr | ren_inte | ren_ints | ren_new | ren_identity;
+               ren_owner14 | ren_owner15 | ren_intr | ren_inte | ren_ints | ren_new | ren_identity | ren_refused |
+               ren_evsrc0 | ren_evsrc1 | ren_evsrc2 | ren_evsrc3;
+// a bus write attempt at an address the zone gates (before the gate): REFUSED bit 6 when psm_shreg refuses it
+wire try_any = try_word0 | try_word1 | try_word2 | try_word3 | try_word4 | try_word5 | try_word6 | try_word7 |
+               try_word8 | try_word9 | try_word10 | try_word11 | try_word12 | try_word13 | try_word14 | try_word15 |
+               try_owner8 | try_owner9 | try_owner10 | try_owner11 | try_owner12 | try_owner13 | try_owner14 |
+               try_owner15;
 wire [31:0] sh_rdata;
 wire        sh_err;       // reg_err: from the strobe, unused (a loop if it drove shr_refused)
 wire        sh_refuse;    // reg_refuse: the refusal of a write at bus_addr, from state and address only
 
-psm_shreg #(.N(8), .OWNER_EN(1), .IRQ_EN(0), .DREQ_EN(0)) u_shreg (
+psm_shreg #(.N(8), .OWNER_EN(1), .IRQ_EN(1), .DREQ_EN(0), .NEV(4)) u_shreg (
     .clk       (clk),
     .rst_n     (rst_n),
     .wr_req    (wr_req),
@@ -736,14 +806,17 @@ psm_shreg #(.N(8), .OWNER_EN(1), .IRQ_EN(0), .DREQ_EN(0)) u_shreg (
     .ext_wr_err  (ext_wr_err),
     .words     (words),
     .written   (written),
+    .irq       (shr_irq),
     /* verilator lint_off PINCONNECTEMPTY */
-    .irq       (),
     .dreq      (),
     /* verilator lint_on PINCONNECTEMPTY */
+    .emit      (emit),
+    .evline    (evline),
     .reg_addr  (bus_addr),
     .reg_wdata (bus_wdata),
     .reg_we    (wen_any),
     .reg_re    (ren_any),
+    .reg_try   (try_any),
     .reg_rdata (sh_rdata),
     .reg_err   (sh_err),
     .reg_refuse(sh_refuse)
@@ -785,10 +858,15 @@ assign owner12_owner_rdata    = sh_rdata[3:0];
 assign owner13_owner_rdata    = sh_rdata[3:0];
 assign owner14_owner_rdata    = sh_rdata[3:0];
 assign owner15_owner_rdata    = sh_rdata[3:0];
-assign intr_written_rdata      = sh_rdata[3:0];
-assign inte_written_rdata      = sh_rdata[3:0];
-assign ints_written_rdata      = sh_rdata[3:0];
-assign new_word_rdata          = sh_rdata[3:0];
+assign intr_written_rdata      = sh_rdata[7:0];
+assign inte_written_rdata      = sh_rdata[7:0];
+assign ints_written_rdata      = sh_rdata[7:0];
+assign new_word_rdata          = sh_rdata[7:0];
+assign refused_code_rdata      = sh_rdata[9:0];
+assign evsrc0_mask_rdata       = sh_rdata;
+assign evsrc1_mask_rdata       = sh_rdata;
+assign evsrc2_mask_rdata       = sh_rdata;
+assign evsrc3_mask_rdata       = sh_rdata;
 assign identity_n_rdata        = sh_rdata[7:0];
 assign identity_owner_en_rdata = sh_rdata[8];
 assign identity_irq_en_rdata   = sh_rdata[9];
@@ -799,7 +877,8 @@ wire _unused_hand = &{1'b0, sh_rdata[31:11], sh_err, word0_value, word1_value, w
                       owner1_owner, owner2_owner, owner3_owner, intr_written, inte_written, ints_written, new_word,
                       identity_n, identity_owner_en, identity_irq_en, identity_dreq_en,
                       word4_value, word5_value, word6_value, word7_value, word8_value, word9_value, word10_value, word11_value, word12_value, word13_value, word14_value, word15_value,
-                      owner4_owner, owner5_owner, owner6_owner, owner7_owner, owner8_owner, owner9_owner, owner10_owner, owner11_owner, owner12_owner, owner13_owner, owner14_owner, owner15_owner};
+                      owner4_owner, owner5_owner, owner6_owner, owner7_owner, owner8_owner, owner9_owner, owner10_owner, owner11_owner, owner12_owner, owner13_owner, owner14_owner, owner15_owner,
+                      refused_code, evsrc0_mask, evsrc1_mask, evsrc2_mask, evsrc3_mask};
 /* verilator lint_on UNUSEDSIGNAL */
 
 endmodule

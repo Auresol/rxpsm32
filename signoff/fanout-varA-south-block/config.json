@@ -1,0 +1,308 @@
+{
+ "CLOCK_PERIOD": 20,
+ "CLOCK_PORT": "gpio_in[38]",
+ "CORE_AREA": [
+  40,
+  40,
+  3126.63,
+  4726.63
+ ],
+ "CTS_APPLY_NDR": "none",
+ "CTS_CLK_MAX_WIRE_LENGTH": 500,
+ "DESIGN_NAME": "openframe_project_wrapper",
+ "DIE_AREA": [
+  0,
+  0,
+  3166.63,
+  4766.63
+ ],
+ "ERROR_ON_ILLEGAL_OVERLAPS": false,
+ "FP_DEF_TEMPLATE": "dir::frame/pin_template.def",
+ "FP_OBSTRUCTIONS": [
+  [
+   40,
+   118.88,
+   50.24,
+   924
+  ],
+  [
+   40,
+   962.08,
+   50.24,
+   1767.2
+  ],
+  [
+   3043,
+   1867.84,
+   3045,
+   1892.32
+  ],
+  [
+   3043,
+   1916.8,
+   3045,
+   1944
+  ],
+  [
+   3043,
+   2308.48,
+   3052,
+   2332.96
+  ],
+  [
+   3043,
+   2357.44,
+   3052,
+   2384.64
+  ],
+  [
+   61,
+   4348.48,
+   70,
+   4372.96
+  ],
+  [
+   68,
+   4372.96,
+   70,
+   4400.16
+  ],
+  [
+   61,
+   4400.16,
+   70,
+   4424.64
+  ],
+  [
+   70,
+   4218,
+   553,
+   4681
+  ],
+  [
+   2938,
+   1850,
+   3043,
+   2400
+  ],
+  [
+   40,
+   4400.07,
+   61,
+   4424.02
+  ],
+  [
+   40,
+   4349.82,
+   61,
+   4373.82
+  ],
+  [
+   40,
+   4375.27,
+   68,
+   4398.58
+  ],
+  [
+   3052,
+   2358.92,
+   3126.63,
+   2382.82
+  ],
+  [
+   3052,
+   2309.02,
+   3126.63,
+   2332.92
+  ],
+  [
+   3045,
+   1917.92,
+   3126.63,
+   1941.82
+  ],
+  [
+   3045,
+   1868.03,
+   3126.63,
+   1891.93
+  ]
+ ],
+ "FP_PDN_CORE_RING": true,
+ "FP_PDN_HOFFSET": 22.83,
+ "FP_PDN_HPITCH": 40,
+ "FP_PDN_VOFFSET": 18.43,
+ "FP_PDN_VPITCH": 40,
+ "FP_SIZING": "absolute",
+ "FP_TEMPLATE_COPY_POWER_PINS": true,
+ "FP_TEMPLATE_MATCH_MODE": "permissive",
+ "GND_NETS": [
+  "vssd1"
+ ],
+ "GRT_ADJUSTMENT": 0.15,
+ "GRT_REPAIR_ANTENNAS": false,
+ "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.25,
+ "MACROS": {
+  "adc_top": {
+   "gds": [
+    "dir::hard/adc_jku/adc_top.gds.gz"
+   ],
+   "lef": [
+    "dir::hard/adc_jku/adc_top.lef"
+   ],
+   "nl": [
+    "dir::hard/adc_jku/blackbox.v"
+   ],
+   "instances": {
+    "u_chip.adcm0.u_macro": {
+     "location": [
+      100.26,
+      4247.84
+     ],
+     "orientation": "FN"
+    }
+   }
+  },
+  "sky130_ef_ip__rc_osc_16M": {
+   "gds": [
+    "dir::hard/rosc/sky130_ef_ip__rc_osc_16M.gds"
+   ],
+   "lef": [
+    "dir::hard/rosc/sky130_ef_ip__rc_osc_16M.lef"
+   ],
+   "nl": [
+    "dir::hard/rosc/blackbox.v"
+   ],
+   "instances": {
+    "u_chip.osc0.u_macro": {
+     "location": [
+      2962.84,
+      2101.76
+     ],
+     "orientation": "N"
+    }
+   }
+  }
+ },
+ "MAGIC_DRC_USE_GDS": true,
+ "PDN_CFG": "dir::frame/librelane/pdn_cfg.tcl",
+ "PDN_CONNECT_MACROS_TO_GRID": true,
+ "PDN_CORE_RING_HOFFSET": -4,
+ "PDN_CORE_RING_HSPACING": 2.4,
+ "PDN_CORE_RING_HWIDTH": 20,
+ "PDN_CORE_RING_VOFFSET": -4,
+ "PDN_CORE_RING_VSPACING": 2.4,
+ "PDN_CORE_RING_VWIDTH": 20,
+ "PL_TARGET_DENSITY_PCT": 30,
+ "PL_TIMING_DRIVEN": false,
+ "PNR_SDC_FILE": "dir::constraints/asic.sdc",
+ "RSZ_DONT_TOUCH_RX": "^(analog_io\\[|analog_noesd_io\\[)|^(u_chip/rcc0\\.u_gate_clk_0\\.|u_chip/rcc0\\.gclk_clk_0$|u_chip/rcc0\\.u_gate_clk_1\\.|u_chip/rcc0\\.gclk_clk_1$|u_chip/rcc0\\.u_div_clk\\.|u_chip/rcc0\\.clk_clk$|u_chip/rcc0\\.u_co_gate_0\\.|u_chip/rcc0\\.co_gclk_0$|u_chip/rcc0\\.u_co_gate_1\\.|u_chip/rcc0\\.co_gclk_1$|u_chip/rcc0\\.u_co_gate_2\\.|u_chip/rcc0\\.co_gclk_2$|u_chip/rcc0\\.u_co_gate_3\\.|u_chip/rcc0\\.co_gclk_3$|u_chip/rcc0\\.u_co_gate_4\\.|u_chip/rcc0\\.co_gclk_4$)|^u_chip/rcc0\\.(u_async_|async_|arst_n_|hset_|held_|act_|lostv_|co_lost_|rcc_rst_h|aset_|aclr_|sw_act$|co_any$|co_rst_n$|rcc_arst_n$)",
+ "RUN_HEURISTIC_DIODE_INSERTION": true,
+ "RUN_LVS": true,
+ "RUN_MAGIC_DRC": true,
+ "RUN_POST_GRT_DESIGN_REPAIR": true,
+ "RUN_POST_GRT_RESIZER_TIMING": true,
+ "SIGNOFF_SDC_FILE": "dir::constraints/asic.sdc",
+ "SYNTH_STRATEGY": "AREA 0",
+ "VDD_NETS": [
+  "vccd1"
+ ],
+ "VERILOG_FILES": [
+  "dir::src/rxpsm32_pkg.sv",
+  "dir::src/adc.sv",
+  "dir::src/adc_jku.sv",
+  "dir::src/ahb_cache_readonly.sv",
+  "dir::src/ahb_rom.sv",
+  "dir::src/async_and2.sv",
+  "dir::src/async_dffsr.sv",
+  "dir::src/async_dffsr_n.sv",
+  "dir::src/async_inv.sv",
+  "dir::src/async_or2.sv",
+  "dir::src/cache_mem_set_associative.sv",
+  "dir::src/clk_gate.sv",
+  "dir::src/crossbar_central.sv",
+  "dir::src/crossbar_central_parts.sv",
+  "dir::src/dma.sv",
+  "dir::src/gpio.sv",
+  "dir::src/hazard3_alu.v",
+  "dir::src/hazard3_apb_async_bridge.v",
+  "dir::src/hazard3_branchcmp.v",
+  "dir::src/hazard3_core.v",
+  "dir::src/hazard3_cpu_2port.v",
+  "dir::src/hazard3_csr.v",
+  "dir::src/hazard3_decode.v",
+  "dir::src/hazard3_dm.v",
+  "dir::src/hazard3_frontend.v",
+  "dir::src/hazard3_instr_decompress.v",
+  "dir::src/hazard3_irq_ctrl.v",
+  "dir::src/hazard3_jtag_dtm.v",
+  "dir::src/hazard3_jtag_dtm_core.v",
+  "dir::src/hazard3_mul_fast.v",
+  "dir::src/hazard3_muldiv_seq.v",
+  "dir::src/hazard3_onehot_encode.v",
+  "dir::src/hazard3_onehot_priority.v",
+  "dir::src/hazard3_onehot_priority_dynamic.v",
+  "dir::src/hazard3_pmp.v",
+  "dir::src/hazard3_power_ctrl.v",
+  "dir::src/hazard3_priority_encode.v",
+  "dir::src/hazard3_regfile_1w2r.v",
+  "dir::src/hazard3_reset_sync.v",
+  "dir::src/hazard3_sbus_to_ahb.v",
+  "dir::src/hazard3_shift_barrel.v",
+  "dir::src/hazard3_sync_1bit.v",
+  "dir::src/hazard3_triggers.v",
+  "dir::src/hwp_sram.sv",
+  "dir::src/irq_router.sv",
+  "dir::src/main_crossbar.sv",
+  "dir::src/main_crossbar_parts.sv",
+  "dir::src/mlacc.sv",
+  "dir::src/mlacc_buf.sv",
+  "dir::src/mlacc_dp.sv",
+  "dir::src/mlacc_env.sv",
+  "dir::src/mlacc_post.sv",
+  "dir::src/openframe_project_wrapper.sv",
+  "dir::src/pad_adapter.sv",
+  "dir::src/periph.sv",
+  "dir::src/psm_div.sv",
+  "dir::src/psm_e.sv",
+  "dir::src/psm_e_sm.sv",
+  "dir::src/psm_event_unit.sv",
+  "dir::src/psm_fifo.sv",
+  "dir::src/psm_irq.sv",
+  "dir::src/psm_l.sv",
+  "dir::src/psm_l_chan.sv",
+  "dir::src/psm_l_sched.sv",
+  "dir::src/psm_l_sm.sv",
+  "dir::src/psm_l_trip.sv",
+  "dir::src/psm_padx.sv",
+  "dir::src/psm_shr.sv",
+  "dir::src/psm_shreg.sv",
+  "dir::src/psm_store.sv",
+  "dir::src/reset_clock_controller.sv",
+  "dir::src/reset_sync.v",
+  "dir::src/rosc.sv",
+  "dir::src/rxpsm32.sv",
+  "dir::src/sio.sv",
+  "dir::src/sio_bus.sv",
+  "dir::src/sio_bus_parts.sv",
+  "dir::src/spi.sv",
+  "dir::src/spimemio.sv",
+  "dir::src/sram_bank.sv",
+  "dir::src/sram_sync.sv",
+  "dir::src/sysinfo.sv",
+  "dir::src/timer.sv",
+  "dir::src/uart.sv",
+  "dir::src/watchdog.sv",
+  "dir::src/xip_ctrl.sv",
+  "dir::src/xip_flash.sv"
+ ],
+ "meta": {
+  "version": 2,
+  "flow": "Classic",
+  "substituting_steps": {
+   "Odb.ApplyDEFTemplate": null,
+   "-OpenROAD.GeneratePDN": "Odb.ApplyDEFTemplate"
+  }
+ },
+ "RUN_MAGIC_WRITE_LEF": false
+}

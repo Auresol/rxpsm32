@@ -63,7 +63,6 @@ module core0_data_splitter (
         (m_haddr[31:14] == 18'h14000) |
         (m_haddr[31:12] == 20'h50200) |
         (m_haddr[31:12] == 20'h50300) |
-        (m_haddr[31:12] == 20'h50400) |
         (m_haddr[31:12] == 20'h50500);
     assign hit[SIO_BUS] = (m_haddr[31:12] == 20'hD0000);
 
@@ -167,7 +166,6 @@ module core1_data_splitter (
         (m_haddr[31:14] == 18'h14000) |
         (m_haddr[31:12] == 20'h50200) |
         (m_haddr[31:12] == 20'h50300) |
-        (m_haddr[31:12] == 20'h50400) |
         (m_haddr[31:12] == 20'h50500);
     assign hit[SIO_BUS] = (m_haddr[31:12] == 20'hD0000);
 

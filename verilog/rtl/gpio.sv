@@ -1,8 +1,8 @@
 // hw-proj: GENERATE HEADER BEGIN
 module gpio #(
     parameter int PINS = 44,
-    parameter int FN_OUT = 37,
-    parameter int FN_IN = 21
+    parameter int FN_OUT = 43,
+    parameter int FN_IN = 9
 ) (
     // Port list: hw-proj rewrites it on every run from the YAML (edit the spec, not this list)
     // APB slave interface (APB4 byte strobes: psel per slave from the bridge; no pprot) bus interface
@@ -54,73 +54,68 @@ module gpio #(
     wire        bus_refused;  // a write the zone refuses whole (ERROR; no strobe, no field changes, no stall): a verb, a narrow write, a gate then: error, an error line
 
     // Strobes: which register the bus writes or reads
-    wire wen_ctrl0;              // write enable of CTRL0
-    wire wen_ctrl1;              // write enable of CTRL1
-    wire wen_ctrl2;              // write enable of CTRL2
-    wire wen_ctrl3;              // write enable of CTRL3
-    wire wen_ctrl4;              // write enable of CTRL4
-    wire wen_ctrl5;              // write enable of CTRL5
-    wire wen_ctrl6;              // write enable of CTRL6
-    wire wen_ctrl7;              // write enable of CTRL7
-    wire wen_ctrl8;              // write enable of CTRL8
-    wire wen_ctrl9;              // write enable of CTRL9
-    wire wen_ctrl10;             // write enable of CTRL10
-    wire wen_ctrl11;             // write enable of CTRL11
-    wire wen_ctrl12;             // write enable of CTRL12
-    wire wen_ctrl13;             // write enable of CTRL13
-    wire wen_ctrl14;             // write enable of CTRL14
-    wire wen_ctrl19;             // write enable of CTRL19
-    wire wen_ctrl20;             // write enable of CTRL20
-    wire wen_ctrl21;             // write enable of CTRL21
-    wire wen_ctrl22;             // write enable of CTRL22
-    wire wen_ctrl23;             // write enable of CTRL23
-    wire wen_ctrl24;             // write enable of CTRL24
-    wire wen_ctrl25;             // write enable of CTRL25
-    wire wen_ctrl26;             // write enable of CTRL26
-    wire wen_ctrl27;             // write enable of CTRL27
-    wire wen_ctrl28;             // write enable of CTRL28
-    wire wen_ctrl29;             // write enable of CTRL29
-    wire wen_ctrl30;             // write enable of CTRL30
-    wire wen_ctrl31;             // write enable of CTRL31
-    wire wen_ctrl32;             // write enable of CTRL32
-    wire wen_ctrl33;             // write enable of CTRL33
-    wire wen_ctrl34;             // write enable of CTRL34
-    wire wen_ctrl35;             // write enable of CTRL35
-    wire wen_ctrl43;             // write enable of CTRL43
-    wire wen_out0;               // write enable of OUT0
-    wire wen_out1;               // write enable of OUT1
-    wire wen_oe0;                // write enable of OE0
-    wire wen_oe1;                // write enable of OE1
-    wire wen_insel_uart0_rx;     // write enable of INSEL_UART0_RX
-    wire wen_insel_uart0_cts;    // write enable of INSEL_UART0_CTS
-    wire wen_insel_spi0_miso;    // write enable of INSEL_SPI0_MISO
-    wire wen_insel_psml0_trip0;  // write enable of INSEL_PSML0_TRIP0
-    wire wen_insel_psml1_trip0;  // write enable of INSEL_PSML1_TRIP0
-    wire wen_insel_psml1_trip1;  // write enable of INSEL_PSML1_TRIP1
-    wire wen_intr0;              // write enable of INTR0
-    wire wen_intr1;              // write enable of INTR1
-    wire wen_intr2;              // write enable of INTR2
-    wire wen_intr3;              // write enable of INTR3
-    wire wen_intr4;              // write enable of INTR4
-    wire wen_intr5;              // write enable of INTR5
-    wire wen_inte0;              // write enable of INTE0
-    wire wen_inte1;              // write enable of INTE1
-    wire wen_inte2;              // write enable of INTE2
-    wire wen_inte3;              // write enable of INTE3
-    wire wen_inte4;              // write enable of INTE4
-    wire wen_inte5;              // write enable of INTE5
-    wire wen_out0_set;           // write enable of OUT0_SET: the set effect on OUT0
-    wire wen_out1_set;           // write enable of OUT1_SET: the set effect on OUT1
-    wire wen_out0_clr;           // write enable of OUT0_CLR: the clear effect on OUT0
-    wire wen_out1_clr;           // write enable of OUT1_CLR: the clear effect on OUT1
-    wire wen_out0_xor;           // write enable of OUT0_XOR: the toggle effect on OUT0
-    wire wen_out1_xor;           // write enable of OUT1_XOR: the toggle effect on OUT1
-    wire wen_oe0_set;            // write enable of OE0_SET: the set effect on OE0
-    wire wen_oe1_set;            // write enable of OE1_SET: the set effect on OE1
-    wire wen_oe0_clr;            // write enable of OE0_CLR: the clear effect on OE0
-    wire wen_oe1_clr;            // write enable of OE1_CLR: the clear effect on OE1
-    wire wen_oe0_xor;            // write enable of OE0_XOR: the toggle effect on OE0
-    wire wen_oe1_xor;            // write enable of OE1_XOR: the toggle effect on OE1
+    wire wen_ctrl0;            // write enable of CTRL0
+    wire wen_ctrl1;            // write enable of CTRL1
+    wire wen_ctrl2;            // write enable of CTRL2
+    wire wen_ctrl3;            // write enable of CTRL3
+    wire wen_ctrl4;            // write enable of CTRL4
+    wire wen_ctrl5;            // write enable of CTRL5
+    wire wen_ctrl6;            // write enable of CTRL6
+    wire wen_ctrl7;            // write enable of CTRL7
+    wire wen_ctrl8;            // write enable of CTRL8
+    wire wen_ctrl9;            // write enable of CTRL9
+    wire wen_ctrl10;           // write enable of CTRL10
+    wire wen_ctrl11;           // write enable of CTRL11
+    wire wen_ctrl12;           // write enable of CTRL12
+    wire wen_ctrl13;           // write enable of CTRL13
+    wire wen_ctrl14;           // write enable of CTRL14
+    wire wen_ctrl15;           // write enable of CTRL15
+    wire wen_ctrl16;           // write enable of CTRL16
+    wire wen_ctrl17;           // write enable of CTRL17
+    wire wen_ctrl18;           // write enable of CTRL18
+    wire wen_ctrl19;           // write enable of CTRL19
+    wire wen_ctrl20;           // write enable of CTRL20
+    wire wen_ctrl21;           // write enable of CTRL21
+    wire wen_ctrl22;           // write enable of CTRL22
+    wire wen_ctrl23;           // write enable of CTRL23
+    wire wen_ctrl24;           // write enable of CTRL24
+    wire wen_ctrl25;           // write enable of CTRL25
+    wire wen_ctrl26;           // write enable of CTRL26
+    wire wen_ctrl27;           // write enable of CTRL27
+    wire wen_ctrl28;           // write enable of CTRL28
+    wire wen_ctrl29;           // write enable of CTRL29
+    wire wen_ctrl30;           // write enable of CTRL30
+    wire wen_ctrl31;           // write enable of CTRL31
+    wire wen_ctrl43;           // write enable of CTRL43
+    wire wen_out0;             // write enable of OUT0
+    wire wen_out1;             // write enable of OUT1
+    wire wen_oe0;              // write enable of OE0
+    wire wen_oe1;              // write enable of OE1
+    wire wen_insel_uart0_rx;   // write enable of INSEL_UART0_RX
+    wire wen_insel_uart0_cts;  // write enable of INSEL_UART0_CTS
+    wire wen_insel_spi0_miso;  // write enable of INSEL_SPI0_MISO
+    wire wen_intr0;            // write enable of INTR0
+    wire wen_intr1;            // write enable of INTR1
+    wire wen_intr2;            // write enable of INTR2
+    wire wen_intr3;            // write enable of INTR3
+    wire wen_intr5;            // write enable of INTR5
+    wire wen_inte0;            // write enable of INTE0
+    wire wen_inte1;            // write enable of INTE1
+    wire wen_inte2;            // write enable of INTE2
+    wire wen_inte3;            // write enable of INTE3
+    wire wen_inte5;            // write enable of INTE5
+    wire wen_out0_set;         // write enable of OUT0_SET: the set effect on OUT0
+    wire wen_out1_set;         // write enable of OUT1_SET: the set effect on OUT1
+    wire wen_out0_clr;         // write enable of OUT0_CLR: the clear effect on OUT0
+    wire wen_out1_clr;         // write enable of OUT1_CLR: the clear effect on OUT1
+    wire wen_out0_xor;         // write enable of OUT0_XOR: the toggle effect on OUT0
+    wire wen_out1_xor;         // write enable of OUT1_XOR: the toggle effect on OUT1
+    wire wen_oe0_set;          // write enable of OE0_SET: the set effect on OE0
+    wire wen_oe1_set;          // write enable of OE1_SET: the set effect on OE1
+    wire wen_oe0_clr;          // write enable of OE0_CLR: the clear effect on OE0
+    wire wen_oe1_clr;          // write enable of OE1_CLR: the clear effect on OE1
+    wire wen_oe0_xor;          // write enable of OE0_XOR: the toggle effect on OE0
+    wire wen_oe1_xor;          // write enable of OE1_XOR: the toggle effect on OE1
 
     // Register field wires: read them in your logic, drive the ones marked
     wire [2:0] ctrl0_funcsel;            // CTRL0.FUNCSEL [2:0] rw
@@ -192,7 +187,6 @@ module gpio #(
     wire       ctrl7_ie;                 // CTRL7.IE [12:12] rw
     wire       ctrl7_slow;               // CTRL7.SLOW [13:13] rw
     wire       ctrl7_ttl;                // CTRL7.TTL [14:14] rw
-    wire       ctrl7_sync_bypass;        // CTRL7.SYNC_BYPASS [15:15] rw
     wire [1:0] ctrl7_inover;             // CTRL7.INOVER [17:16] rw
     wire [1:0] ctrl7_outover;            // CTRL7.OUTOVER [19:18] rw
     wire [1:0] ctrl7_oeover;             // CTRL7.OEOVER [21:20] rw
@@ -202,7 +196,6 @@ module gpio #(
     wire       ctrl8_ie;                 // CTRL8.IE [12:12] rw
     wire       ctrl8_slow;               // CTRL8.SLOW [13:13] rw
     wire       ctrl8_ttl;                // CTRL8.TTL [14:14] rw
-    wire       ctrl8_sync_bypass;        // CTRL8.SYNC_BYPASS [15:15] rw
     wire [1:0] ctrl8_inover;             // CTRL8.INOVER [17:16] rw
     wire [1:0] ctrl8_outover;            // CTRL8.OUTOVER [19:18] rw
     wire [1:0] ctrl8_oeover;             // CTRL8.OEOVER [21:20] rw
@@ -212,7 +205,6 @@ module gpio #(
     wire       ctrl9_ie;                 // CTRL9.IE [12:12] rw
     wire       ctrl9_slow;               // CTRL9.SLOW [13:13] rw
     wire       ctrl9_ttl;                // CTRL9.TTL [14:14] rw
-    wire       ctrl9_sync_bypass;        // CTRL9.SYNC_BYPASS [15:15] rw
     wire [1:0] ctrl9_inover;             // CTRL9.INOVER [17:16] rw
     wire [1:0] ctrl9_outover;            // CTRL9.OUTOVER [19:18] rw
     wire [1:0] ctrl9_oeover;             // CTRL9.OEOVER [21:20] rw
@@ -222,7 +214,6 @@ module gpio #(
     wire       ctrl10_ie;                // CTRL10.IE [12:12] rw
     wire       ctrl10_slow;              // CTRL10.SLOW [13:13] rw
     wire       ctrl10_ttl;               // CTRL10.TTL [14:14] rw
-    wire       ctrl10_sync_bypass;       // CTRL10.SYNC_BYPASS [15:15] rw
     wire [1:0] ctrl10_inover;            // CTRL10.INOVER [17:16] rw
     wire [1:0] ctrl10_outover;           // CTRL10.OUTOVER [19:18] rw
     wire [1:0] ctrl10_oeover;            // CTRL10.OEOVER [21:20] rw
@@ -232,7 +223,6 @@ module gpio #(
     wire       ctrl11_ie;                // CTRL11.IE [12:12] rw
     wire       ctrl11_slow;              // CTRL11.SLOW [13:13] rw
     wire       ctrl11_ttl;               // CTRL11.TTL [14:14] rw
-    wire       ctrl11_sync_bypass;       // CTRL11.SYNC_BYPASS [15:15] rw
     wire [1:0] ctrl11_inover;            // CTRL11.INOVER [17:16] rw
     wire [1:0] ctrl11_outover;           // CTRL11.OUTOVER [19:18] rw
     wire [1:0] ctrl11_oeover;            // CTRL11.OEOVER [21:20] rw
@@ -242,7 +232,6 @@ module gpio #(
     wire       ctrl12_ie;                // CTRL12.IE [12:12] rw
     wire       ctrl12_slow;              // CTRL12.SLOW [13:13] rw
     wire       ctrl12_ttl;               // CTRL12.TTL [14:14] rw
-    wire       ctrl12_sync_bypass;       // CTRL12.SYNC_BYPASS [15:15] rw
     wire [1:0] ctrl12_inover;            // CTRL12.INOVER [17:16] rw
     wire [1:0] ctrl12_outover;           // CTRL12.OUTOVER [19:18] rw
     wire [1:0] ctrl12_oeover;            // CTRL12.OEOVER [21:20] rw
@@ -252,7 +241,6 @@ module gpio #(
     wire       ctrl13_ie;                // CTRL13.IE [12:12] rw
     wire       ctrl13_slow;              // CTRL13.SLOW [13:13] rw
     wire       ctrl13_ttl;               // CTRL13.TTL [14:14] rw
-    wire       ctrl13_sync_bypass;       // CTRL13.SYNC_BYPASS [15:15] rw
     wire [1:0] ctrl13_inover;            // CTRL13.INOVER [17:16] rw
     wire [1:0] ctrl13_outover;           // CTRL13.OUTOVER [19:18] rw
     wire [1:0] ctrl13_oeover;            // CTRL13.OEOVER [21:20] rw
@@ -262,10 +250,45 @@ module gpio #(
     wire       ctrl14_ie;                // CTRL14.IE [12:12] rw
     wire       ctrl14_slow;              // CTRL14.SLOW [13:13] rw
     wire       ctrl14_ttl;               // CTRL14.TTL [14:14] rw
-    wire       ctrl14_sync_bypass;       // CTRL14.SYNC_BYPASS [15:15] rw
     wire [1:0] ctrl14_inover;            // CTRL14.INOVER [17:16] rw
     wire [1:0] ctrl14_outover;           // CTRL14.OUTOVER [19:18] rw
     wire [1:0] ctrl14_oeover;            // CTRL14.OEOVER [21:20] rw
+    wire [2:0] ctrl15_funcsel;           // CTRL15.FUNCSEL [2:0] rw
+    wire [1:0] ctrl15_bias;              // CTRL15.BIAS [9:8] rw
+    wire [1:0] ctrl15_drive;             // CTRL15.DRIVE [11:10] rw
+    wire       ctrl15_ie;                // CTRL15.IE [12:12] rw
+    wire       ctrl15_slow;              // CTRL15.SLOW [13:13] rw
+    wire       ctrl15_ttl;               // CTRL15.TTL [14:14] rw
+    wire [1:0] ctrl15_inover;            // CTRL15.INOVER [17:16] rw
+    wire [1:0] ctrl15_outover;           // CTRL15.OUTOVER [19:18] rw
+    wire [1:0] ctrl15_oeover;            // CTRL15.OEOVER [21:20] rw
+    wire [2:0] ctrl16_funcsel;           // CTRL16.FUNCSEL [2:0] rw
+    wire [1:0] ctrl16_bias;              // CTRL16.BIAS [9:8] rw
+    wire [1:0] ctrl16_drive;             // CTRL16.DRIVE [11:10] rw
+    wire       ctrl16_ie;                // CTRL16.IE [12:12] rw
+    wire       ctrl16_slow;              // CTRL16.SLOW [13:13] rw
+    wire       ctrl16_ttl;               // CTRL16.TTL [14:14] rw
+    wire [1:0] ctrl16_inover;            // CTRL16.INOVER [17:16] rw
+    wire [1:0] ctrl16_outover;           // CTRL16.OUTOVER [19:18] rw
+    wire [1:0] ctrl16_oeover;            // CTRL16.OEOVER [21:20] rw
+    wire [2:0] ctrl17_funcsel;           // CTRL17.FUNCSEL [2:0] rw
+    wire [1:0] ctrl17_bias;              // CTRL17.BIAS [9:8] rw
+    wire [1:0] ctrl17_drive;             // CTRL17.DRIVE [11:10] rw
+    wire       ctrl17_ie;                // CTRL17.IE [12:12] rw
+    wire       ctrl17_slow;              // CTRL17.SLOW [13:13] rw
+    wire       ctrl17_ttl;               // CTRL17.TTL [14:14] rw
+    wire [1:0] ctrl17_inover;            // CTRL17.INOVER [17:16] rw
+    wire [1:0] ctrl17_outover;           // CTRL17.OUTOVER [19:18] rw
+    wire [1:0] ctrl17_oeover;            // CTRL17.OEOVER [21:20] rw
+    wire [2:0] ctrl18_funcsel;           // CTRL18.FUNCSEL [2:0] rw
+    wire [1:0] ctrl18_bias;              // CTRL18.BIAS [9:8] rw
+    wire [1:0] ctrl18_drive;             // CTRL18.DRIVE [11:10] rw
+    wire       ctrl18_ie;                // CTRL18.IE [12:12] rw
+    wire       ctrl18_slow;              // CTRL18.SLOW [13:13] rw
+    wire       ctrl18_ttl;               // CTRL18.TTL [14:14] rw
+    wire [1:0] ctrl18_inover;            // CTRL18.INOVER [17:16] rw
+    wire [1:0] ctrl18_outover;           // CTRL18.OUTOVER [19:18] rw
+    wire [1:0] ctrl18_oeover;            // CTRL18.OEOVER [21:20] rw
     wire [2:0] ctrl19_funcsel;           // CTRL19.FUNCSEL [2:0] rw
     wire [1:0] ctrl19_bias;              // CTRL19.BIAS [9:8] rw
     wire [1:0] ctrl19_drive;             // CTRL19.DRIVE [11:10] rw
@@ -383,42 +406,6 @@ module gpio #(
     wire [1:0] ctrl31_inover;            // CTRL31.INOVER [17:16] rw
     wire [1:0] ctrl31_outover;           // CTRL31.OUTOVER [19:18] rw
     wire [1:0] ctrl31_oeover;            // CTRL31.OEOVER [21:20] rw
-    wire [2:0] ctrl32_funcsel;           // CTRL32.FUNCSEL [2:0] rw
-    wire [1:0] ctrl32_bias;              // CTRL32.BIAS [9:8] rw
-    wire [1:0] ctrl32_drive;             // CTRL32.DRIVE [11:10] rw
-    wire       ctrl32_ie;                // CTRL32.IE [12:12] rw
-    wire       ctrl32_slow;              // CTRL32.SLOW [13:13] rw
-    wire       ctrl32_ttl;               // CTRL32.TTL [14:14] rw
-    wire [1:0] ctrl32_inover;            // CTRL32.INOVER [17:16] rw
-    wire [1:0] ctrl32_outover;           // CTRL32.OUTOVER [19:18] rw
-    wire [1:0] ctrl32_oeover;            // CTRL32.OEOVER [21:20] rw
-    wire [2:0] ctrl33_funcsel;           // CTRL33.FUNCSEL [2:0] rw
-    wire [1:0] ctrl33_bias;              // CTRL33.BIAS [9:8] rw
-    wire [1:0] ctrl33_drive;             // CTRL33.DRIVE [11:10] rw
-    wire       ctrl33_ie;                // CTRL33.IE [12:12] rw
-    wire       ctrl33_slow;              // CTRL33.SLOW [13:13] rw
-    wire       ctrl33_ttl;               // CTRL33.TTL [14:14] rw
-    wire [1:0] ctrl33_inover;            // CTRL33.INOVER [17:16] rw
-    wire [1:0] ctrl33_outover;           // CTRL33.OUTOVER [19:18] rw
-    wire [1:0] ctrl33_oeover;            // CTRL33.OEOVER [21:20] rw
-    wire [2:0] ctrl34_funcsel;           // CTRL34.FUNCSEL [2:0] rw
-    wire [1:0] ctrl34_bias;              // CTRL34.BIAS [9:8] rw
-    wire [1:0] ctrl34_drive;             // CTRL34.DRIVE [11:10] rw
-    wire       ctrl34_ie;                // CTRL34.IE [12:12] rw
-    wire       ctrl34_slow;              // CTRL34.SLOW [13:13] rw
-    wire       ctrl34_ttl;               // CTRL34.TTL [14:14] rw
-    wire [1:0] ctrl34_inover;            // CTRL34.INOVER [17:16] rw
-    wire [1:0] ctrl34_outover;           // CTRL34.OUTOVER [19:18] rw
-    wire [1:0] ctrl34_oeover;            // CTRL34.OEOVER [21:20] rw
-    wire [2:0] ctrl35_funcsel;           // CTRL35.FUNCSEL [2:0] rw
-    wire [1:0] ctrl35_bias;              // CTRL35.BIAS [9:8] rw
-    wire [1:0] ctrl35_drive;             // CTRL35.DRIVE [11:10] rw
-    wire       ctrl35_ie;                // CTRL35.IE [12:12] rw
-    wire       ctrl35_slow;              // CTRL35.SLOW [13:13] rw
-    wire       ctrl35_ttl;               // CTRL35.TTL [14:14] rw
-    wire [1:0] ctrl35_inover;            // CTRL35.INOVER [17:16] rw
-    wire [1:0] ctrl35_outover;           // CTRL35.OUTOVER [19:18] rw
-    wire [1:0] ctrl35_oeover;            // CTRL35.OEOVER [21:20] rw
     wire [2:0] ctrl43_funcsel;           // CTRL43.FUNCSEL [2:0] rw
     wire [1:0] ctrl43_bias;              // CTRL43.BIAS [9:8] rw
     wire [1:0] ctrl43_drive;             // CTRL43.DRIVE [11:10] rw
@@ -443,6 +430,10 @@ module gpio #(
     wire       out0_p12;                 // OUT0.P12 [12:12] rw
     wire       out0_p13;                 // OUT0.P13 [13:13] rw
     wire       out0_p14;                 // OUT0.P14 [14:14] rw
+    wire       out0_p15;                 // OUT0.P15 [15:15] rw
+    wire       out0_p16;                 // OUT0.P16 [16:16] rw
+    wire       out0_p17;                 // OUT0.P17 [17:17] rw
+    wire       out0_p18;                 // OUT0.P18 [18:18] rw
     wire       out0_p19;                 // OUT0.P19 [19:19] rw
     wire       out0_p20;                 // OUT0.P20 [20:20] rw
     wire       out0_p21;                 // OUT0.P21 [21:21] rw
@@ -456,10 +447,6 @@ module gpio #(
     wire       out0_p29;                 // OUT0.P29 [29:29] rw
     wire       out0_p30;                 // OUT0.P30 [30:30] rw
     wire       out0_p31;                 // OUT0.P31 [31:31] rw
-    wire       out1_p32;                 // OUT1.P32 [0:0] rw
-    wire       out1_p33;                 // OUT1.P33 [1:1] rw
-    wire       out1_p34;                 // OUT1.P34 [2:2] rw
-    wire       out1_p35;                 // OUT1.P35 [3:3] rw
     wire       out1_p43;                 // OUT1.P43 [11:11] rw
     wire       oe0_p0;                   // OE0.P0 [0:0] rw
     wire       oe0_p1;                   // OE0.P1 [1:1] rw
@@ -476,6 +463,10 @@ module gpio #(
     wire       oe0_p12;                  // OE0.P12 [12:12] rw
     wire       oe0_p13;                  // OE0.P13 [13:13] rw
     wire       oe0_p14;                  // OE0.P14 [14:14] rw
+    wire       oe0_p15;                  // OE0.P15 [15:15] rw
+    wire       oe0_p16;                  // OE0.P16 [16:16] rw
+    wire       oe0_p17;                  // OE0.P17 [17:17] rw
+    wire       oe0_p18;                  // OE0.P18 [18:18] rw
     wire       oe0_p19;                  // OE0.P19 [19:19] rw
     wire       oe0_p20;                  // OE0.P20 [20:20] rw
     wire       oe0_p21;                  // OE0.P21 [21:21] rw
@@ -489,10 +480,6 @@ module gpio #(
     wire       oe0_p29;                  // OE0.P29 [29:29] rw
     wire       oe0_p30;                  // OE0.P30 [30:30] rw
     wire       oe0_p31;                  // OE0.P31 [31:31] rw
-    wire       oe1_p32;                  // OE1.P32 [0:0] rw
-    wire       oe1_p33;                  // OE1.P33 [1:1] rw
-    wire       oe1_p34;                  // OE1.P34 [2:2] rw
-    wire       oe1_p35;                  // OE1.P35 [3:3] rw
     wire       oe1_p43;                  // OE1.P43 [11:11] rw
     wire       in0_p0;                   // IN0.P0 [0:0] ro, drive it in your logic
     wire       in0_p1;                   // IN0.P1 [1:1] ro, drive it in your logic
@@ -509,6 +496,7 @@ module gpio #(
     wire       in0_p12;                  // IN0.P12 [12:12] ro, drive it in your logic
     wire       in0_p13;                  // IN0.P13 [13:13] ro, drive it in your logic
     wire       in0_p14;                  // IN0.P14 [14:14] ro, drive it in your logic
+    wire       in0_p15;                  // IN0.P15 [15:15] ro, drive it in your logic
     wire       in0_p16;                  // IN0.P16 [16:16] ro, drive it in your logic
     wire       in0_p17;                  // IN0.P17 [17:17] ro, drive it in your logic
     wire       in0_p18;                  // IN0.P18 [18:18] ro, drive it in your logic
@@ -525,7 +513,6 @@ module gpio #(
     wire       in0_p29;                  // IN0.P29 [29:29] ro, drive it in your logic
     wire       in0_p30;                  // IN0.P30 [30:30] ro, drive it in your logic
     wire       in0_p31;                  // IN0.P31 [31:31] ro, drive it in your logic
-    wire       in1_p32;                  // IN1.P32 [0:0] ro, drive it in your logic
     wire       in1_p33;                  // IN1.P33 [1:1] ro, drive it in your logic
     wire       in1_p34;                  // IN1.P34 [2:2] ro, drive it in your logic
     wire       in1_p35;                  // IN1.P35 [3:3] ro, drive it in your logic
@@ -539,9 +526,6 @@ module gpio #(
     wire [1:0] insel_uart0_rx_insel;     // INSEL_UART0_RX.INSEL [1:0] rw
     wire [1:0] insel_uart0_cts_insel;    // INSEL_UART0_CTS.INSEL [1:0] rw
     wire       insel_spi0_miso_insel;    // INSEL_SPI0_MISO.INSEL [0:0] rw
-    wire       insel_psml0_trip0_insel;  // INSEL_PSML0_TRIP0.INSEL [0:0] rw
-    wire       insel_psml1_trip0_insel;  // INSEL_PSML1_TRIP0.INSEL [0:0] rw
-    wire       insel_psml1_trip1_insel;  // INSEL_PSML1_TRIP1.INSEL [0:0] rw
     wire       intr0_p0_level_low;       // INTR0.P0_LEVEL_LOW [0:0] ro, drive it in your logic
     wire       intr0_p0_level_high;      // INTR0.P0_LEVEL_HIGH [1:1] ro, drive it in your logic
     wire       intr0_p0_edge_low_set;    // INTR0.P0_EDGE_LOW [2:2] w1c source set: set, drive it in your logic
@@ -632,6 +616,30 @@ module gpio #(
     wire       intr1_p14_edge_low;       // INTR1.P14_EDGE_LOW [26:26] w1c status
     wire       intr1_p14_edge_high_set;  // INTR1.P14_EDGE_HIGH [27:27] w1c source set: set, drive it in your logic
     wire       intr1_p14_edge_high;      // INTR1.P14_EDGE_HIGH [27:27] w1c status
+    wire       intr1_p15_level_low;      // INTR1.P15_LEVEL_LOW [28:28] ro, drive it in your logic
+    wire       intr1_p15_level_high;     // INTR1.P15_LEVEL_HIGH [29:29] ro, drive it in your logic
+    wire       intr1_p15_edge_low_set;   // INTR1.P15_EDGE_LOW [30:30] w1c source set: set, drive it in your logic
+    wire       intr1_p15_edge_low;       // INTR1.P15_EDGE_LOW [30:30] w1c status
+    wire       intr1_p15_edge_high_set;  // INTR1.P15_EDGE_HIGH [31:31] w1c source set: set, drive it in your logic
+    wire       intr1_p15_edge_high;      // INTR1.P15_EDGE_HIGH [31:31] w1c status
+    wire       intr2_p16_level_low;      // INTR2.P16_LEVEL_LOW [0:0] ro, drive it in your logic
+    wire       intr2_p16_level_high;     // INTR2.P16_LEVEL_HIGH [1:1] ro, drive it in your logic
+    wire       intr2_p16_edge_low_set;   // INTR2.P16_EDGE_LOW [2:2] w1c source set: set, drive it in your logic
+    wire       intr2_p16_edge_low;       // INTR2.P16_EDGE_LOW [2:2] w1c status
+    wire       intr2_p16_edge_high_set;  // INTR2.P16_EDGE_HIGH [3:3] w1c source set: set, drive it in your logic
+    wire       intr2_p16_edge_high;      // INTR2.P16_EDGE_HIGH [3:3] w1c status
+    wire       intr2_p17_level_low;      // INTR2.P17_LEVEL_LOW [4:4] ro, drive it in your logic
+    wire       intr2_p17_level_high;     // INTR2.P17_LEVEL_HIGH [5:5] ro, drive it in your logic
+    wire       intr2_p17_edge_low_set;   // INTR2.P17_EDGE_LOW [6:6] w1c source set: set, drive it in your logic
+    wire       intr2_p17_edge_low;       // INTR2.P17_EDGE_LOW [6:6] w1c status
+    wire       intr2_p17_edge_high_set;  // INTR2.P17_EDGE_HIGH [7:7] w1c source set: set, drive it in your logic
+    wire       intr2_p17_edge_high;      // INTR2.P17_EDGE_HIGH [7:7] w1c status
+    wire       intr2_p18_level_low;      // INTR2.P18_LEVEL_LOW [8:8] ro, drive it in your logic
+    wire       intr2_p18_level_high;     // INTR2.P18_LEVEL_HIGH [9:9] ro, drive it in your logic
+    wire       intr2_p18_edge_low_set;   // INTR2.P18_EDGE_LOW [10:10] w1c source set: set, drive it in your logic
+    wire       intr2_p18_edge_low;       // INTR2.P18_EDGE_LOW [10:10] w1c status
+    wire       intr2_p18_edge_high_set;  // INTR2.P18_EDGE_HIGH [11:11] w1c source set: set, drive it in your logic
+    wire       intr2_p18_edge_high;      // INTR2.P18_EDGE_HIGH [11:11] w1c status
     wire       intr2_p19_level_low;      // INTR2.P19_LEVEL_LOW [12:12] ro, drive it in your logic
     wire       intr2_p19_level_high;     // INTR2.P19_LEVEL_HIGH [13:13] ro, drive it in your logic
     wire       intr2_p19_edge_low_set;   // INTR2.P19_EDGE_LOW [14:14] w1c source set: set, drive it in your logic
@@ -710,30 +718,6 @@ module gpio #(
     wire       intr3_p31_edge_low;       // INTR3.P31_EDGE_LOW [30:30] w1c status
     wire       intr3_p31_edge_high_set;  // INTR3.P31_EDGE_HIGH [31:31] w1c source set: set, drive it in your logic
     wire       intr3_p31_edge_high;      // INTR3.P31_EDGE_HIGH [31:31] w1c status
-    wire       intr4_p32_level_low;      // INTR4.P32_LEVEL_LOW [0:0] ro, drive it in your logic
-    wire       intr4_p32_level_high;     // INTR4.P32_LEVEL_HIGH [1:1] ro, drive it in your logic
-    wire       intr4_p32_edge_low_set;   // INTR4.P32_EDGE_LOW [2:2] w1c source set: set, drive it in your logic
-    wire       intr4_p32_edge_low;       // INTR4.P32_EDGE_LOW [2:2] w1c status
-    wire       intr4_p32_edge_high_set;  // INTR4.P32_EDGE_HIGH [3:3] w1c source set: set, drive it in your logic
-    wire       intr4_p32_edge_high;      // INTR4.P32_EDGE_HIGH [3:3] w1c status
-    wire       intr4_p33_level_low;      // INTR4.P33_LEVEL_LOW [4:4] ro, drive it in your logic
-    wire       intr4_p33_level_high;     // INTR4.P33_LEVEL_HIGH [5:5] ro, drive it in your logic
-    wire       intr4_p33_edge_low_set;   // INTR4.P33_EDGE_LOW [6:6] w1c source set: set, drive it in your logic
-    wire       intr4_p33_edge_low;       // INTR4.P33_EDGE_LOW [6:6] w1c status
-    wire       intr4_p33_edge_high_set;  // INTR4.P33_EDGE_HIGH [7:7] w1c source set: set, drive it in your logic
-    wire       intr4_p33_edge_high;      // INTR4.P33_EDGE_HIGH [7:7] w1c status
-    wire       intr4_p34_level_low;      // INTR4.P34_LEVEL_LOW [8:8] ro, drive it in your logic
-    wire       intr4_p34_level_high;     // INTR4.P34_LEVEL_HIGH [9:9] ro, drive it in your logic
-    wire       intr4_p34_edge_low_set;   // INTR4.P34_EDGE_LOW [10:10] w1c source set: set, drive it in your logic
-    wire       intr4_p34_edge_low;       // INTR4.P34_EDGE_LOW [10:10] w1c status
-    wire       intr4_p34_edge_high_set;  // INTR4.P34_EDGE_HIGH [11:11] w1c source set: set, drive it in your logic
-    wire       intr4_p34_edge_high;      // INTR4.P34_EDGE_HIGH [11:11] w1c status
-    wire       intr4_p35_level_low;      // INTR4.P35_LEVEL_LOW [12:12] ro, drive it in your logic
-    wire       intr4_p35_level_high;     // INTR4.P35_LEVEL_HIGH [13:13] ro, drive it in your logic
-    wire       intr4_p35_edge_low_set;   // INTR4.P35_EDGE_LOW [14:14] w1c source set: set, drive it in your logic
-    wire       intr4_p35_edge_low;       // INTR4.P35_EDGE_LOW [14:14] w1c status
-    wire       intr4_p35_edge_high_set;  // INTR4.P35_EDGE_HIGH [15:15] w1c source set: set, drive it in your logic
-    wire       intr4_p35_edge_high;      // INTR4.P35_EDGE_HIGH [15:15] w1c status
     wire       intr5_p43_level_low;      // INTR5.P43_LEVEL_LOW [12:12] ro, drive it in your logic
     wire       intr5_p43_level_high;     // INTR5.P43_LEVEL_HIGH [13:13] ro, drive it in your logic
     wire       intr5_p43_edge_low_set;   // INTR5.P43_EDGE_LOW [14:14] w1c source set: set, drive it in your logic
@@ -800,6 +784,22 @@ module gpio #(
     wire       inte1_p14_level_high;     // INTE1.P14_LEVEL_HIGH [25:25] rw
     wire       inte1_p14_edge_low;       // INTE1.P14_EDGE_LOW [26:26] rw
     wire       inte1_p14_edge_high;      // INTE1.P14_EDGE_HIGH [27:27] rw
+    wire       inte1_p15_level_low;      // INTE1.P15_LEVEL_LOW [28:28] rw
+    wire       inte1_p15_level_high;     // INTE1.P15_LEVEL_HIGH [29:29] rw
+    wire       inte1_p15_edge_low;       // INTE1.P15_EDGE_LOW [30:30] rw
+    wire       inte1_p15_edge_high;      // INTE1.P15_EDGE_HIGH [31:31] rw
+    wire       inte2_p16_level_low;      // INTE2.P16_LEVEL_LOW [0:0] rw
+    wire       inte2_p16_level_high;     // INTE2.P16_LEVEL_HIGH [1:1] rw
+    wire       inte2_p16_edge_low;       // INTE2.P16_EDGE_LOW [2:2] rw
+    wire       inte2_p16_edge_high;      // INTE2.P16_EDGE_HIGH [3:3] rw
+    wire       inte2_p17_level_low;      // INTE2.P17_LEVEL_LOW [4:4] rw
+    wire       inte2_p17_level_high;     // INTE2.P17_LEVEL_HIGH [5:5] rw
+    wire       inte2_p17_edge_low;       // INTE2.P17_EDGE_LOW [6:6] rw
+    wire       inte2_p17_edge_high;      // INTE2.P17_EDGE_HIGH [7:7] rw
+    wire       inte2_p18_level_low;      // INTE2.P18_LEVEL_LOW [8:8] rw
+    wire       inte2_p18_level_high;     // INTE2.P18_LEVEL_HIGH [9:9] rw
+    wire       inte2_p18_edge_low;       // INTE2.P18_EDGE_LOW [10:10] rw
+    wire       inte2_p18_edge_high;      // INTE2.P18_EDGE_HIGH [11:11] rw
     wire       inte2_p19_level_low;      // INTE2.P19_LEVEL_LOW [12:12] rw
     wire       inte2_p19_level_high;     // INTE2.P19_LEVEL_HIGH [13:13] rw
     wire       inte2_p19_edge_low;       // INTE2.P19_EDGE_LOW [14:14] rw
@@ -852,22 +852,6 @@ module gpio #(
     wire       inte3_p31_level_high;     // INTE3.P31_LEVEL_HIGH [29:29] rw
     wire       inte3_p31_edge_low;       // INTE3.P31_EDGE_LOW [30:30] rw
     wire       inte3_p31_edge_high;      // INTE3.P31_EDGE_HIGH [31:31] rw
-    wire       inte4_p32_level_low;      // INTE4.P32_LEVEL_LOW [0:0] rw
-    wire       inte4_p32_level_high;     // INTE4.P32_LEVEL_HIGH [1:1] rw
-    wire       inte4_p32_edge_low;       // INTE4.P32_EDGE_LOW [2:2] rw
-    wire       inte4_p32_edge_high;      // INTE4.P32_EDGE_HIGH [3:3] rw
-    wire       inte4_p33_level_low;      // INTE4.P33_LEVEL_LOW [4:4] rw
-    wire       inte4_p33_level_high;     // INTE4.P33_LEVEL_HIGH [5:5] rw
-    wire       inte4_p33_edge_low;       // INTE4.P33_EDGE_LOW [6:6] rw
-    wire       inte4_p33_edge_high;      // INTE4.P33_EDGE_HIGH [7:7] rw
-    wire       inte4_p34_level_low;      // INTE4.P34_LEVEL_LOW [8:8] rw
-    wire       inte4_p34_level_high;     // INTE4.P34_LEVEL_HIGH [9:9] rw
-    wire       inte4_p34_edge_low;       // INTE4.P34_EDGE_LOW [10:10] rw
-    wire       inte4_p34_edge_high;      // INTE4.P34_EDGE_HIGH [11:11] rw
-    wire       inte4_p35_level_low;      // INTE4.P35_LEVEL_LOW [12:12] rw
-    wire       inte4_p35_level_high;     // INTE4.P35_LEVEL_HIGH [13:13] rw
-    wire       inte4_p35_edge_low;       // INTE4.P35_EDGE_LOW [14:14] rw
-    wire       inte4_p35_edge_high;      // INTE4.P35_EDGE_HIGH [15:15] rw
     wire       inte5_p43_level_low;      // INTE5.P43_LEVEL_LOW [12:12] rw
     wire       inte5_p43_level_high;     // INTE5.P43_LEVEL_HIGH [13:13] rw
     wire       inte5_p43_edge_low;       // INTE5.P43_EDGE_LOW [14:14] rw
@@ -932,6 +916,22 @@ module gpio #(
     wire       ints1_p14_level_high;     // INTS1.P14_LEVEL_HIGH [25:25] ro, drive it in your logic
     wire       ints1_p14_edge_low;       // INTS1.P14_EDGE_LOW [26:26] ro, drive it in your logic
     wire       ints1_p14_edge_high;      // INTS1.P14_EDGE_HIGH [27:27] ro, drive it in your logic
+    wire       ints1_p15_level_low;      // INTS1.P15_LEVEL_LOW [28:28] ro, drive it in your logic
+    wire       ints1_p15_level_high;     // INTS1.P15_LEVEL_HIGH [29:29] ro, drive it in your logic
+    wire       ints1_p15_edge_low;       // INTS1.P15_EDGE_LOW [30:30] ro, drive it in your logic
+    wire       ints1_p15_edge_high;      // INTS1.P15_EDGE_HIGH [31:31] ro, drive it in your logic
+    wire       ints2_p16_level_low;      // INTS2.P16_LEVEL_LOW [0:0] ro, drive it in your logic
+    wire       ints2_p16_level_high;     // INTS2.P16_LEVEL_HIGH [1:1] ro, drive it in your logic
+    wire       ints2_p16_edge_low;       // INTS2.P16_EDGE_LOW [2:2] ro, drive it in your logic
+    wire       ints2_p16_edge_high;      // INTS2.P16_EDGE_HIGH [3:3] ro, drive it in your logic
+    wire       ints2_p17_level_low;      // INTS2.P17_LEVEL_LOW [4:4] ro, drive it in your logic
+    wire       ints2_p17_level_high;     // INTS2.P17_LEVEL_HIGH [5:5] ro, drive it in your logic
+    wire       ints2_p17_edge_low;       // INTS2.P17_EDGE_LOW [6:6] ro, drive it in your logic
+    wire       ints2_p17_edge_high;      // INTS2.P17_EDGE_HIGH [7:7] ro, drive it in your logic
+    wire       ints2_p18_level_low;      // INTS2.P18_LEVEL_LOW [8:8] ro, drive it in your logic
+    wire       ints2_p18_level_high;     // INTS2.P18_LEVEL_HIGH [9:9] ro, drive it in your logic
+    wire       ints2_p18_edge_low;       // INTS2.P18_EDGE_LOW [10:10] ro, drive it in your logic
+    wire       ints2_p18_edge_high;      // INTS2.P18_EDGE_HIGH [11:11] ro, drive it in your logic
     wire       ints2_p19_level_low;      // INTS2.P19_LEVEL_LOW [12:12] ro, drive it in your logic
     wire       ints2_p19_level_high;     // INTS2.P19_LEVEL_HIGH [13:13] ro, drive it in your logic
     wire       ints2_p19_edge_low;       // INTS2.P19_EDGE_LOW [14:14] ro, drive it in your logic
@@ -984,22 +984,6 @@ module gpio #(
     wire       ints3_p31_level_high;     // INTS3.P31_LEVEL_HIGH [29:29] ro, drive it in your logic
     wire       ints3_p31_edge_low;       // INTS3.P31_EDGE_LOW [30:30] ro, drive it in your logic
     wire       ints3_p31_edge_high;      // INTS3.P31_EDGE_HIGH [31:31] ro, drive it in your logic
-    wire       ints4_p32_level_low;      // INTS4.P32_LEVEL_LOW [0:0] ro, drive it in your logic
-    wire       ints4_p32_level_high;     // INTS4.P32_LEVEL_HIGH [1:1] ro, drive it in your logic
-    wire       ints4_p32_edge_low;       // INTS4.P32_EDGE_LOW [2:2] ro, drive it in your logic
-    wire       ints4_p32_edge_high;      // INTS4.P32_EDGE_HIGH [3:3] ro, drive it in your logic
-    wire       ints4_p33_level_low;      // INTS4.P33_LEVEL_LOW [4:4] ro, drive it in your logic
-    wire       ints4_p33_level_high;     // INTS4.P33_LEVEL_HIGH [5:5] ro, drive it in your logic
-    wire       ints4_p33_edge_low;       // INTS4.P33_EDGE_LOW [6:6] ro, drive it in your logic
-    wire       ints4_p33_edge_high;      // INTS4.P33_EDGE_HIGH [7:7] ro, drive it in your logic
-    wire       ints4_p34_level_low;      // INTS4.P34_LEVEL_LOW [8:8] ro, drive it in your logic
-    wire       ints4_p34_level_high;     // INTS4.P34_LEVEL_HIGH [9:9] ro, drive it in your logic
-    wire       ints4_p34_edge_low;       // INTS4.P34_EDGE_LOW [10:10] ro, drive it in your logic
-    wire       ints4_p34_edge_high;      // INTS4.P34_EDGE_HIGH [11:11] ro, drive it in your logic
-    wire       ints4_p35_level_low;      // INTS4.P35_LEVEL_LOW [12:12] ro, drive it in your logic
-    wire       ints4_p35_level_high;     // INTS4.P35_LEVEL_HIGH [13:13] ro, drive it in your logic
-    wire       ints4_p35_edge_low;       // INTS4.P35_EDGE_LOW [14:14] ro, drive it in your logic
-    wire       ints4_p35_edge_high;      // INTS4.P35_EDGE_HIGH [15:15] ro, drive it in your logic
     wire       ints5_p43_level_low;      // INTS5.P43_LEVEL_LOW [12:12] ro, drive it in your logic
     wire       ints5_p43_level_high;     // INTS5.P43_LEVEL_HIGH [13:13] ro, drive it in your logic
     wire       ints5_p43_edge_low;       // INTS5.P43_EDGE_LOW [14:14] ro, drive it in your logic
@@ -1075,7 +1059,6 @@ module gpio #(
     reg        reg_ctrl7_ie;
     reg        reg_ctrl7_slow;
     reg        reg_ctrl7_ttl;
-    reg        reg_ctrl7_sync_bypass;
     reg  [1:0] reg_ctrl7_inover;
     reg  [1:0] reg_ctrl7_outover;
     reg  [1:0] reg_ctrl7_oeover;
@@ -1085,7 +1068,6 @@ module gpio #(
     reg        reg_ctrl8_ie;
     reg        reg_ctrl8_slow;
     reg        reg_ctrl8_ttl;
-    reg        reg_ctrl8_sync_bypass;
     reg  [1:0] reg_ctrl8_inover;
     reg  [1:0] reg_ctrl8_outover;
     reg  [1:0] reg_ctrl8_oeover;
@@ -1095,7 +1077,6 @@ module gpio #(
     reg        reg_ctrl9_ie;
     reg        reg_ctrl9_slow;
     reg        reg_ctrl9_ttl;
-    reg        reg_ctrl9_sync_bypass;
     reg  [1:0] reg_ctrl9_inover;
     reg  [1:0] reg_ctrl9_outover;
     reg  [1:0] reg_ctrl9_oeover;
@@ -1105,7 +1086,6 @@ module gpio #(
     reg        reg_ctrl10_ie;
     reg        reg_ctrl10_slow;
     reg        reg_ctrl10_ttl;
-    reg        reg_ctrl10_sync_bypass;
     reg  [1:0] reg_ctrl10_inover;
     reg  [1:0] reg_ctrl10_outover;
     reg  [1:0] reg_ctrl10_oeover;
@@ -1115,7 +1095,6 @@ module gpio #(
     reg        reg_ctrl11_ie;
     reg        reg_ctrl11_slow;
     reg        reg_ctrl11_ttl;
-    reg        reg_ctrl11_sync_bypass;
     reg  [1:0] reg_ctrl11_inover;
     reg  [1:0] reg_ctrl11_outover;
     reg  [1:0] reg_ctrl11_oeover;
@@ -1125,7 +1104,6 @@ module gpio #(
     reg        reg_ctrl12_ie;
     reg        reg_ctrl12_slow;
     reg        reg_ctrl12_ttl;
-    reg        reg_ctrl12_sync_bypass;
     reg  [1:0] reg_ctrl12_inover;
     reg  [1:0] reg_ctrl12_outover;
     reg  [1:0] reg_ctrl12_oeover;
@@ -1135,7 +1113,6 @@ module gpio #(
     reg        reg_ctrl13_ie;
     reg        reg_ctrl13_slow;
     reg        reg_ctrl13_ttl;
-    reg        reg_ctrl13_sync_bypass;
     reg  [1:0] reg_ctrl13_inover;
     reg  [1:0] reg_ctrl13_outover;
     reg  [1:0] reg_ctrl13_oeover;
@@ -1145,10 +1122,45 @@ module gpio #(
     reg        reg_ctrl14_ie;
     reg        reg_ctrl14_slow;
     reg        reg_ctrl14_ttl;
-    reg        reg_ctrl14_sync_bypass;
     reg  [1:0] reg_ctrl14_inover;
     reg  [1:0] reg_ctrl14_outover;
     reg  [1:0] reg_ctrl14_oeover;
+    reg  [2:0] reg_ctrl15_funcsel;
+    reg  [1:0] reg_ctrl15_bias;
+    reg  [1:0] reg_ctrl15_drive;
+    reg        reg_ctrl15_ie;
+    reg        reg_ctrl15_slow;
+    reg        reg_ctrl15_ttl;
+    reg  [1:0] reg_ctrl15_inover;
+    reg  [1:0] reg_ctrl15_outover;
+    reg  [1:0] reg_ctrl15_oeover;
+    reg  [2:0] reg_ctrl16_funcsel;
+    reg  [1:0] reg_ctrl16_bias;
+    reg  [1:0] reg_ctrl16_drive;
+    reg        reg_ctrl16_ie;
+    reg        reg_ctrl16_slow;
+    reg        reg_ctrl16_ttl;
+    reg  [1:0] reg_ctrl16_inover;
+    reg  [1:0] reg_ctrl16_outover;
+    reg  [1:0] reg_ctrl16_oeover;
+    reg  [2:0] reg_ctrl17_funcsel;
+    reg  [1:0] reg_ctrl17_bias;
+    reg  [1:0] reg_ctrl17_drive;
+    reg        reg_ctrl17_ie;
+    reg        reg_ctrl17_slow;
+    reg        reg_ctrl17_ttl;
+    reg  [1:0] reg_ctrl17_inover;
+    reg  [1:0] reg_ctrl17_outover;
+    reg  [1:0] reg_ctrl17_oeover;
+    reg  [2:0] reg_ctrl18_funcsel;
+    reg  [1:0] reg_ctrl18_bias;
+    reg  [1:0] reg_ctrl18_drive;
+    reg        reg_ctrl18_ie;
+    reg        reg_ctrl18_slow;
+    reg        reg_ctrl18_ttl;
+    reg  [1:0] reg_ctrl18_inover;
+    reg  [1:0] reg_ctrl18_outover;
+    reg  [1:0] reg_ctrl18_oeover;
     reg  [2:0] reg_ctrl19_funcsel;
     reg  [1:0] reg_ctrl19_bias;
     reg  [1:0] reg_ctrl19_drive;
@@ -1266,42 +1278,6 @@ module gpio #(
     reg  [1:0] reg_ctrl31_inover;
     reg  [1:0] reg_ctrl31_outover;
     reg  [1:0] reg_ctrl31_oeover;
-    reg  [2:0] reg_ctrl32_funcsel;
-    reg  [1:0] reg_ctrl32_bias;
-    reg  [1:0] reg_ctrl32_drive;
-    reg        reg_ctrl32_ie;
-    reg        reg_ctrl32_slow;
-    reg        reg_ctrl32_ttl;
-    reg  [1:0] reg_ctrl32_inover;
-    reg  [1:0] reg_ctrl32_outover;
-    reg  [1:0] reg_ctrl32_oeover;
-    reg  [2:0] reg_ctrl33_funcsel;
-    reg  [1:0] reg_ctrl33_bias;
-    reg  [1:0] reg_ctrl33_drive;
-    reg        reg_ctrl33_ie;
-    reg        reg_ctrl33_slow;
-    reg        reg_ctrl33_ttl;
-    reg  [1:0] reg_ctrl33_inover;
-    reg  [1:0] reg_ctrl33_outover;
-    reg  [1:0] reg_ctrl33_oeover;
-    reg  [2:0] reg_ctrl34_funcsel;
-    reg  [1:0] reg_ctrl34_bias;
-    reg  [1:0] reg_ctrl34_drive;
-    reg        reg_ctrl34_ie;
-    reg        reg_ctrl34_slow;
-    reg        reg_ctrl34_ttl;
-    reg  [1:0] reg_ctrl34_inover;
-    reg  [1:0] reg_ctrl34_outover;
-    reg  [1:0] reg_ctrl34_oeover;
-    reg  [2:0] reg_ctrl35_funcsel;
-    reg  [1:0] reg_ctrl35_bias;
-    reg  [1:0] reg_ctrl35_drive;
-    reg        reg_ctrl35_ie;
-    reg        reg_ctrl35_slow;
-    reg        reg_ctrl35_ttl;
-    reg  [1:0] reg_ctrl35_inover;
-    reg  [1:0] reg_ctrl35_outover;
-    reg  [1:0] reg_ctrl35_oeover;
     reg  [2:0] reg_ctrl43_funcsel;
     reg  [1:0] reg_ctrl43_bias;
     reg  [1:0] reg_ctrl43_drive;
@@ -1326,6 +1302,10 @@ module gpio #(
     reg        reg_out0_p12;
     reg        reg_out0_p13;
     reg        reg_out0_p14;
+    reg        reg_out0_p15;
+    reg        reg_out0_p16;
+    reg        reg_out0_p17;
+    reg        reg_out0_p18;
     reg        reg_out0_p19;
     reg        reg_out0_p20;
     reg        reg_out0_p21;
@@ -1339,10 +1319,6 @@ module gpio #(
     reg        reg_out0_p29;
     reg        reg_out0_p30;
     reg        reg_out0_p31;
-    reg        reg_out1_p32;
-    reg        reg_out1_p33;
-    reg        reg_out1_p34;
-    reg        reg_out1_p35;
     reg        reg_out1_p43;
     reg        reg_oe0_p0;
     reg        reg_oe0_p1;
@@ -1359,6 +1335,10 @@ module gpio #(
     reg        reg_oe0_p12;
     reg        reg_oe0_p13;
     reg        reg_oe0_p14;
+    reg        reg_oe0_p15;
+    reg        reg_oe0_p16;
+    reg        reg_oe0_p17;
+    reg        reg_oe0_p18;
     reg        reg_oe0_p19;
     reg        reg_oe0_p20;
     reg        reg_oe0_p21;
@@ -1372,17 +1352,10 @@ module gpio #(
     reg        reg_oe0_p29;
     reg        reg_oe0_p30;
     reg        reg_oe0_p31;
-    reg        reg_oe1_p32;
-    reg        reg_oe1_p33;
-    reg        reg_oe1_p34;
-    reg        reg_oe1_p35;
     reg        reg_oe1_p43;
     reg  [1:0] reg_insel_uart0_rx_insel;
     reg  [1:0] reg_insel_uart0_cts_insel;
     reg        reg_insel_spi0_miso_insel;
-    reg        reg_insel_psml0_trip0_insel;
-    reg        reg_insel_psml1_trip0_insel;
-    reg        reg_insel_psml1_trip1_insel;
     reg        reg_intr0_p0_edge_low;
     reg        reg_intr0_p0_edge_high;
     reg        reg_intr0_p1_edge_low;
@@ -1413,6 +1386,14 @@ module gpio #(
     reg        reg_intr1_p13_edge_high;
     reg        reg_intr1_p14_edge_low;
     reg        reg_intr1_p14_edge_high;
+    reg        reg_intr1_p15_edge_low;
+    reg        reg_intr1_p15_edge_high;
+    reg        reg_intr2_p16_edge_low;
+    reg        reg_intr2_p16_edge_high;
+    reg        reg_intr2_p17_edge_low;
+    reg        reg_intr2_p17_edge_high;
+    reg        reg_intr2_p18_edge_low;
+    reg        reg_intr2_p18_edge_high;
     reg        reg_intr2_p19_edge_low;
     reg        reg_intr2_p19_edge_high;
     reg        reg_intr2_p20_edge_low;
@@ -1439,14 +1420,6 @@ module gpio #(
     reg        reg_intr3_p30_edge_high;
     reg        reg_intr3_p31_edge_low;
     reg        reg_intr3_p31_edge_high;
-    reg        reg_intr4_p32_edge_low;
-    reg        reg_intr4_p32_edge_high;
-    reg        reg_intr4_p33_edge_low;
-    reg        reg_intr4_p33_edge_high;
-    reg        reg_intr4_p34_edge_low;
-    reg        reg_intr4_p34_edge_high;
-    reg        reg_intr4_p35_edge_low;
-    reg        reg_intr4_p35_edge_high;
     reg        reg_intr5_p43_edge_low;
     reg        reg_intr5_p43_edge_high;
     reg        reg_inte0_p0_level_low;
@@ -1509,6 +1482,22 @@ module gpio #(
     reg        reg_inte1_p14_level_high;
     reg        reg_inte1_p14_edge_low;
     reg        reg_inte1_p14_edge_high;
+    reg        reg_inte1_p15_level_low;
+    reg        reg_inte1_p15_level_high;
+    reg        reg_inte1_p15_edge_low;
+    reg        reg_inte1_p15_edge_high;
+    reg        reg_inte2_p16_level_low;
+    reg        reg_inte2_p16_level_high;
+    reg        reg_inte2_p16_edge_low;
+    reg        reg_inte2_p16_edge_high;
+    reg        reg_inte2_p17_level_low;
+    reg        reg_inte2_p17_level_high;
+    reg        reg_inte2_p17_edge_low;
+    reg        reg_inte2_p17_edge_high;
+    reg        reg_inte2_p18_level_low;
+    reg        reg_inte2_p18_level_high;
+    reg        reg_inte2_p18_edge_low;
+    reg        reg_inte2_p18_edge_high;
     reg        reg_inte2_p19_level_low;
     reg        reg_inte2_p19_level_high;
     reg        reg_inte2_p19_edge_low;
@@ -1561,22 +1550,6 @@ module gpio #(
     reg        reg_inte3_p31_level_high;
     reg        reg_inte3_p31_edge_low;
     reg        reg_inte3_p31_edge_high;
-    reg        reg_inte4_p32_level_low;
-    reg        reg_inte4_p32_level_high;
-    reg        reg_inte4_p32_edge_low;
-    reg        reg_inte4_p32_edge_high;
-    reg        reg_inte4_p33_level_low;
-    reg        reg_inte4_p33_level_high;
-    reg        reg_inte4_p33_edge_low;
-    reg        reg_inte4_p33_edge_high;
-    reg        reg_inte4_p34_level_low;
-    reg        reg_inte4_p34_level_high;
-    reg        reg_inte4_p34_edge_low;
-    reg        reg_inte4_p34_edge_high;
-    reg        reg_inte4_p35_level_low;
-    reg        reg_inte4_p35_level_high;
-    reg        reg_inte4_p35_edge_low;
-    reg        reg_inte4_p35_edge_high;
     reg        reg_inte5_p43_level_low;
     reg        reg_inte5_p43_level_high;
     reg        reg_inte5_p43_edge_low;
@@ -1618,6 +1591,14 @@ module gpio #(
     wire            pad_oe_pre_13;   // pad_oe[13] before OEOVER
     wire            pad_out_pre_14;  // pad_out[14] before OUTOVER
     wire            pad_oe_pre_14;   // pad_oe[14] before OEOVER
+    wire            pad_out_pre_15;  // pad_out[15] before OUTOVER
+    wire            pad_oe_pre_15;   // pad_oe[15] before OEOVER
+    wire            pad_out_pre_16;  // pad_out[16] before OUTOVER
+    wire            pad_oe_pre_16;   // pad_oe[16] before OEOVER
+    wire            pad_out_pre_17;  // pad_out[17] before OUTOVER
+    wire            pad_oe_pre_17;   // pad_oe[17] before OEOVER
+    wire            pad_out_pre_18;  // pad_out[18] before OUTOVER
+    wire            pad_oe_pre_18;   // pad_oe[18] before OEOVER
     wire            pad_out_pre_19;  // pad_out[19] before OUTOVER
     wire            pad_oe_pre_19;   // pad_oe[19] before OEOVER
     wire            pad_out_pre_20;  // pad_out[20] before OUTOVER
@@ -1644,14 +1625,6 @@ module gpio #(
     wire            pad_oe_pre_30;   // pad_oe[30] before OEOVER
     wire            pad_out_pre_31;  // pad_out[31] before OUTOVER
     wire            pad_oe_pre_31;   // pad_oe[31] before OEOVER
-    wire            pad_out_pre_32;  // pad_out[32] before OUTOVER
-    wire            pad_oe_pre_32;   // pad_oe[32] before OEOVER
-    wire            pad_out_pre_33;  // pad_out[33] before OUTOVER
-    wire            pad_oe_pre_33;   // pad_oe[33] before OEOVER
-    wire            pad_out_pre_34;  // pad_out[34] before OUTOVER
-    wire            pad_oe_pre_34;   // pad_oe[34] before OEOVER
-    wire            pad_out_pre_35;  // pad_out[35] before OUTOVER
-    wire            pad_oe_pre_35;   // pad_oe[35] before OEOVER
     wire            pad_out_pre_43;  // pad_out[43] before OUTOVER
     wire            pad_oe_pre_43;   // pad_oe[43] before OEOVER
     reg  [1:0]      sync_cnt;        // clocks since the reset, stops at 2
@@ -1667,31 +1640,21 @@ module gpio #(
     localparam int FN_SPI0_MISO = 2;  // spi0.miso, bit of fn_in
     localparam int FN_SPI0_CS_N = 4;  // spi0.cs_n, bit of fn_out/fn_oe
     localparam int FN_RCC0_CLKOUT = 5;  // rcc0.clkout, bit of fn_out/fn_oe
-    localparam int FN_PSME0_GPIO_OUT_BASE = 6;  // psme0.gpio, first bit of fn_out/fn_oe
-    localparam int FN_PSME0_GPIO_OUT_W = 8;  // psme0.gpio, number of bits
-    localparam int FN_PSME0_GPIO_IN_BASE = 3;  // psme0.gpio, first bit of fn_in
-    localparam int FN_PSME0_GPIO_IN_W = 8;  // psme0.gpio, number of bits
-    localparam int FN_PSML0_CH_BASE = 14;  // psml0.ch, first bit of fn_out/fn_oe
-    localparam int FN_PSML0_CH_W = 8;  // psml0.ch, number of bits
-    localparam int FN_PSML0_TRIP0 = 11;  // psml0.trip0, bit of fn_in
-    localparam int FN_PSML0_TRIP1 = 12;  // psml0.trip1, bit of fn_in
-    localparam int FN_PSML1_CH_BASE = 22;  // psml1.ch, first bit of fn_out/fn_oe
-    localparam int FN_PSML1_CH_W = 8;  // psml1.ch, number of bits
-    localparam int FN_PSML1_TRIP0 = 13;  // psml1.trip0, bit of fn_in
-    localparam int FN_PSML1_TRIP1 = 14;  // psml1.trip1, bit of fn_in
-    localparam int FN_FIXED_DTM0_TMS = 15;  // dtm0.tms, bit of fn_in
-    localparam int FN_FIXED_DTM0_TDI = 16;  // dtm0.tdi, bit of fn_in
-    localparam int FN_FIXED_DTM0_TDO = 30;  // dtm0.tdo, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_IO2_OUT = 31;  // xip.flash_io2_out, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_IO2_IN = 17;  // xip.flash_io2_in, bit of fn_in
-    localparam int FN_FIXED_XIP_FLASH_IO3_OUT = 32;  // xip.flash_io3_out, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_IO3_IN = 18;  // xip.flash_io3_in, bit of fn_in
-    localparam int FN_FIXED_XIP_FLASH_CS_N = 33;  // xip.flash_cs_n, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_SCK = 34;  // xip.flash_sck, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_IO0_OUT = 35;  // xip.flash_io0_out, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_IO0_IN = 19;  // xip.flash_io0_in, bit of fn_in
-    localparam int FN_FIXED_XIP_FLASH_IO1_OUT = 36;  // xip.flash_io1_out, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_IO1_IN = 20;  // xip.flash_io1_in, bit of fn_in
+    localparam int FN_PSMX0_PAD_BASE = 6;  // psmx0.pad, first bit of fn_out/fn_oe
+    localparam int FN_PSMX0_PAD_W = 30;  // psmx0.pad, number of bits
+    localparam int FN_FIXED_DTM0_TMS = 3;  // dtm0.tms, bit of fn_in
+    localparam int FN_FIXED_DTM0_TDI = 4;  // dtm0.tdi, bit of fn_in
+    localparam int FN_FIXED_DTM0_TDO = 36;  // dtm0.tdo, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_IO2_OUT = 37;  // xip.flash_io2_out, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_IO2_IN = 5;  // xip.flash_io2_in, bit of fn_in
+    localparam int FN_FIXED_XIP_FLASH_IO3_OUT = 38;  // xip.flash_io3_out, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_IO3_IN = 6;  // xip.flash_io3_in, bit of fn_in
+    localparam int FN_FIXED_XIP_FLASH_CS_N = 39;  // xip.flash_cs_n, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_SCK = 40;  // xip.flash_sck, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_IO0_OUT = 41;  // xip.flash_io0_out, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_IO0_IN = 7;  // xip.flash_io0_in, bit of fn_in
+    localparam int FN_FIXED_XIP_FLASH_IO1_OUT = 42;  // xip.flash_io1_out, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_IO1_IN = 8;  // xip.flash_io1_in, bit of fn_in
 
     // A wire per function slot
     wire uart0_tx = fn_out[FN_UART0_TX];
@@ -1703,17 +1666,8 @@ module gpio #(
     wire spi0_miso;
     wire spi0_cs_n = fn_out[FN_SPI0_CS_N];
     wire rcc0_clkout = fn_out[FN_RCC0_CLKOUT];
-    wire [FN_PSME0_GPIO_OUT_W-1:0] psme0_gpio_out = fn_out[FN_PSME0_GPIO_OUT_BASE +: FN_PSME0_GPIO_OUT_W];
-    wire [FN_PSME0_GPIO_OUT_W-1:0] psme0_gpio_oe = fn_oe[FN_PSME0_GPIO_OUT_BASE +: FN_PSME0_GPIO_OUT_W];
-    wire [FN_PSME0_GPIO_IN_W-1:0] psme0_gpio_in;
-    wire [FN_PSML0_CH_W-1:0] psml0_ch = fn_out[FN_PSML0_CH_BASE +: FN_PSML0_CH_W];
-    wire [FN_PSML0_CH_W-1:0] psml0_ch_oe = fn_oe[FN_PSML0_CH_BASE +: FN_PSML0_CH_W];
-    wire psml0_trip0;
-    wire psml0_trip1;
-    wire [FN_PSML1_CH_W-1:0] psml1_ch = fn_out[FN_PSML1_CH_BASE +: FN_PSML1_CH_W];
-    wire [FN_PSML1_CH_W-1:0] psml1_ch_oe = fn_oe[FN_PSML1_CH_BASE +: FN_PSML1_CH_W];
-    wire psml1_trip0;
-    wire psml1_trip1;
+    wire [FN_PSMX0_PAD_W-1:0] psmx0_pad = fn_out[FN_PSMX0_PAD_BASE +: FN_PSMX0_PAD_W];
+    wire [FN_PSMX0_PAD_W-1:0] psmx0_pad_oe = fn_oe[FN_PSMX0_PAD_BASE +: FN_PSMX0_PAD_W];
     wire dtm0_tms;
     wire dtm0_tdi;
     wire dtm0_tdo = fn_out[FN_FIXED_DTM0_TDO];
@@ -1771,6 +1725,14 @@ module gpio #(
           | ((psel & penable &  pwrite) && ((bus_addr == 12'h034)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
           | ((psel & penable &  pwrite) && ((bus_addr == 12'h038)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
           | ((psel & penable &  pwrite) && ((bus_addr == 12'h038)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
+          | ((psel & penable &  pwrite) && ((bus_addr == 12'h03C)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
+          | ((psel & penable &  pwrite) && ((bus_addr == 12'h03C)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
+          | ((psel & penable &  pwrite) && ((bus_addr == 12'h040)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
+          | ((psel & penable &  pwrite) && ((bus_addr == 12'h040)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
+          | ((psel & penable &  pwrite) && ((bus_addr == 12'h044)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
+          | ((psel & penable &  pwrite) && ((bus_addr == 12'h044)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
+          | ((psel & penable &  pwrite) && ((bus_addr == 12'h048)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
+          | ((psel & penable &  pwrite) && ((bus_addr == 12'h048)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
           | ((psel & penable &  pwrite) && ((bus_addr == 12'h04C)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
           | ((psel & penable &  pwrite) && ((bus_addr == 12'h04C)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
           | ((psel & penable &  pwrite) && ((bus_addr == 12'h050)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
@@ -1797,14 +1759,6 @@ module gpio #(
           | ((psel & penable &  pwrite) && ((bus_addr == 12'h078)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
           | ((psel & penable &  pwrite) && ((bus_addr == 12'h07C)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
           | ((psel & penable &  pwrite) && ((bus_addr == 12'h07C)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
-          | ((psel & penable &  pwrite) && ((bus_addr == 12'h080)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
-          | ((psel & penable &  pwrite) && ((bus_addr == 12'h080)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
-          | ((psel & penable &  pwrite) && ((bus_addr == 12'h084)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
-          | ((psel & penable &  pwrite) && ((bus_addr == 12'h084)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
-          | ((psel & penable &  pwrite) && ((bus_addr == 12'h088)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
-          | ((psel & penable &  pwrite) && ((bus_addr == 12'h088)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
-          | ((psel & penable &  pwrite) && ((bus_addr == 12'h08C)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
-          | ((psel & penable &  pwrite) && ((bus_addr == 12'h08C)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2))
           | ((psel & penable &  pwrite) && ((bus_addr == 12'h0AC)) && (bus_wdata[9:8] != 2'h0 && bus_wdata[9:8] != 2'h1 && bus_wdata[9:8] != 2'h2))
           | ((psel & penable &  pwrite) && ((bus_addr == 12'h0AC)) && (bus_wdata[11:10] != 2'h0 && bus_wdata[11:10] != 2'h1 && bus_wdata[11:10] != 2'h2));
     assign prdata  = bus_rdata;
@@ -1875,9 +1829,6 @@ module gpio #(
                || bus_addr == 12'h148
                || bus_addr == 12'h14C
                || bus_addr == 12'h150
-               || bus_addr == 12'h154
-               || bus_addr == 12'h158
-               || bus_addr == 12'h15C
                || bus_addr == 12'h200
                || bus_addr == 12'h204
                || bus_addr == 12'h208
@@ -1916,6 +1867,10 @@ module gpio #(
     assign wen_ctrl12 = bus_wr && (bus_addr == 12'h030);
     assign wen_ctrl13 = bus_wr && (bus_addr == 12'h034);
     assign wen_ctrl14 = bus_wr && (bus_addr == 12'h038);
+    assign wen_ctrl15 = bus_wr && (bus_addr == 12'h03C);
+    assign wen_ctrl16 = bus_wr && (bus_addr == 12'h040);
+    assign wen_ctrl17 = bus_wr && (bus_addr == 12'h044);
+    assign wen_ctrl18 = bus_wr && (bus_addr == 12'h048);
     assign wen_ctrl19 = bus_wr && (bus_addr == 12'h04C);
     assign wen_ctrl20 = bus_wr && (bus_addr == 12'h050);
     assign wen_ctrl21 = bus_wr && (bus_addr == 12'h054);
@@ -1929,10 +1884,6 @@ module gpio #(
     assign wen_ctrl29 = bus_wr && (bus_addr == 12'h074);
     assign wen_ctrl30 = bus_wr && (bus_addr == 12'h078);
     assign wen_ctrl31 = bus_wr && (bus_addr == 12'h07C);
-    assign wen_ctrl32 = bus_wr && (bus_addr == 12'h080);
-    assign wen_ctrl33 = bus_wr && (bus_addr == 12'h084);
-    assign wen_ctrl34 = bus_wr && (bus_addr == 12'h088);
-    assign wen_ctrl35 = bus_wr && (bus_addr == 12'h08C);
     assign wen_ctrl43 = bus_wr && (bus_addr == 12'h0AC);
     assign wen_out0 = bus_wr && (bus_addr == 12'h100);
     assign wen_out1 = bus_wr && (bus_addr == 12'h104);
@@ -1941,20 +1892,15 @@ module gpio #(
     assign wen_insel_uart0_rx = bus_wr && (bus_addr == 12'h148);
     assign wen_insel_uart0_cts = bus_wr && (bus_addr == 12'h14C);
     assign wen_insel_spi0_miso = bus_wr && (bus_addr == 12'h150);
-    assign wen_insel_psml0_trip0 = bus_wr && (bus_addr == 12'h154);
-    assign wen_insel_psml1_trip0 = bus_wr && (bus_addr == 12'h158);
-    assign wen_insel_psml1_trip1 = bus_wr && (bus_addr == 12'h15C);
     assign wen_intr0 = bus_wr && (bus_addr == 12'h200);
     assign wen_intr1 = bus_wr && (bus_addr == 12'h204);
     assign wen_intr2 = bus_wr && (bus_addr == 12'h208);
     assign wen_intr3 = bus_wr && (bus_addr == 12'h20C);
-    assign wen_intr4 = bus_wr && (bus_addr == 12'h210);
     assign wen_intr5 = bus_wr && (bus_addr == 12'h214);
     assign wen_inte0 = bus_wr && (bus_addr == 12'h218);
     assign wen_inte1 = bus_wr && (bus_addr == 12'h21C);
     assign wen_inte2 = bus_wr && (bus_addr == 12'h220);
     assign wen_inte3 = bus_wr && (bus_addr == 12'h224);
-    assign wen_inte4 = bus_wr && (bus_addr == 12'h228);
     assign wen_inte5 = bus_wr && (bus_addr == 12'h22C);
 
     // write enable per set/clear/toggle alias
@@ -2044,7 +1990,6 @@ module gpio #(
             reg_ctrl7_ie <= 1'b1;
             reg_ctrl7_slow <= 1'b1;
             reg_ctrl7_ttl <= 1'b0;
-            reg_ctrl7_sync_bypass <= 1'b0;
             reg_ctrl7_inover <= 2'h0;
             reg_ctrl7_outover <= 2'h0;
             reg_ctrl7_oeover <= 2'h0;
@@ -2054,7 +1999,6 @@ module gpio #(
             reg_ctrl8_ie <= 1'b1;
             reg_ctrl8_slow <= 1'b1;
             reg_ctrl8_ttl <= 1'b0;
-            reg_ctrl8_sync_bypass <= 1'b0;
             reg_ctrl8_inover <= 2'h0;
             reg_ctrl8_outover <= 2'h0;
             reg_ctrl8_oeover <= 2'h0;
@@ -2064,7 +2008,6 @@ module gpio #(
             reg_ctrl9_ie <= 1'b1;
             reg_ctrl9_slow <= 1'b1;
             reg_ctrl9_ttl <= 1'b0;
-            reg_ctrl9_sync_bypass <= 1'b0;
             reg_ctrl9_inover <= 2'h0;
             reg_ctrl9_outover <= 2'h0;
             reg_ctrl9_oeover <= 2'h0;
@@ -2074,7 +2017,6 @@ module gpio #(
             reg_ctrl10_ie <= 1'b1;
             reg_ctrl10_slow <= 1'b1;
             reg_ctrl10_ttl <= 1'b0;
-            reg_ctrl10_sync_bypass <= 1'b0;
             reg_ctrl10_inover <= 2'h0;
             reg_ctrl10_outover <= 2'h0;
             reg_ctrl10_oeover <= 2'h0;
@@ -2084,7 +2026,6 @@ module gpio #(
             reg_ctrl11_ie <= 1'b1;
             reg_ctrl11_slow <= 1'b1;
             reg_ctrl11_ttl <= 1'b0;
-            reg_ctrl11_sync_bypass <= 1'b0;
             reg_ctrl11_inover <= 2'h0;
             reg_ctrl11_outover <= 2'h0;
             reg_ctrl11_oeover <= 2'h0;
@@ -2094,7 +2035,6 @@ module gpio #(
             reg_ctrl12_ie <= 1'b1;
             reg_ctrl12_slow <= 1'b1;
             reg_ctrl12_ttl <= 1'b0;
-            reg_ctrl12_sync_bypass <= 1'b0;
             reg_ctrl12_inover <= 2'h0;
             reg_ctrl12_outover <= 2'h0;
             reg_ctrl12_oeover <= 2'h0;
@@ -2104,7 +2044,6 @@ module gpio #(
             reg_ctrl13_ie <= 1'b1;
             reg_ctrl13_slow <= 1'b1;
             reg_ctrl13_ttl <= 1'b0;
-            reg_ctrl13_sync_bypass <= 1'b0;
             reg_ctrl13_inover <= 2'h0;
             reg_ctrl13_outover <= 2'h0;
             reg_ctrl13_oeover <= 2'h0;
@@ -2114,10 +2053,45 @@ module gpio #(
             reg_ctrl14_ie <= 1'b1;
             reg_ctrl14_slow <= 1'b1;
             reg_ctrl14_ttl <= 1'b0;
-            reg_ctrl14_sync_bypass <= 1'b0;
             reg_ctrl14_inover <= 2'h0;
             reg_ctrl14_outover <= 2'h0;
             reg_ctrl14_oeover <= 2'h0;
+            reg_ctrl15_funcsel <= 3'h0;
+            reg_ctrl15_bias <= 2'h2;
+            reg_ctrl15_drive <= 2'h0;
+            reg_ctrl15_ie <= 1'b1;
+            reg_ctrl15_slow <= 1'b1;
+            reg_ctrl15_ttl <= 1'b0;
+            reg_ctrl15_inover <= 2'h0;
+            reg_ctrl15_outover <= 2'h0;
+            reg_ctrl15_oeover <= 2'h0;
+            reg_ctrl16_funcsel <= 3'h0;
+            reg_ctrl16_bias <= 2'h2;
+            reg_ctrl16_drive <= 2'h0;
+            reg_ctrl16_ie <= 1'b1;
+            reg_ctrl16_slow <= 1'b1;
+            reg_ctrl16_ttl <= 1'b0;
+            reg_ctrl16_inover <= 2'h0;
+            reg_ctrl16_outover <= 2'h0;
+            reg_ctrl16_oeover <= 2'h0;
+            reg_ctrl17_funcsel <= 3'h0;
+            reg_ctrl17_bias <= 2'h2;
+            reg_ctrl17_drive <= 2'h0;
+            reg_ctrl17_ie <= 1'b1;
+            reg_ctrl17_slow <= 1'b1;
+            reg_ctrl17_ttl <= 1'b0;
+            reg_ctrl17_inover <= 2'h0;
+            reg_ctrl17_outover <= 2'h0;
+            reg_ctrl17_oeover <= 2'h0;
+            reg_ctrl18_funcsel <= 3'h0;
+            reg_ctrl18_bias <= 2'h2;
+            reg_ctrl18_drive <= 2'h0;
+            reg_ctrl18_ie <= 1'b1;
+            reg_ctrl18_slow <= 1'b1;
+            reg_ctrl18_ttl <= 1'b0;
+            reg_ctrl18_inover <= 2'h0;
+            reg_ctrl18_outover <= 2'h0;
+            reg_ctrl18_oeover <= 2'h0;
             reg_ctrl19_funcsel <= 3'h0;
             reg_ctrl19_bias <= 2'h2;
             reg_ctrl19_drive <= 2'h0;
@@ -2235,42 +2209,6 @@ module gpio #(
             reg_ctrl31_inover <= 2'h0;
             reg_ctrl31_outover <= 2'h0;
             reg_ctrl31_oeover <= 2'h0;
-            reg_ctrl32_funcsel <= 3'h0;
-            reg_ctrl32_bias <= 2'h2;
-            reg_ctrl32_drive <= 2'h0;
-            reg_ctrl32_ie <= 1'b1;
-            reg_ctrl32_slow <= 1'b1;
-            reg_ctrl32_ttl <= 1'b0;
-            reg_ctrl32_inover <= 2'h0;
-            reg_ctrl32_outover <= 2'h0;
-            reg_ctrl32_oeover <= 2'h0;
-            reg_ctrl33_funcsel <= 3'h0;
-            reg_ctrl33_bias <= 2'h2;
-            reg_ctrl33_drive <= 2'h0;
-            reg_ctrl33_ie <= 1'b1;
-            reg_ctrl33_slow <= 1'b1;
-            reg_ctrl33_ttl <= 1'b0;
-            reg_ctrl33_inover <= 2'h0;
-            reg_ctrl33_outover <= 2'h0;
-            reg_ctrl33_oeover <= 2'h0;
-            reg_ctrl34_funcsel <= 3'h0;
-            reg_ctrl34_bias <= 2'h2;
-            reg_ctrl34_drive <= 2'h0;
-            reg_ctrl34_ie <= 1'b1;
-            reg_ctrl34_slow <= 1'b1;
-            reg_ctrl34_ttl <= 1'b0;
-            reg_ctrl34_inover <= 2'h0;
-            reg_ctrl34_outover <= 2'h0;
-            reg_ctrl34_oeover <= 2'h0;
-            reg_ctrl35_funcsel <= 3'h0;
-            reg_ctrl35_bias <= 2'h2;
-            reg_ctrl35_drive <= 2'h0;
-            reg_ctrl35_ie <= 1'b1;
-            reg_ctrl35_slow <= 1'b1;
-            reg_ctrl35_ttl <= 1'b0;
-            reg_ctrl35_inover <= 2'h0;
-            reg_ctrl35_outover <= 2'h0;
-            reg_ctrl35_oeover <= 2'h0;
             reg_ctrl43_funcsel <= 3'h0;
             reg_ctrl43_bias <= 2'h1;
             reg_ctrl43_drive <= 2'h0;
@@ -2295,6 +2233,10 @@ module gpio #(
             reg_out0_p12 <= 1'b0;
             reg_out0_p13 <= 1'b0;
             reg_out0_p14 <= 1'b0;
+            reg_out0_p15 <= 1'b0;
+            reg_out0_p16 <= 1'b0;
+            reg_out0_p17 <= 1'b0;
+            reg_out0_p18 <= 1'b0;
             reg_out0_p19 <= 1'b0;
             reg_out0_p20 <= 1'b0;
             reg_out0_p21 <= 1'b0;
@@ -2308,10 +2250,6 @@ module gpio #(
             reg_out0_p29 <= 1'b0;
             reg_out0_p30 <= 1'b0;
             reg_out0_p31 <= 1'b0;
-            reg_out1_p32 <= 1'b0;
-            reg_out1_p33 <= 1'b0;
-            reg_out1_p34 <= 1'b0;
-            reg_out1_p35 <= 1'b0;
             reg_out1_p43 <= 1'b0;
             reg_oe0_p0 <= 1'b0;
             reg_oe0_p1 <= 1'b0;
@@ -2328,6 +2266,10 @@ module gpio #(
             reg_oe0_p12 <= 1'b0;
             reg_oe0_p13 <= 1'b0;
             reg_oe0_p14 <= 1'b0;
+            reg_oe0_p15 <= 1'b0;
+            reg_oe0_p16 <= 1'b0;
+            reg_oe0_p17 <= 1'b0;
+            reg_oe0_p18 <= 1'b0;
             reg_oe0_p19 <= 1'b0;
             reg_oe0_p20 <= 1'b0;
             reg_oe0_p21 <= 1'b0;
@@ -2341,17 +2283,10 @@ module gpio #(
             reg_oe0_p29 <= 1'b0;
             reg_oe0_p30 <= 1'b0;
             reg_oe0_p31 <= 1'b0;
-            reg_oe1_p32 <= 1'b0;
-            reg_oe1_p33 <= 1'b0;
-            reg_oe1_p34 <= 1'b0;
-            reg_oe1_p35 <= 1'b0;
             reg_oe1_p43 <= 1'b0;
             reg_insel_uart0_rx_insel <= 2'h1;
             reg_insel_uart0_cts_insel <= 2'h1;
             reg_insel_spi0_miso_insel <= 1'b0;
-            reg_insel_psml0_trip0_insel <= 1'b0;
-            reg_insel_psml1_trip0_insel <= 1'b0;
-            reg_insel_psml1_trip1_insel <= 1'b0;
             reg_inte0_p0_level_low <= 1'b0;
             reg_inte0_p0_level_high <= 1'b0;
             reg_inte0_p0_edge_low <= 1'b0;
@@ -2412,6 +2347,22 @@ module gpio #(
             reg_inte1_p14_level_high <= 1'b0;
             reg_inte1_p14_edge_low <= 1'b0;
             reg_inte1_p14_edge_high <= 1'b0;
+            reg_inte1_p15_level_low <= 1'b0;
+            reg_inte1_p15_level_high <= 1'b0;
+            reg_inte1_p15_edge_low <= 1'b0;
+            reg_inte1_p15_edge_high <= 1'b0;
+            reg_inte2_p16_level_low <= 1'b0;
+            reg_inte2_p16_level_high <= 1'b0;
+            reg_inte2_p16_edge_low <= 1'b0;
+            reg_inte2_p16_edge_high <= 1'b0;
+            reg_inte2_p17_level_low <= 1'b0;
+            reg_inte2_p17_level_high <= 1'b0;
+            reg_inte2_p17_edge_low <= 1'b0;
+            reg_inte2_p17_edge_high <= 1'b0;
+            reg_inte2_p18_level_low <= 1'b0;
+            reg_inte2_p18_level_high <= 1'b0;
+            reg_inte2_p18_edge_low <= 1'b0;
+            reg_inte2_p18_edge_high <= 1'b0;
             reg_inte2_p19_level_low <= 1'b0;
             reg_inte2_p19_level_high <= 1'b0;
             reg_inte2_p19_edge_low <= 1'b0;
@@ -2464,22 +2415,6 @@ module gpio #(
             reg_inte3_p31_level_high <= 1'b0;
             reg_inte3_p31_edge_low <= 1'b0;
             reg_inte3_p31_edge_high <= 1'b0;
-            reg_inte4_p32_level_low <= 1'b0;
-            reg_inte4_p32_level_high <= 1'b0;
-            reg_inte4_p32_edge_low <= 1'b0;
-            reg_inte4_p32_edge_high <= 1'b0;
-            reg_inte4_p33_level_low <= 1'b0;
-            reg_inte4_p33_level_high <= 1'b0;
-            reg_inte4_p33_edge_low <= 1'b0;
-            reg_inte4_p33_edge_high <= 1'b0;
-            reg_inte4_p34_level_low <= 1'b0;
-            reg_inte4_p34_level_high <= 1'b0;
-            reg_inte4_p34_edge_low <= 1'b0;
-            reg_inte4_p34_edge_high <= 1'b0;
-            reg_inte4_p35_level_low <= 1'b0;
-            reg_inte4_p35_level_high <= 1'b0;
-            reg_inte4_p35_edge_low <= 1'b0;
-            reg_inte4_p35_edge_high <= 1'b0;
             reg_inte5_p43_level_low <= 1'b0;
             reg_inte5_p43_level_high <= 1'b0;
             reg_inte5_p43_edge_low <= 1'b0;
@@ -2554,7 +2489,6 @@ module gpio #(
             if (wen_ctrl7) reg_ctrl7_ie <= bus_wdata[12:12];
             if (wen_ctrl7) reg_ctrl7_slow <= bus_wdata[13:13];
             if (wen_ctrl7) reg_ctrl7_ttl <= bus_wdata[14:14];
-            if (wen_ctrl7) reg_ctrl7_sync_bypass <= bus_wdata[15:15];
             if (wen_ctrl7) reg_ctrl7_inover <= bus_wdata[17:16];
             if (wen_ctrl7) reg_ctrl7_outover <= bus_wdata[19:18];
             if (wen_ctrl7) reg_ctrl7_oeover <= bus_wdata[21:20];
@@ -2564,7 +2498,6 @@ module gpio #(
             if (wen_ctrl8) reg_ctrl8_ie <= bus_wdata[12:12];
             if (wen_ctrl8) reg_ctrl8_slow <= bus_wdata[13:13];
             if (wen_ctrl8) reg_ctrl8_ttl <= bus_wdata[14:14];
-            if (wen_ctrl8) reg_ctrl8_sync_bypass <= bus_wdata[15:15];
             if (wen_ctrl8) reg_ctrl8_inover <= bus_wdata[17:16];
             if (wen_ctrl8) reg_ctrl8_outover <= bus_wdata[19:18];
             if (wen_ctrl8) reg_ctrl8_oeover <= bus_wdata[21:20];
@@ -2574,7 +2507,6 @@ module gpio #(
             if (wen_ctrl9) reg_ctrl9_ie <= bus_wdata[12:12];
             if (wen_ctrl9) reg_ctrl9_slow <= bus_wdata[13:13];
             if (wen_ctrl9) reg_ctrl9_ttl <= bus_wdata[14:14];
-            if (wen_ctrl9) reg_ctrl9_sync_bypass <= bus_wdata[15:15];
             if (wen_ctrl9) reg_ctrl9_inover <= bus_wdata[17:16];
             if (wen_ctrl9) reg_ctrl9_outover <= bus_wdata[19:18];
             if (wen_ctrl9) reg_ctrl9_oeover <= bus_wdata[21:20];
@@ -2584,7 +2516,6 @@ module gpio #(
             if (wen_ctrl10) reg_ctrl10_ie <= bus_wdata[12:12];
             if (wen_ctrl10) reg_ctrl10_slow <= bus_wdata[13:13];
             if (wen_ctrl10) reg_ctrl10_ttl <= bus_wdata[14:14];
-            if (wen_ctrl10) reg_ctrl10_sync_bypass <= bus_wdata[15:15];
             if (wen_ctrl10) reg_ctrl10_inover <= bus_wdata[17:16];
             if (wen_ctrl10) reg_ctrl10_outover <= bus_wdata[19:18];
             if (wen_ctrl10) reg_ctrl10_oeover <= bus_wdata[21:20];
@@ -2594,7 +2525,6 @@ module gpio #(
             if (wen_ctrl11) reg_ctrl11_ie <= bus_wdata[12:12];
             if (wen_ctrl11) reg_ctrl11_slow <= bus_wdata[13:13];
             if (wen_ctrl11) reg_ctrl11_ttl <= bus_wdata[14:14];
-            if (wen_ctrl11) reg_ctrl11_sync_bypass <= bus_wdata[15:15];
             if (wen_ctrl11) reg_ctrl11_inover <= bus_wdata[17:16];
             if (wen_ctrl11) reg_ctrl11_outover <= bus_wdata[19:18];
             if (wen_ctrl11) reg_ctrl11_oeover <= bus_wdata[21:20];
@@ -2604,7 +2534,6 @@ module gpio #(
             if (wen_ctrl12) reg_ctrl12_ie <= bus_wdata[12:12];
             if (wen_ctrl12) reg_ctrl12_slow <= bus_wdata[13:13];
             if (wen_ctrl12) reg_ctrl12_ttl <= bus_wdata[14:14];
-            if (wen_ctrl12) reg_ctrl12_sync_bypass <= bus_wdata[15:15];
             if (wen_ctrl12) reg_ctrl12_inover <= bus_wdata[17:16];
             if (wen_ctrl12) reg_ctrl12_outover <= bus_wdata[19:18];
             if (wen_ctrl12) reg_ctrl12_oeover <= bus_wdata[21:20];
@@ -2614,7 +2543,6 @@ module gpio #(
             if (wen_ctrl13) reg_ctrl13_ie <= bus_wdata[12:12];
             if (wen_ctrl13) reg_ctrl13_slow <= bus_wdata[13:13];
             if (wen_ctrl13) reg_ctrl13_ttl <= bus_wdata[14:14];
-            if (wen_ctrl13) reg_ctrl13_sync_bypass <= bus_wdata[15:15];
             if (wen_ctrl13) reg_ctrl13_inover <= bus_wdata[17:16];
             if (wen_ctrl13) reg_ctrl13_outover <= bus_wdata[19:18];
             if (wen_ctrl13) reg_ctrl13_oeover <= bus_wdata[21:20];
@@ -2624,10 +2552,45 @@ module gpio #(
             if (wen_ctrl14) reg_ctrl14_ie <= bus_wdata[12:12];
             if (wen_ctrl14) reg_ctrl14_slow <= bus_wdata[13:13];
             if (wen_ctrl14) reg_ctrl14_ttl <= bus_wdata[14:14];
-            if (wen_ctrl14) reg_ctrl14_sync_bypass <= bus_wdata[15:15];
             if (wen_ctrl14) reg_ctrl14_inover <= bus_wdata[17:16];
             if (wen_ctrl14) reg_ctrl14_outover <= bus_wdata[19:18];
             if (wen_ctrl14) reg_ctrl14_oeover <= bus_wdata[21:20];
+            if (wen_ctrl15) reg_ctrl15_funcsel <= bus_wdata[2:0];
+            if (wen_ctrl15) reg_ctrl15_bias <= bus_wdata[9:8];
+            if (wen_ctrl15) reg_ctrl15_drive <= bus_wdata[11:10];
+            if (wen_ctrl15) reg_ctrl15_ie <= bus_wdata[12:12];
+            if (wen_ctrl15) reg_ctrl15_slow <= bus_wdata[13:13];
+            if (wen_ctrl15) reg_ctrl15_ttl <= bus_wdata[14:14];
+            if (wen_ctrl15) reg_ctrl15_inover <= bus_wdata[17:16];
+            if (wen_ctrl15) reg_ctrl15_outover <= bus_wdata[19:18];
+            if (wen_ctrl15) reg_ctrl15_oeover <= bus_wdata[21:20];
+            if (wen_ctrl16) reg_ctrl16_funcsel <= bus_wdata[2:0];
+            if (wen_ctrl16) reg_ctrl16_bias <= bus_wdata[9:8];
+            if (wen_ctrl16) reg_ctrl16_drive <= bus_wdata[11:10];
+            if (wen_ctrl16) reg_ctrl16_ie <= bus_wdata[12:12];
+            if (wen_ctrl16) reg_ctrl16_slow <= bus_wdata[13:13];
+            if (wen_ctrl16) reg_ctrl16_ttl <= bus_wdata[14:14];
+            if (wen_ctrl16) reg_ctrl16_inover <= bus_wdata[17:16];
+            if (wen_ctrl16) reg_ctrl16_outover <= bus_wdata[19:18];
+            if (wen_ctrl16) reg_ctrl16_oeover <= bus_wdata[21:20];
+            if (wen_ctrl17) reg_ctrl17_funcsel <= bus_wdata[2:0];
+            if (wen_ctrl17) reg_ctrl17_bias <= bus_wdata[9:8];
+            if (wen_ctrl17) reg_ctrl17_drive <= bus_wdata[11:10];
+            if (wen_ctrl17) reg_ctrl17_ie <= bus_wdata[12:12];
+            if (wen_ctrl17) reg_ctrl17_slow <= bus_wdata[13:13];
+            if (wen_ctrl17) reg_ctrl17_ttl <= bus_wdata[14:14];
+            if (wen_ctrl17) reg_ctrl17_inover <= bus_wdata[17:16];
+            if (wen_ctrl17) reg_ctrl17_outover <= bus_wdata[19:18];
+            if (wen_ctrl17) reg_ctrl17_oeover <= bus_wdata[21:20];
+            if (wen_ctrl18) reg_ctrl18_funcsel <= bus_wdata[2:0];
+            if (wen_ctrl18) reg_ctrl18_bias <= bus_wdata[9:8];
+            if (wen_ctrl18) reg_ctrl18_drive <= bus_wdata[11:10];
+            if (wen_ctrl18) reg_ctrl18_ie <= bus_wdata[12:12];
+            if (wen_ctrl18) reg_ctrl18_slow <= bus_wdata[13:13];
+            if (wen_ctrl18) reg_ctrl18_ttl <= bus_wdata[14:14];
+            if (wen_ctrl18) reg_ctrl18_inover <= bus_wdata[17:16];
+            if (wen_ctrl18) reg_ctrl18_outover <= bus_wdata[19:18];
+            if (wen_ctrl18) reg_ctrl18_oeover <= bus_wdata[21:20];
             if (wen_ctrl19) reg_ctrl19_funcsel <= bus_wdata[2:0];
             if (wen_ctrl19) reg_ctrl19_bias <= bus_wdata[9:8];
             if (wen_ctrl19) reg_ctrl19_drive <= bus_wdata[11:10];
@@ -2745,42 +2708,6 @@ module gpio #(
             if (wen_ctrl31) reg_ctrl31_inover <= bus_wdata[17:16];
             if (wen_ctrl31) reg_ctrl31_outover <= bus_wdata[19:18];
             if (wen_ctrl31) reg_ctrl31_oeover <= bus_wdata[21:20];
-            if (wen_ctrl32) reg_ctrl32_funcsel <= bus_wdata[2:0];
-            if (wen_ctrl32) reg_ctrl32_bias <= bus_wdata[9:8];
-            if (wen_ctrl32) reg_ctrl32_drive <= bus_wdata[11:10];
-            if (wen_ctrl32) reg_ctrl32_ie <= bus_wdata[12:12];
-            if (wen_ctrl32) reg_ctrl32_slow <= bus_wdata[13:13];
-            if (wen_ctrl32) reg_ctrl32_ttl <= bus_wdata[14:14];
-            if (wen_ctrl32) reg_ctrl32_inover <= bus_wdata[17:16];
-            if (wen_ctrl32) reg_ctrl32_outover <= bus_wdata[19:18];
-            if (wen_ctrl32) reg_ctrl32_oeover <= bus_wdata[21:20];
-            if (wen_ctrl33) reg_ctrl33_funcsel <= bus_wdata[2:0];
-            if (wen_ctrl33) reg_ctrl33_bias <= bus_wdata[9:8];
-            if (wen_ctrl33) reg_ctrl33_drive <= bus_wdata[11:10];
-            if (wen_ctrl33) reg_ctrl33_ie <= bus_wdata[12:12];
-            if (wen_ctrl33) reg_ctrl33_slow <= bus_wdata[13:13];
-            if (wen_ctrl33) reg_ctrl33_ttl <= bus_wdata[14:14];
-            if (wen_ctrl33) reg_ctrl33_inover <= bus_wdata[17:16];
-            if (wen_ctrl33) reg_ctrl33_outover <= bus_wdata[19:18];
-            if (wen_ctrl33) reg_ctrl33_oeover <= bus_wdata[21:20];
-            if (wen_ctrl34) reg_ctrl34_funcsel <= bus_wdata[2:0];
-            if (wen_ctrl34) reg_ctrl34_bias <= bus_wdata[9:8];
-            if (wen_ctrl34) reg_ctrl34_drive <= bus_wdata[11:10];
-            if (wen_ctrl34) reg_ctrl34_ie <= bus_wdata[12:12];
-            if (wen_ctrl34) reg_ctrl34_slow <= bus_wdata[13:13];
-            if (wen_ctrl34) reg_ctrl34_ttl <= bus_wdata[14:14];
-            if (wen_ctrl34) reg_ctrl34_inover <= bus_wdata[17:16];
-            if (wen_ctrl34) reg_ctrl34_outover <= bus_wdata[19:18];
-            if (wen_ctrl34) reg_ctrl34_oeover <= bus_wdata[21:20];
-            if (wen_ctrl35) reg_ctrl35_funcsel <= bus_wdata[2:0];
-            if (wen_ctrl35) reg_ctrl35_bias <= bus_wdata[9:8];
-            if (wen_ctrl35) reg_ctrl35_drive <= bus_wdata[11:10];
-            if (wen_ctrl35) reg_ctrl35_ie <= bus_wdata[12:12];
-            if (wen_ctrl35) reg_ctrl35_slow <= bus_wdata[13:13];
-            if (wen_ctrl35) reg_ctrl35_ttl <= bus_wdata[14:14];
-            if (wen_ctrl35) reg_ctrl35_inover <= bus_wdata[17:16];
-            if (wen_ctrl35) reg_ctrl35_outover <= bus_wdata[19:18];
-            if (wen_ctrl35) reg_ctrl35_oeover <= bus_wdata[21:20];
             if (wen_ctrl43) reg_ctrl43_funcsel <= bus_wdata[2:0];
             if (wen_ctrl43) reg_ctrl43_bias <= bus_wdata[9:8];
             if (wen_ctrl43) reg_ctrl43_drive <= bus_wdata[11:10];
@@ -2805,6 +2732,10 @@ module gpio #(
             if (wen_out0) reg_out0_p12 <= bus_wdata[12:12];
             if (wen_out0) reg_out0_p13 <= bus_wdata[13:13];
             if (wen_out0) reg_out0_p14 <= bus_wdata[14:14];
+            if (wen_out0) reg_out0_p15 <= bus_wdata[15:15];
+            if (wen_out0) reg_out0_p16 <= bus_wdata[16:16];
+            if (wen_out0) reg_out0_p17 <= bus_wdata[17:17];
+            if (wen_out0) reg_out0_p18 <= bus_wdata[18:18];
             if (wen_out0) reg_out0_p19 <= bus_wdata[19:19];
             if (wen_out0) reg_out0_p20 <= bus_wdata[20:20];
             if (wen_out0) reg_out0_p21 <= bus_wdata[21:21];
@@ -2818,10 +2749,6 @@ module gpio #(
             if (wen_out0) reg_out0_p29 <= bus_wdata[29:29];
             if (wen_out0) reg_out0_p30 <= bus_wdata[30:30];
             if (wen_out0) reg_out0_p31 <= bus_wdata[31:31];
-            if (wen_out1) reg_out1_p32 <= bus_wdata[0:0];
-            if (wen_out1) reg_out1_p33 <= bus_wdata[1:1];
-            if (wen_out1) reg_out1_p34 <= bus_wdata[2:2];
-            if (wen_out1) reg_out1_p35 <= bus_wdata[3:3];
             if (wen_out1) reg_out1_p43 <= bus_wdata[11:11];
             if (wen_oe0) reg_oe0_p0 <= bus_wdata[0:0];
             if (wen_oe0) reg_oe0_p1 <= bus_wdata[1:1];
@@ -2838,6 +2765,10 @@ module gpio #(
             if (wen_oe0) reg_oe0_p12 <= bus_wdata[12:12];
             if (wen_oe0) reg_oe0_p13 <= bus_wdata[13:13];
             if (wen_oe0) reg_oe0_p14 <= bus_wdata[14:14];
+            if (wen_oe0) reg_oe0_p15 <= bus_wdata[15:15];
+            if (wen_oe0) reg_oe0_p16 <= bus_wdata[16:16];
+            if (wen_oe0) reg_oe0_p17 <= bus_wdata[17:17];
+            if (wen_oe0) reg_oe0_p18 <= bus_wdata[18:18];
             if (wen_oe0) reg_oe0_p19 <= bus_wdata[19:19];
             if (wen_oe0) reg_oe0_p20 <= bus_wdata[20:20];
             if (wen_oe0) reg_oe0_p21 <= bus_wdata[21:21];
@@ -2851,17 +2782,10 @@ module gpio #(
             if (wen_oe0) reg_oe0_p29 <= bus_wdata[29:29];
             if (wen_oe0) reg_oe0_p30 <= bus_wdata[30:30];
             if (wen_oe0) reg_oe0_p31 <= bus_wdata[31:31];
-            if (wen_oe1) reg_oe1_p32 <= bus_wdata[0:0];
-            if (wen_oe1) reg_oe1_p33 <= bus_wdata[1:1];
-            if (wen_oe1) reg_oe1_p34 <= bus_wdata[2:2];
-            if (wen_oe1) reg_oe1_p35 <= bus_wdata[3:3];
             if (wen_oe1) reg_oe1_p43 <= bus_wdata[11:11];
             if (wen_insel_uart0_rx) reg_insel_uart0_rx_insel <= bus_wdata[1:0];
             if (wen_insel_uart0_cts) reg_insel_uart0_cts_insel <= bus_wdata[1:0];
             if (wen_insel_spi0_miso) reg_insel_spi0_miso_insel <= bus_wdata[0:0];
-            if (wen_insel_psml0_trip0) reg_insel_psml0_trip0_insel <= bus_wdata[0:0];
-            if (wen_insel_psml1_trip0) reg_insel_psml1_trip0_insel <= bus_wdata[0:0];
-            if (wen_insel_psml1_trip1) reg_insel_psml1_trip1_insel <= bus_wdata[0:0];
             if (wen_inte0) reg_inte0_p0_level_low <= bus_wdata[0:0];
             if (wen_inte0) reg_inte0_p0_level_high <= bus_wdata[1:1];
             if (wen_inte0) reg_inte0_p0_edge_low <= bus_wdata[2:2];
@@ -2922,6 +2846,22 @@ module gpio #(
             if (wen_inte1) reg_inte1_p14_level_high <= bus_wdata[25:25];
             if (wen_inte1) reg_inte1_p14_edge_low <= bus_wdata[26:26];
             if (wen_inte1) reg_inte1_p14_edge_high <= bus_wdata[27:27];
+            if (wen_inte1) reg_inte1_p15_level_low <= bus_wdata[28:28];
+            if (wen_inte1) reg_inte1_p15_level_high <= bus_wdata[29:29];
+            if (wen_inte1) reg_inte1_p15_edge_low <= bus_wdata[30:30];
+            if (wen_inte1) reg_inte1_p15_edge_high <= bus_wdata[31:31];
+            if (wen_inte2) reg_inte2_p16_level_low <= bus_wdata[0:0];
+            if (wen_inte2) reg_inte2_p16_level_high <= bus_wdata[1:1];
+            if (wen_inte2) reg_inte2_p16_edge_low <= bus_wdata[2:2];
+            if (wen_inte2) reg_inte2_p16_edge_high <= bus_wdata[3:3];
+            if (wen_inte2) reg_inte2_p17_level_low <= bus_wdata[4:4];
+            if (wen_inte2) reg_inte2_p17_level_high <= bus_wdata[5:5];
+            if (wen_inte2) reg_inte2_p17_edge_low <= bus_wdata[6:6];
+            if (wen_inte2) reg_inte2_p17_edge_high <= bus_wdata[7:7];
+            if (wen_inte2) reg_inte2_p18_level_low <= bus_wdata[8:8];
+            if (wen_inte2) reg_inte2_p18_level_high <= bus_wdata[9:9];
+            if (wen_inte2) reg_inte2_p18_edge_low <= bus_wdata[10:10];
+            if (wen_inte2) reg_inte2_p18_edge_high <= bus_wdata[11:11];
             if (wen_inte2) reg_inte2_p19_level_low <= bus_wdata[12:12];
             if (wen_inte2) reg_inte2_p19_level_high <= bus_wdata[13:13];
             if (wen_inte2) reg_inte2_p19_edge_low <= bus_wdata[14:14];
@@ -2974,22 +2914,6 @@ module gpio #(
             if (wen_inte3) reg_inte3_p31_level_high <= bus_wdata[29:29];
             if (wen_inte3) reg_inte3_p31_edge_low <= bus_wdata[30:30];
             if (wen_inte3) reg_inte3_p31_edge_high <= bus_wdata[31:31];
-            if (wen_inte4) reg_inte4_p32_level_low <= bus_wdata[0:0];
-            if (wen_inte4) reg_inte4_p32_level_high <= bus_wdata[1:1];
-            if (wen_inte4) reg_inte4_p32_edge_low <= bus_wdata[2:2];
-            if (wen_inte4) reg_inte4_p32_edge_high <= bus_wdata[3:3];
-            if (wen_inte4) reg_inte4_p33_level_low <= bus_wdata[4:4];
-            if (wen_inte4) reg_inte4_p33_level_high <= bus_wdata[5:5];
-            if (wen_inte4) reg_inte4_p33_edge_low <= bus_wdata[6:6];
-            if (wen_inte4) reg_inte4_p33_edge_high <= bus_wdata[7:7];
-            if (wen_inte4) reg_inte4_p34_level_low <= bus_wdata[8:8];
-            if (wen_inte4) reg_inte4_p34_level_high <= bus_wdata[9:9];
-            if (wen_inte4) reg_inte4_p34_edge_low <= bus_wdata[10:10];
-            if (wen_inte4) reg_inte4_p34_edge_high <= bus_wdata[11:11];
-            if (wen_inte4) reg_inte4_p35_level_low <= bus_wdata[12:12];
-            if (wen_inte4) reg_inte4_p35_level_high <= bus_wdata[13:13];
-            if (wen_inte4) reg_inte4_p35_edge_low <= bus_wdata[14:14];
-            if (wen_inte4) reg_inte4_p35_edge_high <= bus_wdata[15:15];
             if (wen_inte5) reg_inte5_p43_level_low <= bus_wdata[12:12];
             if (wen_inte5) reg_inte5_p43_level_high <= bus_wdata[13:13];
             if (wen_inte5) reg_inte5_p43_edge_low <= bus_wdata[14:14];
@@ -3009,6 +2933,10 @@ module gpio #(
             if (wen_out0_set) reg_out0_p12 <= reg_out0_p12 | bus_wdata[12:12];
             if (wen_out0_set) reg_out0_p13 <= reg_out0_p13 | bus_wdata[13:13];
             if (wen_out0_set) reg_out0_p14 <= reg_out0_p14 | bus_wdata[14:14];
+            if (wen_out0_set) reg_out0_p15 <= reg_out0_p15 | bus_wdata[15:15];
+            if (wen_out0_set) reg_out0_p16 <= reg_out0_p16 | bus_wdata[16:16];
+            if (wen_out0_set) reg_out0_p17 <= reg_out0_p17 | bus_wdata[17:17];
+            if (wen_out0_set) reg_out0_p18 <= reg_out0_p18 | bus_wdata[18:18];
             if (wen_out0_set) reg_out0_p19 <= reg_out0_p19 | bus_wdata[19:19];
             if (wen_out0_set) reg_out0_p20 <= reg_out0_p20 | bus_wdata[20:20];
             if (wen_out0_set) reg_out0_p21 <= reg_out0_p21 | bus_wdata[21:21];
@@ -3022,10 +2950,6 @@ module gpio #(
             if (wen_out0_set) reg_out0_p29 <= reg_out0_p29 | bus_wdata[29:29];
             if (wen_out0_set) reg_out0_p30 <= reg_out0_p30 | bus_wdata[30:30];
             if (wen_out0_set) reg_out0_p31 <= reg_out0_p31 | bus_wdata[31:31];
-            if (wen_out1_set) reg_out1_p32 <= reg_out1_p32 | bus_wdata[0:0];
-            if (wen_out1_set) reg_out1_p33 <= reg_out1_p33 | bus_wdata[1:1];
-            if (wen_out1_set) reg_out1_p34 <= reg_out1_p34 | bus_wdata[2:2];
-            if (wen_out1_set) reg_out1_p35 <= reg_out1_p35 | bus_wdata[3:3];
             if (wen_out1_set) reg_out1_p43 <= reg_out1_p43 | bus_wdata[11:11];
             if (wen_out0_clr) reg_out0_p0 <= reg_out0_p0 & ~bus_wdata[0:0];
             if (wen_out0_clr) reg_out0_p1 <= reg_out0_p1 & ~bus_wdata[1:1];
@@ -3042,6 +2966,10 @@ module gpio #(
             if (wen_out0_clr) reg_out0_p12 <= reg_out0_p12 & ~bus_wdata[12:12];
             if (wen_out0_clr) reg_out0_p13 <= reg_out0_p13 & ~bus_wdata[13:13];
             if (wen_out0_clr) reg_out0_p14 <= reg_out0_p14 & ~bus_wdata[14:14];
+            if (wen_out0_clr) reg_out0_p15 <= reg_out0_p15 & ~bus_wdata[15:15];
+            if (wen_out0_clr) reg_out0_p16 <= reg_out0_p16 & ~bus_wdata[16:16];
+            if (wen_out0_clr) reg_out0_p17 <= reg_out0_p17 & ~bus_wdata[17:17];
+            if (wen_out0_clr) reg_out0_p18 <= reg_out0_p18 & ~bus_wdata[18:18];
             if (wen_out0_clr) reg_out0_p19 <= reg_out0_p19 & ~bus_wdata[19:19];
             if (wen_out0_clr) reg_out0_p20 <= reg_out0_p20 & ~bus_wdata[20:20];
             if (wen_out0_clr) reg_out0_p21 <= reg_out0_p21 & ~bus_wdata[21:21];
@@ -3055,10 +2983,6 @@ module gpio #(
             if (wen_out0_clr) reg_out0_p29 <= reg_out0_p29 & ~bus_wdata[29:29];
             if (wen_out0_clr) reg_out0_p30 <= reg_out0_p30 & ~bus_wdata[30:30];
             if (wen_out0_clr) reg_out0_p31 <= reg_out0_p31 & ~bus_wdata[31:31];
-            if (wen_out1_clr) reg_out1_p32 <= reg_out1_p32 & ~bus_wdata[0:0];
-            if (wen_out1_clr) reg_out1_p33 <= reg_out1_p33 & ~bus_wdata[1:1];
-            if (wen_out1_clr) reg_out1_p34 <= reg_out1_p34 & ~bus_wdata[2:2];
-            if (wen_out1_clr) reg_out1_p35 <= reg_out1_p35 & ~bus_wdata[3:3];
             if (wen_out1_clr) reg_out1_p43 <= reg_out1_p43 & ~bus_wdata[11:11];
             if (wen_out0_xor) reg_out0_p0 <= reg_out0_p0 ^ bus_wdata[0:0];
             if (wen_out0_xor) reg_out0_p1 <= reg_out0_p1 ^ bus_wdata[1:1];
@@ -3075,6 +2999,10 @@ module gpio #(
             if (wen_out0_xor) reg_out0_p12 <= reg_out0_p12 ^ bus_wdata[12:12];
             if (wen_out0_xor) reg_out0_p13 <= reg_out0_p13 ^ bus_wdata[13:13];
             if (wen_out0_xor) reg_out0_p14 <= reg_out0_p14 ^ bus_wdata[14:14];
+            if (wen_out0_xor) reg_out0_p15 <= reg_out0_p15 ^ bus_wdata[15:15];
+            if (wen_out0_xor) reg_out0_p16 <= reg_out0_p16 ^ bus_wdata[16:16];
+            if (wen_out0_xor) reg_out0_p17 <= reg_out0_p17 ^ bus_wdata[17:17];
+            if (wen_out0_xor) reg_out0_p18 <= reg_out0_p18 ^ bus_wdata[18:18];
             if (wen_out0_xor) reg_out0_p19 <= reg_out0_p19 ^ bus_wdata[19:19];
             if (wen_out0_xor) reg_out0_p20 <= reg_out0_p20 ^ bus_wdata[20:20];
             if (wen_out0_xor) reg_out0_p21 <= reg_out0_p21 ^ bus_wdata[21:21];
@@ -3088,10 +3016,6 @@ module gpio #(
             if (wen_out0_xor) reg_out0_p29 <= reg_out0_p29 ^ bus_wdata[29:29];
             if (wen_out0_xor) reg_out0_p30 <= reg_out0_p30 ^ bus_wdata[30:30];
             if (wen_out0_xor) reg_out0_p31 <= reg_out0_p31 ^ bus_wdata[31:31];
-            if (wen_out1_xor) reg_out1_p32 <= reg_out1_p32 ^ bus_wdata[0:0];
-            if (wen_out1_xor) reg_out1_p33 <= reg_out1_p33 ^ bus_wdata[1:1];
-            if (wen_out1_xor) reg_out1_p34 <= reg_out1_p34 ^ bus_wdata[2:2];
-            if (wen_out1_xor) reg_out1_p35 <= reg_out1_p35 ^ bus_wdata[3:3];
             if (wen_out1_xor) reg_out1_p43 <= reg_out1_p43 ^ bus_wdata[11:11];
             if (wen_oe0_set) reg_oe0_p0 <= reg_oe0_p0 | bus_wdata[0:0];
             if (wen_oe0_set) reg_oe0_p1 <= reg_oe0_p1 | bus_wdata[1:1];
@@ -3108,6 +3032,10 @@ module gpio #(
             if (wen_oe0_set) reg_oe0_p12 <= reg_oe0_p12 | bus_wdata[12:12];
             if (wen_oe0_set) reg_oe0_p13 <= reg_oe0_p13 | bus_wdata[13:13];
             if (wen_oe0_set) reg_oe0_p14 <= reg_oe0_p14 | bus_wdata[14:14];
+            if (wen_oe0_set) reg_oe0_p15 <= reg_oe0_p15 | bus_wdata[15:15];
+            if (wen_oe0_set) reg_oe0_p16 <= reg_oe0_p16 | bus_wdata[16:16];
+            if (wen_oe0_set) reg_oe0_p17 <= reg_oe0_p17 | bus_wdata[17:17];
+            if (wen_oe0_set) reg_oe0_p18 <= reg_oe0_p18 | bus_wdata[18:18];
             if (wen_oe0_set) reg_oe0_p19 <= reg_oe0_p19 | bus_wdata[19:19];
             if (wen_oe0_set) reg_oe0_p20 <= reg_oe0_p20 | bus_wdata[20:20];
             if (wen_oe0_set) reg_oe0_p21 <= reg_oe0_p21 | bus_wdata[21:21];
@@ -3121,10 +3049,6 @@ module gpio #(
             if (wen_oe0_set) reg_oe0_p29 <= reg_oe0_p29 | bus_wdata[29:29];
             if (wen_oe0_set) reg_oe0_p30 <= reg_oe0_p30 | bus_wdata[30:30];
             if (wen_oe0_set) reg_oe0_p31 <= reg_oe0_p31 | bus_wdata[31:31];
-            if (wen_oe1_set) reg_oe1_p32 <= reg_oe1_p32 | bus_wdata[0:0];
-            if (wen_oe1_set) reg_oe1_p33 <= reg_oe1_p33 | bus_wdata[1:1];
-            if (wen_oe1_set) reg_oe1_p34 <= reg_oe1_p34 | bus_wdata[2:2];
-            if (wen_oe1_set) reg_oe1_p35 <= reg_oe1_p35 | bus_wdata[3:3];
             if (wen_oe1_set) reg_oe1_p43 <= reg_oe1_p43 | bus_wdata[11:11];
             if (wen_oe0_clr) reg_oe0_p0 <= reg_oe0_p0 & ~bus_wdata[0:0];
             if (wen_oe0_clr) reg_oe0_p1 <= reg_oe0_p1 & ~bus_wdata[1:1];
@@ -3141,6 +3065,10 @@ module gpio #(
             if (wen_oe0_clr) reg_oe0_p12 <= reg_oe0_p12 & ~bus_wdata[12:12];
             if (wen_oe0_clr) reg_oe0_p13 <= reg_oe0_p13 & ~bus_wdata[13:13];
             if (wen_oe0_clr) reg_oe0_p14 <= reg_oe0_p14 & ~bus_wdata[14:14];
+            if (wen_oe0_clr) reg_oe0_p15 <= reg_oe0_p15 & ~bus_wdata[15:15];
+            if (wen_oe0_clr) reg_oe0_p16 <= reg_oe0_p16 & ~bus_wdata[16:16];
+            if (wen_oe0_clr) reg_oe0_p17 <= reg_oe0_p17 & ~bus_wdata[17:17];
+            if (wen_oe0_clr) reg_oe0_p18 <= reg_oe0_p18 & ~bus_wdata[18:18];
             if (wen_oe0_clr) reg_oe0_p19 <= reg_oe0_p19 & ~bus_wdata[19:19];
             if (wen_oe0_clr) reg_oe0_p20 <= reg_oe0_p20 & ~bus_wdata[20:20];
             if (wen_oe0_clr) reg_oe0_p21 <= reg_oe0_p21 & ~bus_wdata[21:21];
@@ -3154,10 +3082,6 @@ module gpio #(
             if (wen_oe0_clr) reg_oe0_p29 <= reg_oe0_p29 & ~bus_wdata[29:29];
             if (wen_oe0_clr) reg_oe0_p30 <= reg_oe0_p30 & ~bus_wdata[30:30];
             if (wen_oe0_clr) reg_oe0_p31 <= reg_oe0_p31 & ~bus_wdata[31:31];
-            if (wen_oe1_clr) reg_oe1_p32 <= reg_oe1_p32 & ~bus_wdata[0:0];
-            if (wen_oe1_clr) reg_oe1_p33 <= reg_oe1_p33 & ~bus_wdata[1:1];
-            if (wen_oe1_clr) reg_oe1_p34 <= reg_oe1_p34 & ~bus_wdata[2:2];
-            if (wen_oe1_clr) reg_oe1_p35 <= reg_oe1_p35 & ~bus_wdata[3:3];
             if (wen_oe1_clr) reg_oe1_p43 <= reg_oe1_p43 & ~bus_wdata[11:11];
             if (wen_oe0_xor) reg_oe0_p0 <= reg_oe0_p0 ^ bus_wdata[0:0];
             if (wen_oe0_xor) reg_oe0_p1 <= reg_oe0_p1 ^ bus_wdata[1:1];
@@ -3174,6 +3098,10 @@ module gpio #(
             if (wen_oe0_xor) reg_oe0_p12 <= reg_oe0_p12 ^ bus_wdata[12:12];
             if (wen_oe0_xor) reg_oe0_p13 <= reg_oe0_p13 ^ bus_wdata[13:13];
             if (wen_oe0_xor) reg_oe0_p14 <= reg_oe0_p14 ^ bus_wdata[14:14];
+            if (wen_oe0_xor) reg_oe0_p15 <= reg_oe0_p15 ^ bus_wdata[15:15];
+            if (wen_oe0_xor) reg_oe0_p16 <= reg_oe0_p16 ^ bus_wdata[16:16];
+            if (wen_oe0_xor) reg_oe0_p17 <= reg_oe0_p17 ^ bus_wdata[17:17];
+            if (wen_oe0_xor) reg_oe0_p18 <= reg_oe0_p18 ^ bus_wdata[18:18];
             if (wen_oe0_xor) reg_oe0_p19 <= reg_oe0_p19 ^ bus_wdata[19:19];
             if (wen_oe0_xor) reg_oe0_p20 <= reg_oe0_p20 ^ bus_wdata[20:20];
             if (wen_oe0_xor) reg_oe0_p21 <= reg_oe0_p21 ^ bus_wdata[21:21];
@@ -3187,10 +3115,6 @@ module gpio #(
             if (wen_oe0_xor) reg_oe0_p29 <= reg_oe0_p29 ^ bus_wdata[29:29];
             if (wen_oe0_xor) reg_oe0_p30 <= reg_oe0_p30 ^ bus_wdata[30:30];
             if (wen_oe0_xor) reg_oe0_p31 <= reg_oe0_p31 ^ bus_wdata[31:31];
-            if (wen_oe1_xor) reg_oe1_p32 <= reg_oe1_p32 ^ bus_wdata[0:0];
-            if (wen_oe1_xor) reg_oe1_p33 <= reg_oe1_p33 ^ bus_wdata[1:1];
-            if (wen_oe1_xor) reg_oe1_p34 <= reg_oe1_p34 ^ bus_wdata[2:2];
-            if (wen_oe1_xor) reg_oe1_p35 <= reg_oe1_p35 ^ bus_wdata[3:3];
             if (wen_oe1_xor) reg_oe1_p43 <= reg_oe1_p43 ^ bus_wdata[11:11];
         end
     end
@@ -3228,6 +3152,14 @@ module gpio #(
             reg_intr1_p13_edge_high <= 1'b0;
             reg_intr1_p14_edge_low <= 1'b0;
             reg_intr1_p14_edge_high <= 1'b0;
+            reg_intr1_p15_edge_low <= 1'b0;
+            reg_intr1_p15_edge_high <= 1'b0;
+            reg_intr2_p16_edge_low <= 1'b0;
+            reg_intr2_p16_edge_high <= 1'b0;
+            reg_intr2_p17_edge_low <= 1'b0;
+            reg_intr2_p17_edge_high <= 1'b0;
+            reg_intr2_p18_edge_low <= 1'b0;
+            reg_intr2_p18_edge_high <= 1'b0;
             reg_intr2_p19_edge_low <= 1'b0;
             reg_intr2_p19_edge_high <= 1'b0;
             reg_intr2_p20_edge_low <= 1'b0;
@@ -3254,14 +3186,6 @@ module gpio #(
             reg_intr3_p30_edge_high <= 1'b0;
             reg_intr3_p31_edge_low <= 1'b0;
             reg_intr3_p31_edge_high <= 1'b0;
-            reg_intr4_p32_edge_low <= 1'b0;
-            reg_intr4_p32_edge_high <= 1'b0;
-            reg_intr4_p33_edge_low <= 1'b0;
-            reg_intr4_p33_edge_high <= 1'b0;
-            reg_intr4_p34_edge_low <= 1'b0;
-            reg_intr4_p34_edge_high <= 1'b0;
-            reg_intr4_p35_edge_low <= 1'b0;
-            reg_intr4_p35_edge_high <= 1'b0;
             reg_intr5_p43_edge_low <= 1'b0;
             reg_intr5_p43_edge_high <= 1'b0;
         end else begin
@@ -3295,6 +3219,14 @@ module gpio #(
             reg_intr1_p13_edge_high <= (reg_intr1_p13_edge_high & ~(wen_intr1 ? bus_wdata[23:23] : 1'h0)) | intr1_p13_edge_high_set;
             reg_intr1_p14_edge_low <= (reg_intr1_p14_edge_low & ~(wen_intr1 ? bus_wdata[26:26] : 1'h0)) | intr1_p14_edge_low_set;
             reg_intr1_p14_edge_high <= (reg_intr1_p14_edge_high & ~(wen_intr1 ? bus_wdata[27:27] : 1'h0)) | intr1_p14_edge_high_set;
+            reg_intr1_p15_edge_low <= (reg_intr1_p15_edge_low & ~(wen_intr1 ? bus_wdata[30:30] : 1'h0)) | intr1_p15_edge_low_set;
+            reg_intr1_p15_edge_high <= (reg_intr1_p15_edge_high & ~(wen_intr1 ? bus_wdata[31:31] : 1'h0)) | intr1_p15_edge_high_set;
+            reg_intr2_p16_edge_low <= (reg_intr2_p16_edge_low & ~(wen_intr2 ? bus_wdata[2:2] : 1'h0)) | intr2_p16_edge_low_set;
+            reg_intr2_p16_edge_high <= (reg_intr2_p16_edge_high & ~(wen_intr2 ? bus_wdata[3:3] : 1'h0)) | intr2_p16_edge_high_set;
+            reg_intr2_p17_edge_low <= (reg_intr2_p17_edge_low & ~(wen_intr2 ? bus_wdata[6:6] : 1'h0)) | intr2_p17_edge_low_set;
+            reg_intr2_p17_edge_high <= (reg_intr2_p17_edge_high & ~(wen_intr2 ? bus_wdata[7:7] : 1'h0)) | intr2_p17_edge_high_set;
+            reg_intr2_p18_edge_low <= (reg_intr2_p18_edge_low & ~(wen_intr2 ? bus_wdata[10:10] : 1'h0)) | intr2_p18_edge_low_set;
+            reg_intr2_p18_edge_high <= (reg_intr2_p18_edge_high & ~(wen_intr2 ? bus_wdata[11:11] : 1'h0)) | intr2_p18_edge_high_set;
             reg_intr2_p19_edge_low <= (reg_intr2_p19_edge_low & ~(wen_intr2 ? bus_wdata[14:14] : 1'h0)) | intr2_p19_edge_low_set;
             reg_intr2_p19_edge_high <= (reg_intr2_p19_edge_high & ~(wen_intr2 ? bus_wdata[15:15] : 1'h0)) | intr2_p19_edge_high_set;
             reg_intr2_p20_edge_low <= (reg_intr2_p20_edge_low & ~(wen_intr2 ? bus_wdata[18:18] : 1'h0)) | intr2_p20_edge_low_set;
@@ -3321,14 +3253,6 @@ module gpio #(
             reg_intr3_p30_edge_high <= (reg_intr3_p30_edge_high & ~(wen_intr3 ? bus_wdata[27:27] : 1'h0)) | intr3_p30_edge_high_set;
             reg_intr3_p31_edge_low <= (reg_intr3_p31_edge_low & ~(wen_intr3 ? bus_wdata[30:30] : 1'h0)) | intr3_p31_edge_low_set;
             reg_intr3_p31_edge_high <= (reg_intr3_p31_edge_high & ~(wen_intr3 ? bus_wdata[31:31] : 1'h0)) | intr3_p31_edge_high_set;
-            reg_intr4_p32_edge_low <= (reg_intr4_p32_edge_low & ~(wen_intr4 ? bus_wdata[2:2] : 1'h0)) | intr4_p32_edge_low_set;
-            reg_intr4_p32_edge_high <= (reg_intr4_p32_edge_high & ~(wen_intr4 ? bus_wdata[3:3] : 1'h0)) | intr4_p32_edge_high_set;
-            reg_intr4_p33_edge_low <= (reg_intr4_p33_edge_low & ~(wen_intr4 ? bus_wdata[6:6] : 1'h0)) | intr4_p33_edge_low_set;
-            reg_intr4_p33_edge_high <= (reg_intr4_p33_edge_high & ~(wen_intr4 ? bus_wdata[7:7] : 1'h0)) | intr4_p33_edge_high_set;
-            reg_intr4_p34_edge_low <= (reg_intr4_p34_edge_low & ~(wen_intr4 ? bus_wdata[10:10] : 1'h0)) | intr4_p34_edge_low_set;
-            reg_intr4_p34_edge_high <= (reg_intr4_p34_edge_high & ~(wen_intr4 ? bus_wdata[11:11] : 1'h0)) | intr4_p34_edge_high_set;
-            reg_intr4_p35_edge_low <= (reg_intr4_p35_edge_low & ~(wen_intr4 ? bus_wdata[14:14] : 1'h0)) | intr4_p35_edge_low_set;
-            reg_intr4_p35_edge_high <= (reg_intr4_p35_edge_high & ~(wen_intr4 ? bus_wdata[15:15] : 1'h0)) | intr4_p35_edge_high_set;
             reg_intr5_p43_edge_low <= (reg_intr5_p43_edge_low & ~(wen_intr5 ? bus_wdata[14:14] : 1'h0)) | intr5_p43_edge_low_set;
             reg_intr5_p43_edge_high <= (reg_intr5_p43_edge_high & ~(wen_intr5 ? bus_wdata[15:15] : 1'h0)) | intr5_p43_edge_high_set;
         end
@@ -3404,7 +3328,6 @@ module gpio #(
     assign ctrl7_ie = reg_ctrl7_ie;
     assign ctrl7_slow = reg_ctrl7_slow;
     assign ctrl7_ttl = reg_ctrl7_ttl;
-    assign ctrl7_sync_bypass = reg_ctrl7_sync_bypass;
     assign ctrl7_inover = reg_ctrl7_inover;
     assign ctrl7_outover = reg_ctrl7_outover;
     assign ctrl7_oeover = reg_ctrl7_oeover;
@@ -3414,7 +3337,6 @@ module gpio #(
     assign ctrl8_ie = reg_ctrl8_ie;
     assign ctrl8_slow = reg_ctrl8_slow;
     assign ctrl8_ttl = reg_ctrl8_ttl;
-    assign ctrl8_sync_bypass = reg_ctrl8_sync_bypass;
     assign ctrl8_inover = reg_ctrl8_inover;
     assign ctrl8_outover = reg_ctrl8_outover;
     assign ctrl8_oeover = reg_ctrl8_oeover;
@@ -3424,7 +3346,6 @@ module gpio #(
     assign ctrl9_ie = reg_ctrl9_ie;
     assign ctrl9_slow = reg_ctrl9_slow;
     assign ctrl9_ttl = reg_ctrl9_ttl;
-    assign ctrl9_sync_bypass = reg_ctrl9_sync_bypass;
     assign ctrl9_inover = reg_ctrl9_inover;
     assign ctrl9_outover = reg_ctrl9_outover;
     assign ctrl9_oeover = reg_ctrl9_oeover;
@@ -3434,7 +3355,6 @@ module gpio #(
     assign ctrl10_ie = reg_ctrl10_ie;
     assign ctrl10_slow = reg_ctrl10_slow;
     assign ctrl10_ttl = reg_ctrl10_ttl;
-    assign ctrl10_sync_bypass = reg_ctrl10_sync_bypass;
     assign ctrl10_inover = reg_ctrl10_inover;
     assign ctrl10_outover = reg_ctrl10_outover;
     assign ctrl10_oeover = reg_ctrl10_oeover;
@@ -3444,7 +3364,6 @@ module gpio #(
     assign ctrl11_ie = reg_ctrl11_ie;
     assign ctrl11_slow = reg_ctrl11_slow;
     assign ctrl11_ttl = reg_ctrl11_ttl;
-    assign ctrl11_sync_bypass = reg_ctrl11_sync_bypass;
     assign ctrl11_inover = reg_ctrl11_inover;
     assign ctrl11_outover = reg_ctrl11_outover;
     assign ctrl11_oeover = reg_ctrl11_oeover;
@@ -3454,7 +3373,6 @@ module gpio #(
     assign ctrl12_ie = reg_ctrl12_ie;
     assign ctrl12_slow = reg_ctrl12_slow;
     assign ctrl12_ttl = reg_ctrl12_ttl;
-    assign ctrl12_sync_bypass = reg_ctrl12_sync_bypass;
     assign ctrl12_inover = reg_ctrl12_inover;
     assign ctrl12_outover = reg_ctrl12_outover;
     assign ctrl12_oeover = reg_ctrl12_oeover;
@@ -3464,7 +3382,6 @@ module gpio #(
     assign ctrl13_ie = reg_ctrl13_ie;
     assign ctrl13_slow = reg_ctrl13_slow;
     assign ctrl13_ttl = reg_ctrl13_ttl;
-    assign ctrl13_sync_bypass = reg_ctrl13_sync_bypass;
     assign ctrl13_inover = reg_ctrl13_inover;
     assign ctrl13_outover = reg_ctrl13_outover;
     assign ctrl13_oeover = reg_ctrl13_oeover;
@@ -3474,10 +3391,45 @@ module gpio #(
     assign ctrl14_ie = reg_ctrl14_ie;
     assign ctrl14_slow = reg_ctrl14_slow;
     assign ctrl14_ttl = reg_ctrl14_ttl;
-    assign ctrl14_sync_bypass = reg_ctrl14_sync_bypass;
     assign ctrl14_inover = reg_ctrl14_inover;
     assign ctrl14_outover = reg_ctrl14_outover;
     assign ctrl14_oeover = reg_ctrl14_oeover;
+    assign ctrl15_funcsel = reg_ctrl15_funcsel;
+    assign ctrl15_bias = reg_ctrl15_bias;
+    assign ctrl15_drive = reg_ctrl15_drive;
+    assign ctrl15_ie = reg_ctrl15_ie;
+    assign ctrl15_slow = reg_ctrl15_slow;
+    assign ctrl15_ttl = reg_ctrl15_ttl;
+    assign ctrl15_inover = reg_ctrl15_inover;
+    assign ctrl15_outover = reg_ctrl15_outover;
+    assign ctrl15_oeover = reg_ctrl15_oeover;
+    assign ctrl16_funcsel = reg_ctrl16_funcsel;
+    assign ctrl16_bias = reg_ctrl16_bias;
+    assign ctrl16_drive = reg_ctrl16_drive;
+    assign ctrl16_ie = reg_ctrl16_ie;
+    assign ctrl16_slow = reg_ctrl16_slow;
+    assign ctrl16_ttl = reg_ctrl16_ttl;
+    assign ctrl16_inover = reg_ctrl16_inover;
+    assign ctrl16_outover = reg_ctrl16_outover;
+    assign ctrl16_oeover = reg_ctrl16_oeover;
+    assign ctrl17_funcsel = reg_ctrl17_funcsel;
+    assign ctrl17_bias = reg_ctrl17_bias;
+    assign ctrl17_drive = reg_ctrl17_drive;
+    assign ctrl17_ie = reg_ctrl17_ie;
+    assign ctrl17_slow = reg_ctrl17_slow;
+    assign ctrl17_ttl = reg_ctrl17_ttl;
+    assign ctrl17_inover = reg_ctrl17_inover;
+    assign ctrl17_outover = reg_ctrl17_outover;
+    assign ctrl17_oeover = reg_ctrl17_oeover;
+    assign ctrl18_funcsel = reg_ctrl18_funcsel;
+    assign ctrl18_bias = reg_ctrl18_bias;
+    assign ctrl18_drive = reg_ctrl18_drive;
+    assign ctrl18_ie = reg_ctrl18_ie;
+    assign ctrl18_slow = reg_ctrl18_slow;
+    assign ctrl18_ttl = reg_ctrl18_ttl;
+    assign ctrl18_inover = reg_ctrl18_inover;
+    assign ctrl18_outover = reg_ctrl18_outover;
+    assign ctrl18_oeover = reg_ctrl18_oeover;
     assign ctrl19_funcsel = reg_ctrl19_funcsel;
     assign ctrl19_bias = reg_ctrl19_bias;
     assign ctrl19_drive = reg_ctrl19_drive;
@@ -3595,42 +3547,6 @@ module gpio #(
     assign ctrl31_inover = reg_ctrl31_inover;
     assign ctrl31_outover = reg_ctrl31_outover;
     assign ctrl31_oeover = reg_ctrl31_oeover;
-    assign ctrl32_funcsel = reg_ctrl32_funcsel;
-    assign ctrl32_bias = reg_ctrl32_bias;
-    assign ctrl32_drive = reg_ctrl32_drive;
-    assign ctrl32_ie = reg_ctrl32_ie;
-    assign ctrl32_slow = reg_ctrl32_slow;
-    assign ctrl32_ttl = reg_ctrl32_ttl;
-    assign ctrl32_inover = reg_ctrl32_inover;
-    assign ctrl32_outover = reg_ctrl32_outover;
-    assign ctrl32_oeover = reg_ctrl32_oeover;
-    assign ctrl33_funcsel = reg_ctrl33_funcsel;
-    assign ctrl33_bias = reg_ctrl33_bias;
-    assign ctrl33_drive = reg_ctrl33_drive;
-    assign ctrl33_ie = reg_ctrl33_ie;
-    assign ctrl33_slow = reg_ctrl33_slow;
-    assign ctrl33_ttl = reg_ctrl33_ttl;
-    assign ctrl33_inover = reg_ctrl33_inover;
-    assign ctrl33_outover = reg_ctrl33_outover;
-    assign ctrl33_oeover = reg_ctrl33_oeover;
-    assign ctrl34_funcsel = reg_ctrl34_funcsel;
-    assign ctrl34_bias = reg_ctrl34_bias;
-    assign ctrl34_drive = reg_ctrl34_drive;
-    assign ctrl34_ie = reg_ctrl34_ie;
-    assign ctrl34_slow = reg_ctrl34_slow;
-    assign ctrl34_ttl = reg_ctrl34_ttl;
-    assign ctrl34_inover = reg_ctrl34_inover;
-    assign ctrl34_outover = reg_ctrl34_outover;
-    assign ctrl34_oeover = reg_ctrl34_oeover;
-    assign ctrl35_funcsel = reg_ctrl35_funcsel;
-    assign ctrl35_bias = reg_ctrl35_bias;
-    assign ctrl35_drive = reg_ctrl35_drive;
-    assign ctrl35_ie = reg_ctrl35_ie;
-    assign ctrl35_slow = reg_ctrl35_slow;
-    assign ctrl35_ttl = reg_ctrl35_ttl;
-    assign ctrl35_inover = reg_ctrl35_inover;
-    assign ctrl35_outover = reg_ctrl35_outover;
-    assign ctrl35_oeover = reg_ctrl35_oeover;
     assign ctrl43_funcsel = reg_ctrl43_funcsel;
     assign ctrl43_bias = reg_ctrl43_bias;
     assign ctrl43_drive = reg_ctrl43_drive;
@@ -3655,6 +3571,10 @@ module gpio #(
     assign out0_p12 = reg_out0_p12;
     assign out0_p13 = reg_out0_p13;
     assign out0_p14 = reg_out0_p14;
+    assign out0_p15 = reg_out0_p15;
+    assign out0_p16 = reg_out0_p16;
+    assign out0_p17 = reg_out0_p17;
+    assign out0_p18 = reg_out0_p18;
     assign out0_p19 = reg_out0_p19;
     assign out0_p20 = reg_out0_p20;
     assign out0_p21 = reg_out0_p21;
@@ -3668,10 +3588,6 @@ module gpio #(
     assign out0_p29 = reg_out0_p29;
     assign out0_p30 = reg_out0_p30;
     assign out0_p31 = reg_out0_p31;
-    assign out1_p32 = reg_out1_p32;
-    assign out1_p33 = reg_out1_p33;
-    assign out1_p34 = reg_out1_p34;
-    assign out1_p35 = reg_out1_p35;
     assign out1_p43 = reg_out1_p43;
     assign oe0_p0 = reg_oe0_p0;
     assign oe0_p1 = reg_oe0_p1;
@@ -3688,6 +3604,10 @@ module gpio #(
     assign oe0_p12 = reg_oe0_p12;
     assign oe0_p13 = reg_oe0_p13;
     assign oe0_p14 = reg_oe0_p14;
+    assign oe0_p15 = reg_oe0_p15;
+    assign oe0_p16 = reg_oe0_p16;
+    assign oe0_p17 = reg_oe0_p17;
+    assign oe0_p18 = reg_oe0_p18;
     assign oe0_p19 = reg_oe0_p19;
     assign oe0_p20 = reg_oe0_p20;
     assign oe0_p21 = reg_oe0_p21;
@@ -3701,17 +3621,10 @@ module gpio #(
     assign oe0_p29 = reg_oe0_p29;
     assign oe0_p30 = reg_oe0_p30;
     assign oe0_p31 = reg_oe0_p31;
-    assign oe1_p32 = reg_oe1_p32;
-    assign oe1_p33 = reg_oe1_p33;
-    assign oe1_p34 = reg_oe1_p34;
-    assign oe1_p35 = reg_oe1_p35;
     assign oe1_p43 = reg_oe1_p43;
     assign insel_uart0_rx_insel = reg_insel_uart0_rx_insel;
     assign insel_uart0_cts_insel = reg_insel_uart0_cts_insel;
     assign insel_spi0_miso_insel = reg_insel_spi0_miso_insel;
-    assign insel_psml0_trip0_insel = reg_insel_psml0_trip0_insel;
-    assign insel_psml1_trip0_insel = reg_insel_psml1_trip0_insel;
-    assign insel_psml1_trip1_insel = reg_insel_psml1_trip1_insel;
     assign intr0_p0_edge_low = reg_intr0_p0_edge_low;
     assign intr0_p0_edge_high = reg_intr0_p0_edge_high;
     assign intr0_p1_edge_low = reg_intr0_p1_edge_low;
@@ -3742,6 +3655,14 @@ module gpio #(
     assign intr1_p13_edge_high = reg_intr1_p13_edge_high;
     assign intr1_p14_edge_low = reg_intr1_p14_edge_low;
     assign intr1_p14_edge_high = reg_intr1_p14_edge_high;
+    assign intr1_p15_edge_low = reg_intr1_p15_edge_low;
+    assign intr1_p15_edge_high = reg_intr1_p15_edge_high;
+    assign intr2_p16_edge_low = reg_intr2_p16_edge_low;
+    assign intr2_p16_edge_high = reg_intr2_p16_edge_high;
+    assign intr2_p17_edge_low = reg_intr2_p17_edge_low;
+    assign intr2_p17_edge_high = reg_intr2_p17_edge_high;
+    assign intr2_p18_edge_low = reg_intr2_p18_edge_low;
+    assign intr2_p18_edge_high = reg_intr2_p18_edge_high;
     assign intr2_p19_edge_low = reg_intr2_p19_edge_low;
     assign intr2_p19_edge_high = reg_intr2_p19_edge_high;
     assign intr2_p20_edge_low = reg_intr2_p20_edge_low;
@@ -3768,14 +3689,6 @@ module gpio #(
     assign intr3_p30_edge_high = reg_intr3_p30_edge_high;
     assign intr3_p31_edge_low = reg_intr3_p31_edge_low;
     assign intr3_p31_edge_high = reg_intr3_p31_edge_high;
-    assign intr4_p32_edge_low = reg_intr4_p32_edge_low;
-    assign intr4_p32_edge_high = reg_intr4_p32_edge_high;
-    assign intr4_p33_edge_low = reg_intr4_p33_edge_low;
-    assign intr4_p33_edge_high = reg_intr4_p33_edge_high;
-    assign intr4_p34_edge_low = reg_intr4_p34_edge_low;
-    assign intr4_p34_edge_high = reg_intr4_p34_edge_high;
-    assign intr4_p35_edge_low = reg_intr4_p35_edge_low;
-    assign intr4_p35_edge_high = reg_intr4_p35_edge_high;
     assign intr5_p43_edge_low = reg_intr5_p43_edge_low;
     assign intr5_p43_edge_high = reg_intr5_p43_edge_high;
     assign inte0_p0_level_low = reg_inte0_p0_level_low;
@@ -3838,6 +3751,22 @@ module gpio #(
     assign inte1_p14_level_high = reg_inte1_p14_level_high;
     assign inte1_p14_edge_low = reg_inte1_p14_edge_low;
     assign inte1_p14_edge_high = reg_inte1_p14_edge_high;
+    assign inte1_p15_level_low = reg_inte1_p15_level_low;
+    assign inte1_p15_level_high = reg_inte1_p15_level_high;
+    assign inte1_p15_edge_low = reg_inte1_p15_edge_low;
+    assign inte1_p15_edge_high = reg_inte1_p15_edge_high;
+    assign inte2_p16_level_low = reg_inte2_p16_level_low;
+    assign inte2_p16_level_high = reg_inte2_p16_level_high;
+    assign inte2_p16_edge_low = reg_inte2_p16_edge_low;
+    assign inte2_p16_edge_high = reg_inte2_p16_edge_high;
+    assign inte2_p17_level_low = reg_inte2_p17_level_low;
+    assign inte2_p17_level_high = reg_inte2_p17_level_high;
+    assign inte2_p17_edge_low = reg_inte2_p17_edge_low;
+    assign inte2_p17_edge_high = reg_inte2_p17_edge_high;
+    assign inte2_p18_level_low = reg_inte2_p18_level_low;
+    assign inte2_p18_level_high = reg_inte2_p18_level_high;
+    assign inte2_p18_edge_low = reg_inte2_p18_edge_low;
+    assign inte2_p18_edge_high = reg_inte2_p18_edge_high;
     assign inte2_p19_level_low = reg_inte2_p19_level_low;
     assign inte2_p19_level_high = reg_inte2_p19_level_high;
     assign inte2_p19_edge_low = reg_inte2_p19_edge_low;
@@ -3890,22 +3819,6 @@ module gpio #(
     assign inte3_p31_level_high = reg_inte3_p31_level_high;
     assign inte3_p31_edge_low = reg_inte3_p31_edge_low;
     assign inte3_p31_edge_high = reg_inte3_p31_edge_high;
-    assign inte4_p32_level_low = reg_inte4_p32_level_low;
-    assign inte4_p32_level_high = reg_inte4_p32_level_high;
-    assign inte4_p32_edge_low = reg_inte4_p32_edge_low;
-    assign inte4_p32_edge_high = reg_inte4_p32_edge_high;
-    assign inte4_p33_level_low = reg_inte4_p33_level_low;
-    assign inte4_p33_level_high = reg_inte4_p33_level_high;
-    assign inte4_p33_edge_low = reg_inte4_p33_edge_low;
-    assign inte4_p33_edge_high = reg_inte4_p33_edge_high;
-    assign inte4_p34_level_low = reg_inte4_p34_level_low;
-    assign inte4_p34_level_high = reg_inte4_p34_level_high;
-    assign inte4_p34_edge_low = reg_inte4_p34_edge_low;
-    assign inte4_p34_edge_high = reg_inte4_p34_edge_high;
-    assign inte4_p35_level_low = reg_inte4_p35_level_low;
-    assign inte4_p35_level_high = reg_inte4_p35_level_high;
-    assign inte4_p35_edge_low = reg_inte4_p35_edge_low;
-    assign inte4_p35_edge_high = reg_inte4_p35_edge_high;
     assign inte5_p43_level_low = reg_inte5_p43_level_low;
     assign inte5_p43_level_high = reg_inte5_p43_level_high;
     assign inte5_p43_edge_low = reg_inte5_p43_edge_low;
@@ -4000,7 +3913,6 @@ module gpio #(
                     bus_rdata[12:12] = ctrl7_ie;
                     bus_rdata[13:13] = ctrl7_slow;
                     bus_rdata[14:14] = ctrl7_ttl;
-                    bus_rdata[15:15] = ctrl7_sync_bypass;
                     bus_rdata[17:16] = ctrl7_inover;
                     bus_rdata[19:18] = ctrl7_outover;
                     bus_rdata[21:20] = ctrl7_oeover;
@@ -4012,7 +3924,6 @@ module gpio #(
                     bus_rdata[12:12] = ctrl8_ie;
                     bus_rdata[13:13] = ctrl8_slow;
                     bus_rdata[14:14] = ctrl8_ttl;
-                    bus_rdata[15:15] = ctrl8_sync_bypass;
                     bus_rdata[17:16] = ctrl8_inover;
                     bus_rdata[19:18] = ctrl8_outover;
                     bus_rdata[21:20] = ctrl8_oeover;
@@ -4024,7 +3935,6 @@ module gpio #(
                     bus_rdata[12:12] = ctrl9_ie;
                     bus_rdata[13:13] = ctrl9_slow;
                     bus_rdata[14:14] = ctrl9_ttl;
-                    bus_rdata[15:15] = ctrl9_sync_bypass;
                     bus_rdata[17:16] = ctrl9_inover;
                     bus_rdata[19:18] = ctrl9_outover;
                     bus_rdata[21:20] = ctrl9_oeover;
@@ -4036,7 +3946,6 @@ module gpio #(
                     bus_rdata[12:12] = ctrl10_ie;
                     bus_rdata[13:13] = ctrl10_slow;
                     bus_rdata[14:14] = ctrl10_ttl;
-                    bus_rdata[15:15] = ctrl10_sync_bypass;
                     bus_rdata[17:16] = ctrl10_inover;
                     bus_rdata[19:18] = ctrl10_outover;
                     bus_rdata[21:20] = ctrl10_oeover;
@@ -4048,7 +3957,6 @@ module gpio #(
                     bus_rdata[12:12] = ctrl11_ie;
                     bus_rdata[13:13] = ctrl11_slow;
                     bus_rdata[14:14] = ctrl11_ttl;
-                    bus_rdata[15:15] = ctrl11_sync_bypass;
                     bus_rdata[17:16] = ctrl11_inover;
                     bus_rdata[19:18] = ctrl11_outover;
                     bus_rdata[21:20] = ctrl11_oeover;
@@ -4060,7 +3968,6 @@ module gpio #(
                     bus_rdata[12:12] = ctrl12_ie;
                     bus_rdata[13:13] = ctrl12_slow;
                     bus_rdata[14:14] = ctrl12_ttl;
-                    bus_rdata[15:15] = ctrl12_sync_bypass;
                     bus_rdata[17:16] = ctrl12_inover;
                     bus_rdata[19:18] = ctrl12_outover;
                     bus_rdata[21:20] = ctrl12_oeover;
@@ -4072,7 +3979,6 @@ module gpio #(
                     bus_rdata[12:12] = ctrl13_ie;
                     bus_rdata[13:13] = ctrl13_slow;
                     bus_rdata[14:14] = ctrl13_ttl;
-                    bus_rdata[15:15] = ctrl13_sync_bypass;
                     bus_rdata[17:16] = ctrl13_inover;
                     bus_rdata[19:18] = ctrl13_outover;
                     bus_rdata[21:20] = ctrl13_oeover;
@@ -4084,54 +3990,53 @@ module gpio #(
                     bus_rdata[12:12] = ctrl14_ie;
                     bus_rdata[13:13] = ctrl14_slow;
                     bus_rdata[14:14] = ctrl14_ttl;
-                    bus_rdata[15:15] = ctrl14_sync_bypass;
                     bus_rdata[17:16] = ctrl14_inover;
                     bus_rdata[19:18] = ctrl14_outover;
                     bus_rdata[21:20] = ctrl14_oeover;
                 end
                 12'h03C: begin
-                    bus_rdata[2:0] = 3'h0;   // CTRL15.FUNCSEL const
-                    bus_rdata[9:8] = 2'h2;   // CTRL15.BIAS const
-                    bus_rdata[11:10] = 2'h0;   // CTRL15.DRIVE const
-                    bus_rdata[12:12] = 1'b1;   // CTRL15.IE const
-                    bus_rdata[13:13] = 1'b1;   // CTRL15.SLOW const
-                    bus_rdata[14:14] = 1'b0;   // CTRL15.TTL const
-                    bus_rdata[17:16] = 2'h0;   // CTRL15.INOVER const
-                    bus_rdata[19:18] = 2'h0;   // CTRL15.OUTOVER const
-                    bus_rdata[21:20] = 2'h0;   // CTRL15.OEOVER const
+                    bus_rdata[2:0] = ctrl15_funcsel;
+                    bus_rdata[9:8] = ctrl15_bias;
+                    bus_rdata[11:10] = ctrl15_drive;
+                    bus_rdata[12:12] = ctrl15_ie;
+                    bus_rdata[13:13] = ctrl15_slow;
+                    bus_rdata[14:14] = ctrl15_ttl;
+                    bus_rdata[17:16] = ctrl15_inover;
+                    bus_rdata[19:18] = ctrl15_outover;
+                    bus_rdata[21:20] = ctrl15_oeover;
                 end
                 12'h040: begin
-                    bus_rdata[2:0] = 3'h0;   // CTRL16.FUNCSEL const
-                    bus_rdata[9:8] = 2'h2;   // CTRL16.BIAS const
-                    bus_rdata[11:10] = 2'h0;   // CTRL16.DRIVE const
-                    bus_rdata[12:12] = 1'b1;   // CTRL16.IE const
-                    bus_rdata[13:13] = 1'b0;   // CTRL16.SLOW const
-                    bus_rdata[14:14] = 1'b0;   // CTRL16.TTL const
-                    bus_rdata[17:16] = 2'h0;   // CTRL16.INOVER const
-                    bus_rdata[19:18] = 2'h0;   // CTRL16.OUTOVER const
-                    bus_rdata[21:20] = 2'h0;   // CTRL16.OEOVER const
+                    bus_rdata[2:0] = ctrl16_funcsel;
+                    bus_rdata[9:8] = ctrl16_bias;
+                    bus_rdata[11:10] = ctrl16_drive;
+                    bus_rdata[12:12] = ctrl16_ie;
+                    bus_rdata[13:13] = ctrl16_slow;
+                    bus_rdata[14:14] = ctrl16_ttl;
+                    bus_rdata[17:16] = ctrl16_inover;
+                    bus_rdata[19:18] = ctrl16_outover;
+                    bus_rdata[21:20] = ctrl16_oeover;
                 end
                 12'h044: begin
-                    bus_rdata[2:0] = 3'h0;   // CTRL17.FUNCSEL const
-                    bus_rdata[9:8] = 2'h2;   // CTRL17.BIAS const
-                    bus_rdata[11:10] = 2'h0;   // CTRL17.DRIVE const
-                    bus_rdata[12:12] = 1'b1;   // CTRL17.IE const
-                    bus_rdata[13:13] = 1'b0;   // CTRL17.SLOW const
-                    bus_rdata[14:14] = 1'b0;   // CTRL17.TTL const
-                    bus_rdata[17:16] = 2'h0;   // CTRL17.INOVER const
-                    bus_rdata[19:18] = 2'h0;   // CTRL17.OUTOVER const
-                    bus_rdata[21:20] = 2'h0;   // CTRL17.OEOVER const
+                    bus_rdata[2:0] = ctrl17_funcsel;
+                    bus_rdata[9:8] = ctrl17_bias;
+                    bus_rdata[11:10] = ctrl17_drive;
+                    bus_rdata[12:12] = ctrl17_ie;
+                    bus_rdata[13:13] = ctrl17_slow;
+                    bus_rdata[14:14] = ctrl17_ttl;
+                    bus_rdata[17:16] = ctrl17_inover;
+                    bus_rdata[19:18] = ctrl17_outover;
+                    bus_rdata[21:20] = ctrl17_oeover;
                 end
                 12'h048: begin
-                    bus_rdata[2:0] = 3'h0;   // CTRL18.FUNCSEL const
-                    bus_rdata[9:8] = 2'h2;   // CTRL18.BIAS const
-                    bus_rdata[11:10] = 2'h0;   // CTRL18.DRIVE const
-                    bus_rdata[12:12] = 1'b1;   // CTRL18.IE const
-                    bus_rdata[13:13] = 1'b0;   // CTRL18.SLOW const
-                    bus_rdata[14:14] = 1'b0;   // CTRL18.TTL const
-                    bus_rdata[17:16] = 2'h0;   // CTRL18.INOVER const
-                    bus_rdata[19:18] = 2'h0;   // CTRL18.OUTOVER const
-                    bus_rdata[21:20] = 2'h0;   // CTRL18.OEOVER const
+                    bus_rdata[2:0] = ctrl18_funcsel;
+                    bus_rdata[9:8] = ctrl18_bias;
+                    bus_rdata[11:10] = ctrl18_drive;
+                    bus_rdata[12:12] = ctrl18_ie;
+                    bus_rdata[13:13] = ctrl18_slow;
+                    bus_rdata[14:14] = ctrl18_ttl;
+                    bus_rdata[17:16] = ctrl18_inover;
+                    bus_rdata[19:18] = ctrl18_outover;
+                    bus_rdata[21:20] = ctrl18_oeover;
                 end
                 12'h04C: begin
                     bus_rdata[2:0] = ctrl19_funcsel;
@@ -4277,48 +4182,48 @@ module gpio #(
                     bus_rdata[21:20] = ctrl31_oeover;
                 end
                 12'h080: begin
-                    bus_rdata[2:0] = ctrl32_funcsel;
-                    bus_rdata[9:8] = ctrl32_bias;
-                    bus_rdata[11:10] = ctrl32_drive;
-                    bus_rdata[12:12] = ctrl32_ie;
-                    bus_rdata[13:13] = ctrl32_slow;
-                    bus_rdata[14:14] = ctrl32_ttl;
-                    bus_rdata[17:16] = ctrl32_inover;
-                    bus_rdata[19:18] = ctrl32_outover;
-                    bus_rdata[21:20] = ctrl32_oeover;
+                    bus_rdata[2:0] = 3'h0;   // CTRL32.FUNCSEL const
+                    bus_rdata[9:8] = 2'h2;   // CTRL32.BIAS const
+                    bus_rdata[11:10] = 2'h0;   // CTRL32.DRIVE const
+                    bus_rdata[12:12] = 1'b1;   // CTRL32.IE const
+                    bus_rdata[13:13] = 1'b1;   // CTRL32.SLOW const
+                    bus_rdata[14:14] = 1'b0;   // CTRL32.TTL const
+                    bus_rdata[17:16] = 2'h0;   // CTRL32.INOVER const
+                    bus_rdata[19:18] = 2'h0;   // CTRL32.OUTOVER const
+                    bus_rdata[21:20] = 2'h0;   // CTRL32.OEOVER const
                 end
                 12'h084: begin
-                    bus_rdata[2:0] = ctrl33_funcsel;
-                    bus_rdata[9:8] = ctrl33_bias;
-                    bus_rdata[11:10] = ctrl33_drive;
-                    bus_rdata[12:12] = ctrl33_ie;
-                    bus_rdata[13:13] = ctrl33_slow;
-                    bus_rdata[14:14] = ctrl33_ttl;
-                    bus_rdata[17:16] = ctrl33_inover;
-                    bus_rdata[19:18] = ctrl33_outover;
-                    bus_rdata[21:20] = ctrl33_oeover;
+                    bus_rdata[2:0] = 3'h0;   // CTRL33.FUNCSEL const
+                    bus_rdata[9:8] = 2'h2;   // CTRL33.BIAS const
+                    bus_rdata[11:10] = 2'h0;   // CTRL33.DRIVE const
+                    bus_rdata[12:12] = 1'b1;   // CTRL33.IE const
+                    bus_rdata[13:13] = 1'b0;   // CTRL33.SLOW const
+                    bus_rdata[14:14] = 1'b0;   // CTRL33.TTL const
+                    bus_rdata[17:16] = 2'h0;   // CTRL33.INOVER const
+                    bus_rdata[19:18] = 2'h0;   // CTRL33.OUTOVER const
+                    bus_rdata[21:20] = 2'h0;   // CTRL33.OEOVER const
                 end
                 12'h088: begin
-                    bus_rdata[2:0] = ctrl34_funcsel;
-                    bus_rdata[9:8] = ctrl34_bias;
-                    bus_rdata[11:10] = ctrl34_drive;
-                    bus_rdata[12:12] = ctrl34_ie;
-                    bus_rdata[13:13] = ctrl34_slow;
-                    bus_rdata[14:14] = ctrl34_ttl;
-                    bus_rdata[17:16] = ctrl34_inover;
-                    bus_rdata[19:18] = ctrl34_outover;
-                    bus_rdata[21:20] = ctrl34_oeover;
+                    bus_rdata[2:0] = 3'h0;   // CTRL34.FUNCSEL const
+                    bus_rdata[9:8] = 2'h2;   // CTRL34.BIAS const
+                    bus_rdata[11:10] = 2'h0;   // CTRL34.DRIVE const
+                    bus_rdata[12:12] = 1'b1;   // CTRL34.IE const
+                    bus_rdata[13:13] = 1'b0;   // CTRL34.SLOW const
+                    bus_rdata[14:14] = 1'b0;   // CTRL34.TTL const
+                    bus_rdata[17:16] = 2'h0;   // CTRL34.INOVER const
+                    bus_rdata[19:18] = 2'h0;   // CTRL34.OUTOVER const
+                    bus_rdata[21:20] = 2'h0;   // CTRL34.OEOVER const
                 end
                 12'h08C: begin
-                    bus_rdata[2:0] = ctrl35_funcsel;
-                    bus_rdata[9:8] = ctrl35_bias;
-                    bus_rdata[11:10] = ctrl35_drive;
-                    bus_rdata[12:12] = ctrl35_ie;
-                    bus_rdata[13:13] = ctrl35_slow;
-                    bus_rdata[14:14] = ctrl35_ttl;
-                    bus_rdata[17:16] = ctrl35_inover;
-                    bus_rdata[19:18] = ctrl35_outover;
-                    bus_rdata[21:20] = ctrl35_oeover;
+                    bus_rdata[2:0] = 3'h0;   // CTRL35.FUNCSEL const
+                    bus_rdata[9:8] = 2'h2;   // CTRL35.BIAS const
+                    bus_rdata[11:10] = 2'h0;   // CTRL35.DRIVE const
+                    bus_rdata[12:12] = 1'b1;   // CTRL35.IE const
+                    bus_rdata[13:13] = 1'b0;   // CTRL35.SLOW const
+                    bus_rdata[14:14] = 1'b0;   // CTRL35.TTL const
+                    bus_rdata[17:16] = 2'h0;   // CTRL35.INOVER const
+                    bus_rdata[19:18] = 2'h0;   // CTRL35.OUTOVER const
+                    bus_rdata[21:20] = 2'h0;   // CTRL35.OEOVER const
                 end
                 12'h090: begin
                     bus_rdata[2:0] = 3'h0;   // CTRL36.FUNCSEL const
@@ -4424,10 +4329,10 @@ module gpio #(
                     bus_rdata[12:12] = out0_p12;
                     bus_rdata[13:13] = out0_p13;
                     bus_rdata[14:14] = out0_p14;
-                    bus_rdata[15:15] = 1'b0;   // OUT0.P15 const
-                    bus_rdata[16:16] = 1'b0;   // OUT0.P16 const
-                    bus_rdata[17:17] = 1'b0;   // OUT0.P17 const
-                    bus_rdata[18:18] = 1'b0;   // OUT0.P18 const
+                    bus_rdata[15:15] = out0_p15;
+                    bus_rdata[16:16] = out0_p16;
+                    bus_rdata[17:17] = out0_p17;
+                    bus_rdata[18:18] = out0_p18;
                     bus_rdata[19:19] = out0_p19;
                     bus_rdata[20:20] = out0_p20;
                     bus_rdata[21:21] = out0_p21;
@@ -4443,10 +4348,10 @@ module gpio #(
                     bus_rdata[31:31] = out0_p31;
                 end
                 12'h104: begin
-                    bus_rdata[0:0] = out1_p32;
-                    bus_rdata[1:1] = out1_p33;
-                    bus_rdata[2:2] = out1_p34;
-                    bus_rdata[3:3] = out1_p35;
+                    bus_rdata[0:0] = 1'b0;   // OUT1.P32 const
+                    bus_rdata[1:1] = 1'b0;   // OUT1.P33 const
+                    bus_rdata[2:2] = 1'b0;   // OUT1.P34 const
+                    bus_rdata[3:3] = 1'b0;   // OUT1.P35 const
                     bus_rdata[4:4] = 1'b0;   // OUT1.P36 const
                     bus_rdata[5:5] = 1'b0;   // OUT1.P37 const
                     bus_rdata[6:6] = 1'b0;   // OUT1.P38 const
@@ -4472,10 +4377,10 @@ module gpio #(
                     bus_rdata[12:12] = out0_p12;
                     bus_rdata[13:13] = out0_p13;
                     bus_rdata[14:14] = out0_p14;
-                    bus_rdata[15:15] = 1'b0;   // OUT0.P15 const
-                    bus_rdata[16:16] = 1'b0;   // OUT0.P16 const
-                    bus_rdata[17:17] = 1'b0;   // OUT0.P17 const
-                    bus_rdata[18:18] = 1'b0;   // OUT0.P18 const
+                    bus_rdata[15:15] = out0_p15;
+                    bus_rdata[16:16] = out0_p16;
+                    bus_rdata[17:17] = out0_p17;
+                    bus_rdata[18:18] = out0_p18;
                     bus_rdata[19:19] = out0_p19;
                     bus_rdata[20:20] = out0_p20;
                     bus_rdata[21:21] = out0_p21;
@@ -4491,10 +4396,10 @@ module gpio #(
                     bus_rdata[31:31] = out0_p31;
                 end
                 12'h10C: begin
-                    bus_rdata[0:0] = out1_p32;
-                    bus_rdata[1:1] = out1_p33;
-                    bus_rdata[2:2] = out1_p34;
-                    bus_rdata[3:3] = out1_p35;
+                    bus_rdata[0:0] = 1'b0;   // OUT1.P32 const
+                    bus_rdata[1:1] = 1'b0;   // OUT1.P33 const
+                    bus_rdata[2:2] = 1'b0;   // OUT1.P34 const
+                    bus_rdata[3:3] = 1'b0;   // OUT1.P35 const
                     bus_rdata[4:4] = 1'b0;   // OUT1.P36 const
                     bus_rdata[5:5] = 1'b0;   // OUT1.P37 const
                     bus_rdata[6:6] = 1'b0;   // OUT1.P38 const
@@ -4520,10 +4425,10 @@ module gpio #(
                     bus_rdata[12:12] = out0_p12;
                     bus_rdata[13:13] = out0_p13;
                     bus_rdata[14:14] = out0_p14;
-                    bus_rdata[15:15] = 1'b0;   // OUT0.P15 const
-                    bus_rdata[16:16] = 1'b0;   // OUT0.P16 const
-                    bus_rdata[17:17] = 1'b0;   // OUT0.P17 const
-                    bus_rdata[18:18] = 1'b0;   // OUT0.P18 const
+                    bus_rdata[15:15] = out0_p15;
+                    bus_rdata[16:16] = out0_p16;
+                    bus_rdata[17:17] = out0_p17;
+                    bus_rdata[18:18] = out0_p18;
                     bus_rdata[19:19] = out0_p19;
                     bus_rdata[20:20] = out0_p20;
                     bus_rdata[21:21] = out0_p21;
@@ -4539,10 +4444,10 @@ module gpio #(
                     bus_rdata[31:31] = out0_p31;
                 end
                 12'h114: begin
-                    bus_rdata[0:0] = out1_p32;
-                    bus_rdata[1:1] = out1_p33;
-                    bus_rdata[2:2] = out1_p34;
-                    bus_rdata[3:3] = out1_p35;
+                    bus_rdata[0:0] = 1'b0;   // OUT1.P32 const
+                    bus_rdata[1:1] = 1'b0;   // OUT1.P33 const
+                    bus_rdata[2:2] = 1'b0;   // OUT1.P34 const
+                    bus_rdata[3:3] = 1'b0;   // OUT1.P35 const
                     bus_rdata[4:4] = 1'b0;   // OUT1.P36 const
                     bus_rdata[5:5] = 1'b0;   // OUT1.P37 const
                     bus_rdata[6:6] = 1'b0;   // OUT1.P38 const
@@ -4568,10 +4473,10 @@ module gpio #(
                     bus_rdata[12:12] = out0_p12;
                     bus_rdata[13:13] = out0_p13;
                     bus_rdata[14:14] = out0_p14;
-                    bus_rdata[15:15] = 1'b0;   // OUT0.P15 const
-                    bus_rdata[16:16] = 1'b0;   // OUT0.P16 const
-                    bus_rdata[17:17] = 1'b0;   // OUT0.P17 const
-                    bus_rdata[18:18] = 1'b0;   // OUT0.P18 const
+                    bus_rdata[15:15] = out0_p15;
+                    bus_rdata[16:16] = out0_p16;
+                    bus_rdata[17:17] = out0_p17;
+                    bus_rdata[18:18] = out0_p18;
                     bus_rdata[19:19] = out0_p19;
                     bus_rdata[20:20] = out0_p20;
                     bus_rdata[21:21] = out0_p21;
@@ -4587,10 +4492,10 @@ module gpio #(
                     bus_rdata[31:31] = out0_p31;
                 end
                 12'h11C: begin
-                    bus_rdata[0:0] = out1_p32;
-                    bus_rdata[1:1] = out1_p33;
-                    bus_rdata[2:2] = out1_p34;
-                    bus_rdata[3:3] = out1_p35;
+                    bus_rdata[0:0] = 1'b0;   // OUT1.P32 const
+                    bus_rdata[1:1] = 1'b0;   // OUT1.P33 const
+                    bus_rdata[2:2] = 1'b0;   // OUT1.P34 const
+                    bus_rdata[3:3] = 1'b0;   // OUT1.P35 const
                     bus_rdata[4:4] = 1'b0;   // OUT1.P36 const
                     bus_rdata[5:5] = 1'b0;   // OUT1.P37 const
                     bus_rdata[6:6] = 1'b0;   // OUT1.P38 const
@@ -4616,10 +4521,10 @@ module gpio #(
                     bus_rdata[12:12] = oe0_p12;
                     bus_rdata[13:13] = oe0_p13;
                     bus_rdata[14:14] = oe0_p14;
-                    bus_rdata[15:15] = 1'b0;   // OE0.P15 const
-                    bus_rdata[16:16] = 1'b0;   // OE0.P16 const
-                    bus_rdata[17:17] = 1'b0;   // OE0.P17 const
-                    bus_rdata[18:18] = 1'b0;   // OE0.P18 const
+                    bus_rdata[15:15] = oe0_p15;
+                    bus_rdata[16:16] = oe0_p16;
+                    bus_rdata[17:17] = oe0_p17;
+                    bus_rdata[18:18] = oe0_p18;
                     bus_rdata[19:19] = oe0_p19;
                     bus_rdata[20:20] = oe0_p20;
                     bus_rdata[21:21] = oe0_p21;
@@ -4635,10 +4540,10 @@ module gpio #(
                     bus_rdata[31:31] = oe0_p31;
                 end
                 12'h124: begin
-                    bus_rdata[0:0] = oe1_p32;
-                    bus_rdata[1:1] = oe1_p33;
-                    bus_rdata[2:2] = oe1_p34;
-                    bus_rdata[3:3] = oe1_p35;
+                    bus_rdata[0:0] = 1'b0;   // OE1.P32 const
+                    bus_rdata[1:1] = 1'b0;   // OE1.P33 const
+                    bus_rdata[2:2] = 1'b0;   // OE1.P34 const
+                    bus_rdata[3:3] = 1'b0;   // OE1.P35 const
                     bus_rdata[4:4] = 1'b0;   // OE1.P36 const
                     bus_rdata[5:5] = 1'b0;   // OE1.P37 const
                     bus_rdata[6:6] = 1'b0;   // OE1.P38 const
@@ -4664,10 +4569,10 @@ module gpio #(
                     bus_rdata[12:12] = oe0_p12;
                     bus_rdata[13:13] = oe0_p13;
                     bus_rdata[14:14] = oe0_p14;
-                    bus_rdata[15:15] = 1'b0;   // OE0.P15 const
-                    bus_rdata[16:16] = 1'b0;   // OE0.P16 const
-                    bus_rdata[17:17] = 1'b0;   // OE0.P17 const
-                    bus_rdata[18:18] = 1'b0;   // OE0.P18 const
+                    bus_rdata[15:15] = oe0_p15;
+                    bus_rdata[16:16] = oe0_p16;
+                    bus_rdata[17:17] = oe0_p17;
+                    bus_rdata[18:18] = oe0_p18;
                     bus_rdata[19:19] = oe0_p19;
                     bus_rdata[20:20] = oe0_p20;
                     bus_rdata[21:21] = oe0_p21;
@@ -4683,10 +4588,10 @@ module gpio #(
                     bus_rdata[31:31] = oe0_p31;
                 end
                 12'h12C: begin
-                    bus_rdata[0:0] = oe1_p32;
-                    bus_rdata[1:1] = oe1_p33;
-                    bus_rdata[2:2] = oe1_p34;
-                    bus_rdata[3:3] = oe1_p35;
+                    bus_rdata[0:0] = 1'b0;   // OE1.P32 const
+                    bus_rdata[1:1] = 1'b0;   // OE1.P33 const
+                    bus_rdata[2:2] = 1'b0;   // OE1.P34 const
+                    bus_rdata[3:3] = 1'b0;   // OE1.P35 const
                     bus_rdata[4:4] = 1'b0;   // OE1.P36 const
                     bus_rdata[5:5] = 1'b0;   // OE1.P37 const
                     bus_rdata[6:6] = 1'b0;   // OE1.P38 const
@@ -4712,10 +4617,10 @@ module gpio #(
                     bus_rdata[12:12] = oe0_p12;
                     bus_rdata[13:13] = oe0_p13;
                     bus_rdata[14:14] = oe0_p14;
-                    bus_rdata[15:15] = 1'b0;   // OE0.P15 const
-                    bus_rdata[16:16] = 1'b0;   // OE0.P16 const
-                    bus_rdata[17:17] = 1'b0;   // OE0.P17 const
-                    bus_rdata[18:18] = 1'b0;   // OE0.P18 const
+                    bus_rdata[15:15] = oe0_p15;
+                    bus_rdata[16:16] = oe0_p16;
+                    bus_rdata[17:17] = oe0_p17;
+                    bus_rdata[18:18] = oe0_p18;
                     bus_rdata[19:19] = oe0_p19;
                     bus_rdata[20:20] = oe0_p20;
                     bus_rdata[21:21] = oe0_p21;
@@ -4731,10 +4636,10 @@ module gpio #(
                     bus_rdata[31:31] = oe0_p31;
                 end
                 12'h134: begin
-                    bus_rdata[0:0] = oe1_p32;
-                    bus_rdata[1:1] = oe1_p33;
-                    bus_rdata[2:2] = oe1_p34;
-                    bus_rdata[3:3] = oe1_p35;
+                    bus_rdata[0:0] = 1'b0;   // OE1.P32 const
+                    bus_rdata[1:1] = 1'b0;   // OE1.P33 const
+                    bus_rdata[2:2] = 1'b0;   // OE1.P34 const
+                    bus_rdata[3:3] = 1'b0;   // OE1.P35 const
                     bus_rdata[4:4] = 1'b0;   // OE1.P36 const
                     bus_rdata[5:5] = 1'b0;   // OE1.P37 const
                     bus_rdata[6:6] = 1'b0;   // OE1.P38 const
@@ -4760,10 +4665,10 @@ module gpio #(
                     bus_rdata[12:12] = oe0_p12;
                     bus_rdata[13:13] = oe0_p13;
                     bus_rdata[14:14] = oe0_p14;
-                    bus_rdata[15:15] = 1'b0;   // OE0.P15 const
-                    bus_rdata[16:16] = 1'b0;   // OE0.P16 const
-                    bus_rdata[17:17] = 1'b0;   // OE0.P17 const
-                    bus_rdata[18:18] = 1'b0;   // OE0.P18 const
+                    bus_rdata[15:15] = oe0_p15;
+                    bus_rdata[16:16] = oe0_p16;
+                    bus_rdata[17:17] = oe0_p17;
+                    bus_rdata[18:18] = oe0_p18;
                     bus_rdata[19:19] = oe0_p19;
                     bus_rdata[20:20] = oe0_p20;
                     bus_rdata[21:21] = oe0_p21;
@@ -4779,10 +4684,10 @@ module gpio #(
                     bus_rdata[31:31] = oe0_p31;
                 end
                 12'h13C: begin
-                    bus_rdata[0:0] = oe1_p32;
-                    bus_rdata[1:1] = oe1_p33;
-                    bus_rdata[2:2] = oe1_p34;
-                    bus_rdata[3:3] = oe1_p35;
+                    bus_rdata[0:0] = 1'b0;   // OE1.P32 const
+                    bus_rdata[1:1] = 1'b0;   // OE1.P33 const
+                    bus_rdata[2:2] = 1'b0;   // OE1.P34 const
+                    bus_rdata[3:3] = 1'b0;   // OE1.P35 const
                     bus_rdata[4:4] = 1'b0;   // OE1.P36 const
                     bus_rdata[5:5] = 1'b0;   // OE1.P37 const
                     bus_rdata[6:6] = 1'b0;   // OE1.P38 const
@@ -4808,7 +4713,7 @@ module gpio #(
                     bus_rdata[12:12] = in0_p12;
                     bus_rdata[13:13] = in0_p13;
                     bus_rdata[14:14] = in0_p14;
-                    bus_rdata[15:15] = 1'b0;   // IN0.P15 const
+                    bus_rdata[15:15] = in0_p15;
                     bus_rdata[16:16] = in0_p16;
                     bus_rdata[17:17] = in0_p17;
                     bus_rdata[18:18] = in0_p18;
@@ -4827,7 +4732,7 @@ module gpio #(
                     bus_rdata[31:31] = in0_p31;
                 end
                 12'h144: begin
-                    bus_rdata[0:0] = in1_p32;
+                    bus_rdata[0:0] = 1'b0;   // IN1.P32 const
                     bus_rdata[1:1] = in1_p33;
                     bus_rdata[2:2] = in1_p34;
                     bus_rdata[3:3] = in1_p35;
@@ -4848,15 +4753,6 @@ module gpio #(
                 end
                 12'h150: begin
                     bus_rdata[0:0] = insel_spi0_miso_insel;
-                end
-                12'h154: begin
-                    bus_rdata[0:0] = insel_psml0_trip0_insel;
-                end
-                12'h158: begin
-                    bus_rdata[0:0] = insel_psml1_trip0_insel;
-                end
-                12'h15C: begin
-                    bus_rdata[0:0] = insel_psml1_trip1_insel;
                 end
                 12'h200: begin
                     bus_rdata[0:0] = intr0_p0_level_low;
@@ -4921,24 +4817,24 @@ module gpio #(
                     bus_rdata[25:25] = intr1_p14_level_high;
                     bus_rdata[26:26] = intr1_p14_edge_low;
                     bus_rdata[27:27] = intr1_p14_edge_high;
-                    bus_rdata[28:28] = 1'b0;   // INTR1.P15_LEVEL_LOW const
-                    bus_rdata[29:29] = 1'b0;   // INTR1.P15_LEVEL_HIGH const
-                    bus_rdata[30:30] = 1'b0;   // INTR1.P15_EDGE_LOW const
-                    bus_rdata[31:31] = 1'b0;   // INTR1.P15_EDGE_HIGH const
+                    bus_rdata[28:28] = intr1_p15_level_low;
+                    bus_rdata[29:29] = intr1_p15_level_high;
+                    bus_rdata[30:30] = intr1_p15_edge_low;
+                    bus_rdata[31:31] = intr1_p15_edge_high;
                 end
                 12'h208: begin
-                    bus_rdata[0:0] = 1'b0;   // INTR2.P16_LEVEL_LOW const
-                    bus_rdata[1:1] = 1'b0;   // INTR2.P16_LEVEL_HIGH const
-                    bus_rdata[2:2] = 1'b0;   // INTR2.P16_EDGE_LOW const
-                    bus_rdata[3:3] = 1'b0;   // INTR2.P16_EDGE_HIGH const
-                    bus_rdata[4:4] = 1'b0;   // INTR2.P17_LEVEL_LOW const
-                    bus_rdata[5:5] = 1'b0;   // INTR2.P17_LEVEL_HIGH const
-                    bus_rdata[6:6] = 1'b0;   // INTR2.P17_EDGE_LOW const
-                    bus_rdata[7:7] = 1'b0;   // INTR2.P17_EDGE_HIGH const
-                    bus_rdata[8:8] = 1'b0;   // INTR2.P18_LEVEL_LOW const
-                    bus_rdata[9:9] = 1'b0;   // INTR2.P18_LEVEL_HIGH const
-                    bus_rdata[10:10] = 1'b0;   // INTR2.P18_EDGE_LOW const
-                    bus_rdata[11:11] = 1'b0;   // INTR2.P18_EDGE_HIGH const
+                    bus_rdata[0:0] = intr2_p16_level_low;
+                    bus_rdata[1:1] = intr2_p16_level_high;
+                    bus_rdata[2:2] = intr2_p16_edge_low;
+                    bus_rdata[3:3] = intr2_p16_edge_high;
+                    bus_rdata[4:4] = intr2_p17_level_low;
+                    bus_rdata[5:5] = intr2_p17_level_high;
+                    bus_rdata[6:6] = intr2_p17_edge_low;
+                    bus_rdata[7:7] = intr2_p17_edge_high;
+                    bus_rdata[8:8] = intr2_p18_level_low;
+                    bus_rdata[9:9] = intr2_p18_level_high;
+                    bus_rdata[10:10] = intr2_p18_edge_low;
+                    bus_rdata[11:11] = intr2_p18_edge_high;
                     bus_rdata[12:12] = intr2_p19_level_low;
                     bus_rdata[13:13] = intr2_p19_level_high;
                     bus_rdata[14:14] = intr2_p19_edge_low;
@@ -4995,22 +4891,22 @@ module gpio #(
                     bus_rdata[31:31] = intr3_p31_edge_high;
                 end
                 12'h210: begin
-                    bus_rdata[0:0] = intr4_p32_level_low;
-                    bus_rdata[1:1] = intr4_p32_level_high;
-                    bus_rdata[2:2] = intr4_p32_edge_low;
-                    bus_rdata[3:3] = intr4_p32_edge_high;
-                    bus_rdata[4:4] = intr4_p33_level_low;
-                    bus_rdata[5:5] = intr4_p33_level_high;
-                    bus_rdata[6:6] = intr4_p33_edge_low;
-                    bus_rdata[7:7] = intr4_p33_edge_high;
-                    bus_rdata[8:8] = intr4_p34_level_low;
-                    bus_rdata[9:9] = intr4_p34_level_high;
-                    bus_rdata[10:10] = intr4_p34_edge_low;
-                    bus_rdata[11:11] = intr4_p34_edge_high;
-                    bus_rdata[12:12] = intr4_p35_level_low;
-                    bus_rdata[13:13] = intr4_p35_level_high;
-                    bus_rdata[14:14] = intr4_p35_edge_low;
-                    bus_rdata[15:15] = intr4_p35_edge_high;
+                    bus_rdata[0:0] = 1'b0;   // INTR4.P32_LEVEL_LOW const
+                    bus_rdata[1:1] = 1'b0;   // INTR4.P32_LEVEL_HIGH const
+                    bus_rdata[2:2] = 1'b0;   // INTR4.P32_EDGE_LOW const
+                    bus_rdata[3:3] = 1'b0;   // INTR4.P32_EDGE_HIGH const
+                    bus_rdata[4:4] = 1'b0;   // INTR4.P33_LEVEL_LOW const
+                    bus_rdata[5:5] = 1'b0;   // INTR4.P33_LEVEL_HIGH const
+                    bus_rdata[6:6] = 1'b0;   // INTR4.P33_EDGE_LOW const
+                    bus_rdata[7:7] = 1'b0;   // INTR4.P33_EDGE_HIGH const
+                    bus_rdata[8:8] = 1'b0;   // INTR4.P34_LEVEL_LOW const
+                    bus_rdata[9:9] = 1'b0;   // INTR4.P34_LEVEL_HIGH const
+                    bus_rdata[10:10] = 1'b0;   // INTR4.P34_EDGE_LOW const
+                    bus_rdata[11:11] = 1'b0;   // INTR4.P34_EDGE_HIGH const
+                    bus_rdata[12:12] = 1'b0;   // INTR4.P35_LEVEL_LOW const
+                    bus_rdata[13:13] = 1'b0;   // INTR4.P35_LEVEL_HIGH const
+                    bus_rdata[14:14] = 1'b0;   // INTR4.P35_EDGE_LOW const
+                    bus_rdata[15:15] = 1'b0;   // INTR4.P35_EDGE_HIGH const
                     bus_rdata[16:16] = 1'b0;   // INTR4.P36_LEVEL_LOW const
                     bus_rdata[17:17] = 1'b0;   // INTR4.P36_LEVEL_HIGH const
                     bus_rdata[18:18] = 1'b0;   // INTR4.P36_EDGE_LOW const
@@ -5109,24 +5005,24 @@ module gpio #(
                     bus_rdata[25:25] = inte1_p14_level_high;
                     bus_rdata[26:26] = inte1_p14_edge_low;
                     bus_rdata[27:27] = inte1_p14_edge_high;
-                    bus_rdata[28:28] = 1'b0;   // INTE1.P15_LEVEL_LOW const
-                    bus_rdata[29:29] = 1'b0;   // INTE1.P15_LEVEL_HIGH const
-                    bus_rdata[30:30] = 1'b0;   // INTE1.P15_EDGE_LOW const
-                    bus_rdata[31:31] = 1'b0;   // INTE1.P15_EDGE_HIGH const
+                    bus_rdata[28:28] = inte1_p15_level_low;
+                    bus_rdata[29:29] = inte1_p15_level_high;
+                    bus_rdata[30:30] = inte1_p15_edge_low;
+                    bus_rdata[31:31] = inte1_p15_edge_high;
                 end
                 12'h220: begin
-                    bus_rdata[0:0] = 1'b0;   // INTE2.P16_LEVEL_LOW const
-                    bus_rdata[1:1] = 1'b0;   // INTE2.P16_LEVEL_HIGH const
-                    bus_rdata[2:2] = 1'b0;   // INTE2.P16_EDGE_LOW const
-                    bus_rdata[3:3] = 1'b0;   // INTE2.P16_EDGE_HIGH const
-                    bus_rdata[4:4] = 1'b0;   // INTE2.P17_LEVEL_LOW const
-                    bus_rdata[5:5] = 1'b0;   // INTE2.P17_LEVEL_HIGH const
-                    bus_rdata[6:6] = 1'b0;   // INTE2.P17_EDGE_LOW const
-                    bus_rdata[7:7] = 1'b0;   // INTE2.P17_EDGE_HIGH const
-                    bus_rdata[8:8] = 1'b0;   // INTE2.P18_LEVEL_LOW const
-                    bus_rdata[9:9] = 1'b0;   // INTE2.P18_LEVEL_HIGH const
-                    bus_rdata[10:10] = 1'b0;   // INTE2.P18_EDGE_LOW const
-                    bus_rdata[11:11] = 1'b0;   // INTE2.P18_EDGE_HIGH const
+                    bus_rdata[0:0] = inte2_p16_level_low;
+                    bus_rdata[1:1] = inte2_p16_level_high;
+                    bus_rdata[2:2] = inte2_p16_edge_low;
+                    bus_rdata[3:3] = inte2_p16_edge_high;
+                    bus_rdata[4:4] = inte2_p17_level_low;
+                    bus_rdata[5:5] = inte2_p17_level_high;
+                    bus_rdata[6:6] = inte2_p17_edge_low;
+                    bus_rdata[7:7] = inte2_p17_edge_high;
+                    bus_rdata[8:8] = inte2_p18_level_low;
+                    bus_rdata[9:9] = inte2_p18_level_high;
+                    bus_rdata[10:10] = inte2_p18_edge_low;
+                    bus_rdata[11:11] = inte2_p18_edge_high;
                     bus_rdata[12:12] = inte2_p19_level_low;
                     bus_rdata[13:13] = inte2_p19_level_high;
                     bus_rdata[14:14] = inte2_p19_edge_low;
@@ -5183,22 +5079,22 @@ module gpio #(
                     bus_rdata[31:31] = inte3_p31_edge_high;
                 end
                 12'h228: begin
-                    bus_rdata[0:0] = inte4_p32_level_low;
-                    bus_rdata[1:1] = inte4_p32_level_high;
-                    bus_rdata[2:2] = inte4_p32_edge_low;
-                    bus_rdata[3:3] = inte4_p32_edge_high;
-                    bus_rdata[4:4] = inte4_p33_level_low;
-                    bus_rdata[5:5] = inte4_p33_level_high;
-                    bus_rdata[6:6] = inte4_p33_edge_low;
-                    bus_rdata[7:7] = inte4_p33_edge_high;
-                    bus_rdata[8:8] = inte4_p34_level_low;
-                    bus_rdata[9:9] = inte4_p34_level_high;
-                    bus_rdata[10:10] = inte4_p34_edge_low;
-                    bus_rdata[11:11] = inte4_p34_edge_high;
-                    bus_rdata[12:12] = inte4_p35_level_low;
-                    bus_rdata[13:13] = inte4_p35_level_high;
-                    bus_rdata[14:14] = inte4_p35_edge_low;
-                    bus_rdata[15:15] = inte4_p35_edge_high;
+                    bus_rdata[0:0] = 1'b0;   // INTE4.P32_LEVEL_LOW const
+                    bus_rdata[1:1] = 1'b0;   // INTE4.P32_LEVEL_HIGH const
+                    bus_rdata[2:2] = 1'b0;   // INTE4.P32_EDGE_LOW const
+                    bus_rdata[3:3] = 1'b0;   // INTE4.P32_EDGE_HIGH const
+                    bus_rdata[4:4] = 1'b0;   // INTE4.P33_LEVEL_LOW const
+                    bus_rdata[5:5] = 1'b0;   // INTE4.P33_LEVEL_HIGH const
+                    bus_rdata[6:6] = 1'b0;   // INTE4.P33_EDGE_LOW const
+                    bus_rdata[7:7] = 1'b0;   // INTE4.P33_EDGE_HIGH const
+                    bus_rdata[8:8] = 1'b0;   // INTE4.P34_LEVEL_LOW const
+                    bus_rdata[9:9] = 1'b0;   // INTE4.P34_LEVEL_HIGH const
+                    bus_rdata[10:10] = 1'b0;   // INTE4.P34_EDGE_LOW const
+                    bus_rdata[11:11] = 1'b0;   // INTE4.P34_EDGE_HIGH const
+                    bus_rdata[12:12] = 1'b0;   // INTE4.P35_LEVEL_LOW const
+                    bus_rdata[13:13] = 1'b0;   // INTE4.P35_LEVEL_HIGH const
+                    bus_rdata[14:14] = 1'b0;   // INTE4.P35_EDGE_LOW const
+                    bus_rdata[15:15] = 1'b0;   // INTE4.P35_EDGE_HIGH const
                     bus_rdata[16:16] = 1'b0;   // INTE4.P36_LEVEL_LOW const
                     bus_rdata[17:17] = 1'b0;   // INTE4.P36_LEVEL_HIGH const
                     bus_rdata[18:18] = 1'b0;   // INTE4.P36_EDGE_LOW const
@@ -5297,24 +5193,24 @@ module gpio #(
                     bus_rdata[25:25] = ints1_p14_level_high;
                     bus_rdata[26:26] = ints1_p14_edge_low;
                     bus_rdata[27:27] = ints1_p14_edge_high;
-                    bus_rdata[28:28] = 1'b0;   // INTS1.P15_LEVEL_LOW const
-                    bus_rdata[29:29] = 1'b0;   // INTS1.P15_LEVEL_HIGH const
-                    bus_rdata[30:30] = 1'b0;   // INTS1.P15_EDGE_LOW const
-                    bus_rdata[31:31] = 1'b0;   // INTS1.P15_EDGE_HIGH const
+                    bus_rdata[28:28] = ints1_p15_level_low;
+                    bus_rdata[29:29] = ints1_p15_level_high;
+                    bus_rdata[30:30] = ints1_p15_edge_low;
+                    bus_rdata[31:31] = ints1_p15_edge_high;
                 end
                 12'h238: begin
-                    bus_rdata[0:0] = 1'b0;   // INTS2.P16_LEVEL_LOW const
-                    bus_rdata[1:1] = 1'b0;   // INTS2.P16_LEVEL_HIGH const
-                    bus_rdata[2:2] = 1'b0;   // INTS2.P16_EDGE_LOW const
-                    bus_rdata[3:3] = 1'b0;   // INTS2.P16_EDGE_HIGH const
-                    bus_rdata[4:4] = 1'b0;   // INTS2.P17_LEVEL_LOW const
-                    bus_rdata[5:5] = 1'b0;   // INTS2.P17_LEVEL_HIGH const
-                    bus_rdata[6:6] = 1'b0;   // INTS2.P17_EDGE_LOW const
-                    bus_rdata[7:7] = 1'b0;   // INTS2.P17_EDGE_HIGH const
-                    bus_rdata[8:8] = 1'b0;   // INTS2.P18_LEVEL_LOW const
-                    bus_rdata[9:9] = 1'b0;   // INTS2.P18_LEVEL_HIGH const
-                    bus_rdata[10:10] = 1'b0;   // INTS2.P18_EDGE_LOW const
-                    bus_rdata[11:11] = 1'b0;   // INTS2.P18_EDGE_HIGH const
+                    bus_rdata[0:0] = ints2_p16_level_low;
+                    bus_rdata[1:1] = ints2_p16_level_high;
+                    bus_rdata[2:2] = ints2_p16_edge_low;
+                    bus_rdata[3:3] = ints2_p16_edge_high;
+                    bus_rdata[4:4] = ints2_p17_level_low;
+                    bus_rdata[5:5] = ints2_p17_level_high;
+                    bus_rdata[6:6] = ints2_p17_edge_low;
+                    bus_rdata[7:7] = ints2_p17_edge_high;
+                    bus_rdata[8:8] = ints2_p18_level_low;
+                    bus_rdata[9:9] = ints2_p18_level_high;
+                    bus_rdata[10:10] = ints2_p18_edge_low;
+                    bus_rdata[11:11] = ints2_p18_edge_high;
                     bus_rdata[12:12] = ints2_p19_level_low;
                     bus_rdata[13:13] = ints2_p19_level_high;
                     bus_rdata[14:14] = ints2_p19_edge_low;
@@ -5371,22 +5267,22 @@ module gpio #(
                     bus_rdata[31:31] = ints3_p31_edge_high;
                 end
                 12'h240: begin
-                    bus_rdata[0:0] = ints4_p32_level_low;
-                    bus_rdata[1:1] = ints4_p32_level_high;
-                    bus_rdata[2:2] = ints4_p32_edge_low;
-                    bus_rdata[3:3] = ints4_p32_edge_high;
-                    bus_rdata[4:4] = ints4_p33_level_low;
-                    bus_rdata[5:5] = ints4_p33_level_high;
-                    bus_rdata[6:6] = ints4_p33_edge_low;
-                    bus_rdata[7:7] = ints4_p33_edge_high;
-                    bus_rdata[8:8] = ints4_p34_level_low;
-                    bus_rdata[9:9] = ints4_p34_level_high;
-                    bus_rdata[10:10] = ints4_p34_edge_low;
-                    bus_rdata[11:11] = ints4_p34_edge_high;
-                    bus_rdata[12:12] = ints4_p35_level_low;
-                    bus_rdata[13:13] = ints4_p35_level_high;
-                    bus_rdata[14:14] = ints4_p35_edge_low;
-                    bus_rdata[15:15] = ints4_p35_edge_high;
+                    bus_rdata[0:0] = 1'b0;   // INTS4.P32_LEVEL_LOW const
+                    bus_rdata[1:1] = 1'b0;   // INTS4.P32_LEVEL_HIGH const
+                    bus_rdata[2:2] = 1'b0;   // INTS4.P32_EDGE_LOW const
+                    bus_rdata[3:3] = 1'b0;   // INTS4.P32_EDGE_HIGH const
+                    bus_rdata[4:4] = 1'b0;   // INTS4.P33_LEVEL_LOW const
+                    bus_rdata[5:5] = 1'b0;   // INTS4.P33_LEVEL_HIGH const
+                    bus_rdata[6:6] = 1'b0;   // INTS4.P33_EDGE_LOW const
+                    bus_rdata[7:7] = 1'b0;   // INTS4.P33_EDGE_HIGH const
+                    bus_rdata[8:8] = 1'b0;   // INTS4.P34_LEVEL_LOW const
+                    bus_rdata[9:9] = 1'b0;   // INTS4.P34_LEVEL_HIGH const
+                    bus_rdata[10:10] = 1'b0;   // INTS4.P34_EDGE_LOW const
+                    bus_rdata[11:11] = 1'b0;   // INTS4.P34_EDGE_HIGH const
+                    bus_rdata[12:12] = 1'b0;   // INTS4.P35_LEVEL_LOW const
+                    bus_rdata[13:13] = 1'b0;   // INTS4.P35_LEVEL_HIGH const
+                    bus_rdata[14:14] = 1'b0;   // INTS4.P35_EDGE_LOW const
+                    bus_rdata[15:15] = 1'b0;   // INTS4.P35_EDGE_HIGH const
                     bus_rdata[16:16] = 1'b0;   // INTS4.P36_LEVEL_LOW const
                     bus_rdata[17:17] = 1'b0;   // INTS4.P36_LEVEL_HIGH const
                     bus_rdata[18:18] = 1'b0;   // INTS4.P36_EDGE_LOW const
@@ -5479,14 +5375,14 @@ module gpio #(
     assign pad_in_sync_ov[13] = (ctrl13_inover[1] ? ctrl13_inover[0] : (pad_in_sync[13] ^ ctrl13_inover[0]));
     assign pad_in_ov[14] = (ctrl14_inover[1] ? ctrl14_inover[0] : (pad_in[14] ^ ctrl14_inover[0]));
     assign pad_in_sync_ov[14] = (ctrl14_inover[1] ? ctrl14_inover[0] : (pad_in_sync[14] ^ ctrl14_inover[0]));
-    assign pad_in_ov[15] = pad_in[15];
-    assign pad_in_sync_ov[15] = pad_in_sync[15];
-    assign pad_in_ov[16] = pad_in[16];
-    assign pad_in_sync_ov[16] = pad_in_sync[16];
-    assign pad_in_ov[17] = pad_in[17];
-    assign pad_in_sync_ov[17] = pad_in_sync[17];
-    assign pad_in_ov[18] = pad_in[18];
-    assign pad_in_sync_ov[18] = pad_in_sync[18];
+    assign pad_in_ov[15] = (ctrl15_inover[1] ? ctrl15_inover[0] : (pad_in[15] ^ ctrl15_inover[0]));
+    assign pad_in_sync_ov[15] = (ctrl15_inover[1] ? ctrl15_inover[0] : (pad_in_sync[15] ^ ctrl15_inover[0]));
+    assign pad_in_ov[16] = (ctrl16_inover[1] ? ctrl16_inover[0] : (pad_in[16] ^ ctrl16_inover[0]));
+    assign pad_in_sync_ov[16] = (ctrl16_inover[1] ? ctrl16_inover[0] : (pad_in_sync[16] ^ ctrl16_inover[0]));
+    assign pad_in_ov[17] = (ctrl17_inover[1] ? ctrl17_inover[0] : (pad_in[17] ^ ctrl17_inover[0]));
+    assign pad_in_sync_ov[17] = (ctrl17_inover[1] ? ctrl17_inover[0] : (pad_in_sync[17] ^ ctrl17_inover[0]));
+    assign pad_in_ov[18] = (ctrl18_inover[1] ? ctrl18_inover[0] : (pad_in[18] ^ ctrl18_inover[0]));
+    assign pad_in_sync_ov[18] = (ctrl18_inover[1] ? ctrl18_inover[0] : (pad_in_sync[18] ^ ctrl18_inover[0]));
     assign pad_in_ov[19] = (ctrl19_inover[1] ? ctrl19_inover[0] : (pad_in[19] ^ ctrl19_inover[0]));
     assign pad_in_sync_ov[19] = (ctrl19_inover[1] ? ctrl19_inover[0] : (pad_in_sync[19] ^ ctrl19_inover[0]));
     assign pad_in_ov[20] = (ctrl20_inover[1] ? ctrl20_inover[0] : (pad_in[20] ^ ctrl20_inover[0]));
@@ -5513,14 +5409,14 @@ module gpio #(
     assign pad_in_sync_ov[30] = (ctrl30_inover[1] ? ctrl30_inover[0] : (pad_in_sync[30] ^ ctrl30_inover[0]));
     assign pad_in_ov[31] = (ctrl31_inover[1] ? ctrl31_inover[0] : (pad_in[31] ^ ctrl31_inover[0]));
     assign pad_in_sync_ov[31] = (ctrl31_inover[1] ? ctrl31_inover[0] : (pad_in_sync[31] ^ ctrl31_inover[0]));
-    assign pad_in_ov[32] = (ctrl32_inover[1] ? ctrl32_inover[0] : (pad_in[32] ^ ctrl32_inover[0]));
-    assign pad_in_sync_ov[32] = (ctrl32_inover[1] ? ctrl32_inover[0] : (pad_in_sync[32] ^ ctrl32_inover[0]));
-    assign pad_in_ov[33] = (ctrl33_inover[1] ? ctrl33_inover[0] : (pad_in[33] ^ ctrl33_inover[0]));
-    assign pad_in_sync_ov[33] = (ctrl33_inover[1] ? ctrl33_inover[0] : (pad_in_sync[33] ^ ctrl33_inover[0]));
-    assign pad_in_ov[34] = (ctrl34_inover[1] ? ctrl34_inover[0] : (pad_in[34] ^ ctrl34_inover[0]));
-    assign pad_in_sync_ov[34] = (ctrl34_inover[1] ? ctrl34_inover[0] : (pad_in_sync[34] ^ ctrl34_inover[0]));
-    assign pad_in_ov[35] = (ctrl35_inover[1] ? ctrl35_inover[0] : (pad_in[35] ^ ctrl35_inover[0]));
-    assign pad_in_sync_ov[35] = (ctrl35_inover[1] ? ctrl35_inover[0] : (pad_in_sync[35] ^ ctrl35_inover[0]));
+    assign pad_in_ov[32] = pad_in[32];
+    assign pad_in_sync_ov[32] = pad_in_sync[32];
+    assign pad_in_ov[33] = pad_in[33];
+    assign pad_in_sync_ov[33] = pad_in_sync[33];
+    assign pad_in_ov[34] = pad_in[34];
+    assign pad_in_sync_ov[34] = pad_in_sync[34];
+    assign pad_in_ov[35] = pad_in[35];
+    assign pad_in_sync_ov[35] = pad_in_sync[35];
     assign pad_in_ov[36] = pad_in[36];
     assign pad_in_sync_ov[36] = pad_in_sync[36];
     assign pad_in_ov[37] = pad_in[37];
@@ -5554,6 +5450,7 @@ module gpio #(
     assign in0_p12 = pad_in_sync_ov[12];
     assign in0_p13 = pad_in_sync_ov[13];
     assign in0_p14 = pad_in_sync_ov[14];
+    assign in0_p15 = pad_in_sync_ov[15];
     assign in0_p16 = pad_in_sync_ov[16];
     assign in0_p17 = pad_in_sync_ov[17];
     assign in0_p18 = pad_in_sync_ov[18];
@@ -5570,7 +5467,6 @@ module gpio #(
     assign in0_p29 = pad_in_sync_ov[29];
     assign in0_p30 = pad_in_sync_ov[30];
     assign in0_p31 = pad_in_sync_ov[31];
-    assign in1_p32 = pad_in_sync_ov[32];
     assign in1_p33 = pad_in_sync_ov[33];
     assign in1_p34 = pad_in_sync_ov[34];
     assign in1_p35 = pad_in_sync_ov[35];
@@ -5758,10 +5654,50 @@ module gpio #(
     assign ints1_p14_edge_low = intr1_p14_edge_low & inte1_p14_edge_low;
     assign ints1_p14_edge_high = intr1_p14_edge_high & inte1_p14_edge_high;
     assign pad_irq[14] = ints1_p14_level_low | ints1_p14_level_high | ints1_p14_edge_low | ints1_p14_edge_high;
-    assign pad_irq[15] = 1'b0;  // pin 15 has no detector
-    assign pad_irq[16] = 1'b0;  // pin 16 has no detector
-    assign pad_irq[17] = 1'b0;  // pin 17 has no detector
-    assign pad_irq[18] = 1'b0;  // pin 18 has no detector
+
+    // pin 15
+    assign intr1_p15_level_low = ~pad_in_sync_ov[15];
+    assign intr1_p15_level_high = pad_in_sync_ov[15];
+    assign intr1_p15_edge_low_set = pad_edge_ok & ~pad_in_sync_ov[15] & pad_in_prev[15];
+    assign intr1_p15_edge_high_set = pad_edge_ok & pad_in_sync_ov[15] & ~pad_in_prev[15];
+    assign ints1_p15_level_low = intr1_p15_level_low & inte1_p15_level_low;
+    assign ints1_p15_level_high = intr1_p15_level_high & inte1_p15_level_high;
+    assign ints1_p15_edge_low = intr1_p15_edge_low & inte1_p15_edge_low;
+    assign ints1_p15_edge_high = intr1_p15_edge_high & inte1_p15_edge_high;
+    assign pad_irq[15] = ints1_p15_level_low | ints1_p15_level_high | ints1_p15_edge_low | ints1_p15_edge_high;
+
+    // pin 16
+    assign intr2_p16_level_low = ~pad_in_sync_ov[16];
+    assign intr2_p16_level_high = pad_in_sync_ov[16];
+    assign intr2_p16_edge_low_set = pad_edge_ok & ~pad_in_sync_ov[16] & pad_in_prev[16];
+    assign intr2_p16_edge_high_set = pad_edge_ok & pad_in_sync_ov[16] & ~pad_in_prev[16];
+    assign ints2_p16_level_low = intr2_p16_level_low & inte2_p16_level_low;
+    assign ints2_p16_level_high = intr2_p16_level_high & inte2_p16_level_high;
+    assign ints2_p16_edge_low = intr2_p16_edge_low & inte2_p16_edge_low;
+    assign ints2_p16_edge_high = intr2_p16_edge_high & inte2_p16_edge_high;
+    assign pad_irq[16] = ints2_p16_level_low | ints2_p16_level_high | ints2_p16_edge_low | ints2_p16_edge_high;
+
+    // pin 17
+    assign intr2_p17_level_low = ~pad_in_sync_ov[17];
+    assign intr2_p17_level_high = pad_in_sync_ov[17];
+    assign intr2_p17_edge_low_set = pad_edge_ok & ~pad_in_sync_ov[17] & pad_in_prev[17];
+    assign intr2_p17_edge_high_set = pad_edge_ok & pad_in_sync_ov[17] & ~pad_in_prev[17];
+    assign ints2_p17_level_low = intr2_p17_level_low & inte2_p17_level_low;
+    assign ints2_p17_level_high = intr2_p17_level_high & inte2_p17_level_high;
+    assign ints2_p17_edge_low = intr2_p17_edge_low & inte2_p17_edge_low;
+    assign ints2_p17_edge_high = intr2_p17_edge_high & inte2_p17_edge_high;
+    assign pad_irq[17] = ints2_p17_level_low | ints2_p17_level_high | ints2_p17_edge_low | ints2_p17_edge_high;
+
+    // pin 18
+    assign intr2_p18_level_low = ~pad_in_sync_ov[18];
+    assign intr2_p18_level_high = pad_in_sync_ov[18];
+    assign intr2_p18_edge_low_set = pad_edge_ok & ~pad_in_sync_ov[18] & pad_in_prev[18];
+    assign intr2_p18_edge_high_set = pad_edge_ok & pad_in_sync_ov[18] & ~pad_in_prev[18];
+    assign ints2_p18_level_low = intr2_p18_level_low & inte2_p18_level_low;
+    assign ints2_p18_level_high = intr2_p18_level_high & inte2_p18_level_high;
+    assign ints2_p18_edge_low = intr2_p18_edge_low & inte2_p18_edge_low;
+    assign ints2_p18_edge_high = intr2_p18_edge_high & inte2_p18_edge_high;
+    assign pad_irq[18] = ints2_p18_level_low | ints2_p18_level_high | ints2_p18_edge_low | ints2_p18_edge_high;
 
     // pin 19
     assign intr2_p19_level_low = ~pad_in_sync_ov[19];
@@ -5905,50 +5841,10 @@ module gpio #(
     assign ints3_p31_edge_low = intr3_p31_edge_low & inte3_p31_edge_low;
     assign ints3_p31_edge_high = intr3_p31_edge_high & inte3_p31_edge_high;
     assign pad_irq[31] = ints3_p31_level_low | ints3_p31_level_high | ints3_p31_edge_low | ints3_p31_edge_high;
-
-    // pin 32
-    assign intr4_p32_level_low = ~pad_in_sync_ov[32];
-    assign intr4_p32_level_high = pad_in_sync_ov[32];
-    assign intr4_p32_edge_low_set = pad_edge_ok & ~pad_in_sync_ov[32] & pad_in_prev[32];
-    assign intr4_p32_edge_high_set = pad_edge_ok & pad_in_sync_ov[32] & ~pad_in_prev[32];
-    assign ints4_p32_level_low = intr4_p32_level_low & inte4_p32_level_low;
-    assign ints4_p32_level_high = intr4_p32_level_high & inte4_p32_level_high;
-    assign ints4_p32_edge_low = intr4_p32_edge_low & inte4_p32_edge_low;
-    assign ints4_p32_edge_high = intr4_p32_edge_high & inte4_p32_edge_high;
-    assign pad_irq[32] = ints4_p32_level_low | ints4_p32_level_high | ints4_p32_edge_low | ints4_p32_edge_high;
-
-    // pin 33
-    assign intr4_p33_level_low = ~pad_in_sync_ov[33];
-    assign intr4_p33_level_high = pad_in_sync_ov[33];
-    assign intr4_p33_edge_low_set = pad_edge_ok & ~pad_in_sync_ov[33] & pad_in_prev[33];
-    assign intr4_p33_edge_high_set = pad_edge_ok & pad_in_sync_ov[33] & ~pad_in_prev[33];
-    assign ints4_p33_level_low = intr4_p33_level_low & inte4_p33_level_low;
-    assign ints4_p33_level_high = intr4_p33_level_high & inte4_p33_level_high;
-    assign ints4_p33_edge_low = intr4_p33_edge_low & inte4_p33_edge_low;
-    assign ints4_p33_edge_high = intr4_p33_edge_high & inte4_p33_edge_high;
-    assign pad_irq[33] = ints4_p33_level_low | ints4_p33_level_high | ints4_p33_edge_low | ints4_p33_edge_high;
-
-    // pin 34
-    assign intr4_p34_level_low = ~pad_in_sync_ov[34];
-    assign intr4_p34_level_high = pad_in_sync_ov[34];
-    assign intr4_p34_edge_low_set = pad_edge_ok & ~pad_in_sync_ov[34] & pad_in_prev[34];
-    assign intr4_p34_edge_high_set = pad_edge_ok & pad_in_sync_ov[34] & ~pad_in_prev[34];
-    assign ints4_p34_level_low = intr4_p34_level_low & inte4_p34_level_low;
-    assign ints4_p34_level_high = intr4_p34_level_high & inte4_p34_level_high;
-    assign ints4_p34_edge_low = intr4_p34_edge_low & inte4_p34_edge_low;
-    assign ints4_p34_edge_high = intr4_p34_edge_high & inte4_p34_edge_high;
-    assign pad_irq[34] = ints4_p34_level_low | ints4_p34_level_high | ints4_p34_edge_low | ints4_p34_edge_high;
-
-    // pin 35
-    assign intr4_p35_level_low = ~pad_in_sync_ov[35];
-    assign intr4_p35_level_high = pad_in_sync_ov[35];
-    assign intr4_p35_edge_low_set = pad_edge_ok & ~pad_in_sync_ov[35] & pad_in_prev[35];
-    assign intr4_p35_edge_high_set = pad_edge_ok & pad_in_sync_ov[35] & ~pad_in_prev[35];
-    assign ints4_p35_level_low = intr4_p35_level_low & inte4_p35_level_low;
-    assign ints4_p35_level_high = intr4_p35_level_high & inte4_p35_level_high;
-    assign ints4_p35_edge_low = intr4_p35_edge_low & inte4_p35_edge_low;
-    assign ints4_p35_edge_high = intr4_p35_edge_high & inte4_p35_edge_high;
-    assign pad_irq[35] = ints4_p35_level_low | ints4_p35_level_high | ints4_p35_edge_low | ints4_p35_edge_high;
+    assign pad_irq[32] = 1'b0;  // pin 32 has no detector
+    assign pad_irq[33] = 1'b0;  // pin 33 has no detector
+    assign pad_irq[34] = 1'b0;  // pin 34 has no detector
+    assign pad_irq[35] = 1'b0;  // pin 35 has no detector
     assign pad_irq[36] = 1'b0;  // pin 36 has no detector
     assign pad_irq[37] = 1'b0;  // pin 37 has no detector
     assign pad_irq[38] = 1'b0;  // pin 38 has no detector
@@ -6108,40 +6004,40 @@ module gpio #(
     assign pad_ttl[14] = ctrl14_ttl;
 
     // pin 15
-    assign pad_pull_up[15] = 1'b0;
-    assign pad_pull_down[15] = 1'b1;
-    assign pad_open_drain[15] = 1'b0;
-    assign pad_open_source[15] = 1'b0;
-    assign pad_ie[15] = 1'b1;
-    assign pad_slow[15] = 1'b1;
-    assign pad_ttl[15] = 1'b0;
+    assign pad_pull_up[15] = (ctrl15_bias == 2'd1);
+    assign pad_pull_down[15] = (ctrl15_bias == 2'd2);
+    assign pad_open_drain[15] = (ctrl15_drive == 2'd1);
+    assign pad_open_source[15] = (ctrl15_drive == 2'd2);
+    assign pad_ie[15] = ctrl15_ie;
+    assign pad_slow[15] = ctrl15_slow;
+    assign pad_ttl[15] = ctrl15_ttl;
 
     // pin 16
-    assign pad_pull_up[16] = 1'b0;
-    assign pad_pull_down[16] = 1'b1;
-    assign pad_open_drain[16] = 1'b0;
-    assign pad_open_source[16] = 1'b0;
-    assign pad_ie[16] = 1'b1;
-    assign pad_slow[16] = 1'b0;
-    assign pad_ttl[16] = 1'b0;
+    assign pad_pull_up[16] = (ctrl16_bias == 2'd1);
+    assign pad_pull_down[16] = (ctrl16_bias == 2'd2);
+    assign pad_open_drain[16] = (ctrl16_drive == 2'd1);
+    assign pad_open_source[16] = (ctrl16_drive == 2'd2);
+    assign pad_ie[16] = ctrl16_ie;
+    assign pad_slow[16] = ctrl16_slow;
+    assign pad_ttl[16] = ctrl16_ttl;
 
     // pin 17
-    assign pad_pull_up[17] = 1'b0;
-    assign pad_pull_down[17] = 1'b1;
-    assign pad_open_drain[17] = 1'b0;
-    assign pad_open_source[17] = 1'b0;
-    assign pad_ie[17] = 1'b1;
-    assign pad_slow[17] = 1'b0;
-    assign pad_ttl[17] = 1'b0;
+    assign pad_pull_up[17] = (ctrl17_bias == 2'd1);
+    assign pad_pull_down[17] = (ctrl17_bias == 2'd2);
+    assign pad_open_drain[17] = (ctrl17_drive == 2'd1);
+    assign pad_open_source[17] = (ctrl17_drive == 2'd2);
+    assign pad_ie[17] = ctrl17_ie;
+    assign pad_slow[17] = ctrl17_slow;
+    assign pad_ttl[17] = ctrl17_ttl;
 
     // pin 18
-    assign pad_pull_up[18] = 1'b0;
-    assign pad_pull_down[18] = 1'b1;
-    assign pad_open_drain[18] = 1'b0;
-    assign pad_open_source[18] = 1'b0;
-    assign pad_ie[18] = 1'b1;
-    assign pad_slow[18] = 1'b0;
-    assign pad_ttl[18] = 1'b0;
+    assign pad_pull_up[18] = (ctrl18_bias == 2'd1);
+    assign pad_pull_down[18] = (ctrl18_bias == 2'd2);
+    assign pad_open_drain[18] = (ctrl18_drive == 2'd1);
+    assign pad_open_source[18] = (ctrl18_drive == 2'd2);
+    assign pad_ie[18] = ctrl18_ie;
+    assign pad_slow[18] = ctrl18_slow;
+    assign pad_ttl[18] = ctrl18_ttl;
 
     // pin 19
     assign pad_pull_up[19] = (ctrl19_bias == 2'd1);
@@ -6261,40 +6157,40 @@ module gpio #(
     assign pad_ttl[31] = ctrl31_ttl;
 
     // pin 32
-    assign pad_pull_up[32] = (ctrl32_bias == 2'd1);
-    assign pad_pull_down[32] = (ctrl32_bias == 2'd2);
-    assign pad_open_drain[32] = (ctrl32_drive == 2'd1);
-    assign pad_open_source[32] = (ctrl32_drive == 2'd2);
-    assign pad_ie[32] = ctrl32_ie;
-    assign pad_slow[32] = ctrl32_slow;
-    assign pad_ttl[32] = ctrl32_ttl;
+    assign pad_pull_up[32] = 1'b0;
+    assign pad_pull_down[32] = 1'b1;
+    assign pad_open_drain[32] = 1'b0;
+    assign pad_open_source[32] = 1'b0;
+    assign pad_ie[32] = 1'b1;
+    assign pad_slow[32] = 1'b1;
+    assign pad_ttl[32] = 1'b0;
 
     // pin 33
-    assign pad_pull_up[33] = (ctrl33_bias == 2'd1);
-    assign pad_pull_down[33] = (ctrl33_bias == 2'd2);
-    assign pad_open_drain[33] = (ctrl33_drive == 2'd1);
-    assign pad_open_source[33] = (ctrl33_drive == 2'd2);
-    assign pad_ie[33] = ctrl33_ie;
-    assign pad_slow[33] = ctrl33_slow;
-    assign pad_ttl[33] = ctrl33_ttl;
+    assign pad_pull_up[33] = 1'b0;
+    assign pad_pull_down[33] = 1'b1;
+    assign pad_open_drain[33] = 1'b0;
+    assign pad_open_source[33] = 1'b0;
+    assign pad_ie[33] = 1'b1;
+    assign pad_slow[33] = 1'b0;
+    assign pad_ttl[33] = 1'b0;
 
     // pin 34
-    assign pad_pull_up[34] = (ctrl34_bias == 2'd1);
-    assign pad_pull_down[34] = (ctrl34_bias == 2'd2);
-    assign pad_open_drain[34] = (ctrl34_drive == 2'd1);
-    assign pad_open_source[34] = (ctrl34_drive == 2'd2);
-    assign pad_ie[34] = ctrl34_ie;
-    assign pad_slow[34] = ctrl34_slow;
-    assign pad_ttl[34] = ctrl34_ttl;
+    assign pad_pull_up[34] = 1'b0;
+    assign pad_pull_down[34] = 1'b1;
+    assign pad_open_drain[34] = 1'b0;
+    assign pad_open_source[34] = 1'b0;
+    assign pad_ie[34] = 1'b1;
+    assign pad_slow[34] = 1'b0;
+    assign pad_ttl[34] = 1'b0;
 
     // pin 35
-    assign pad_pull_up[35] = (ctrl35_bias == 2'd1);
-    assign pad_pull_down[35] = (ctrl35_bias == 2'd2);
-    assign pad_open_drain[35] = (ctrl35_drive == 2'd1);
-    assign pad_open_source[35] = (ctrl35_drive == 2'd2);
-    assign pad_ie[35] = ctrl35_ie;
-    assign pad_slow[35] = ctrl35_slow;
-    assign pad_ttl[35] = ctrl35_ttl;
+    assign pad_pull_up[35] = 1'b0;
+    assign pad_pull_down[35] = 1'b1;
+    assign pad_open_drain[35] = 1'b0;
+    assign pad_open_source[35] = 1'b0;
+    assign pad_ie[35] = 1'b1;
+    assign pad_slow[35] = 1'b0;
+    assign pad_ttl[35] = 1'b0;
 
     // pin 36
     assign pad_pull_up[36] = 1'b1;
@@ -6370,161 +6266,193 @@ module gpio #(
 
     // pad_out and pad_oe by FUNCSEL
     assign pad_out_pre_0 = (ctrl0_funcsel == 3'd0) ? out0_p0 :
+                           (ctrl0_funcsel == 3'd4) ? psmx0_pad[0] :
                            1'b0;
     assign pad_out[0] = (ctrl0_outover[1] ? ctrl0_outover[0] : (pad_out_pre_0 ^ ctrl0_outover[0]));
     assign pad_oe_pre_0 = (ctrl0_funcsel == 3'd0) ? oe0_p0 :
+                          (ctrl0_funcsel == 3'd4) ? psmx0_pad_oe[0] :
                           1'b0;
     assign pad_oe[0] = (ctrl0_oeover[1] ? ctrl0_oeover[0] : (pad_oe_pre_0 ^ ctrl0_oeover[0]));
     assign pad_out_pre_1 = (ctrl1_funcsel == 3'd0) ? out0_p1 :
-                           (ctrl1_funcsel == 3'd5) ? psml0_ch[4] :
+                           (ctrl1_funcsel == 3'd4) ? psmx0_pad[1] :
                            1'b0;
     assign pad_out[1] = (ctrl1_outover[1] ? ctrl1_outover[0] : (pad_out_pre_1 ^ ctrl1_outover[0]));
     assign pad_oe_pre_1 = (ctrl1_funcsel == 3'd0) ? oe0_p1 :
-                          (ctrl1_funcsel == 3'd5) ? psml0_ch_oe[4] :
+                          (ctrl1_funcsel == 3'd4) ? psmx0_pad_oe[1] :
                           1'b0;
     assign pad_oe[1] = (ctrl1_oeover[1] ? ctrl1_oeover[0] : (pad_oe_pre_1 ^ ctrl1_oeover[0]));
     assign pad_out_pre_2 = (ctrl2_funcsel == 3'd0) ? out0_p2 :
-                           (ctrl2_funcsel == 3'd5) ? psml0_ch[5] :
+                           (ctrl2_funcsel == 3'd4) ? psmx0_pad[2] :
                            1'b0;
     assign pad_out[2] = (ctrl2_outover[1] ? ctrl2_outover[0] : (pad_out_pre_2 ^ ctrl2_outover[0]));
     assign pad_oe_pre_2 = (ctrl2_funcsel == 3'd0) ? oe0_p2 :
-                          (ctrl2_funcsel == 3'd5) ? psml0_ch_oe[5] :
+                          (ctrl2_funcsel == 3'd4) ? psmx0_pad_oe[2] :
                           1'b0;
     assign pad_oe[2] = (ctrl2_oeover[1] ? ctrl2_oeover[0] : (pad_oe_pre_2 ^ ctrl2_oeover[0]));
     assign pad_out_pre_3 = (ctrl3_funcsel == 3'd0) ? out0_p3 :
-                           (ctrl3_funcsel == 3'd5) ? psml0_ch[6] :
+                           (ctrl3_funcsel == 3'd4) ? psmx0_pad[3] :
                            1'b0;
     assign pad_out[3] = (ctrl3_outover[1] ? ctrl3_outover[0] : (pad_out_pre_3 ^ ctrl3_outover[0]));
     assign pad_oe_pre_3 = (ctrl3_funcsel == 3'd0) ? oe0_p3 :
-                          (ctrl3_funcsel == 3'd5) ? psml0_ch_oe[6] :
+                          (ctrl3_funcsel == 3'd4) ? psmx0_pad_oe[3] :
                           1'b0;
     assign pad_oe[3] = (ctrl3_oeover[1] ? ctrl3_oeover[0] : (pad_oe_pre_3 ^ ctrl3_oeover[0]));
     assign pad_out_pre_4 = (ctrl4_funcsel == 3'd0) ? out0_p4 :
-                           (ctrl4_funcsel == 3'd5) ? psml0_ch[7] :
+                           (ctrl4_funcsel == 3'd4) ? psmx0_pad[4] :
                            1'b0;
     assign pad_out[4] = (ctrl4_outover[1] ? ctrl4_outover[0] : (pad_out_pre_4 ^ ctrl4_outover[0]));
     assign pad_oe_pre_4 = (ctrl4_funcsel == 3'd0) ? oe0_p4 :
-                          (ctrl4_funcsel == 3'd5) ? psml0_ch_oe[7] :
+                          (ctrl4_funcsel == 3'd4) ? psmx0_pad_oe[4] :
                           1'b0;
     assign pad_oe[4] = (ctrl4_oeover[1] ? ctrl4_oeover[0] : (pad_oe_pre_4 ^ ctrl4_oeover[0]));
     assign pad_out_pre_5 = (ctrl5_funcsel == 3'd0) ? out0_p5 :
+                           (ctrl5_funcsel == 3'd4) ? psmx0_pad[5] :
                            1'b0;
     assign pad_out[5] = (ctrl5_outover[1] ? ctrl5_outover[0] : (pad_out_pre_5 ^ ctrl5_outover[0]));
     assign pad_oe_pre_5 = (ctrl5_funcsel == 3'd0) ? oe0_p5 :
+                          (ctrl5_funcsel == 3'd4) ? psmx0_pad_oe[5] :
                           1'b0;
     assign pad_oe[5] = (ctrl5_oeover[1] ? ctrl5_oeover[0] : (pad_oe_pre_5 ^ ctrl5_oeover[0]));
     assign pad_out_pre_6 = (ctrl6_funcsel == 3'd0) ? out0_p6 :
                            (ctrl6_funcsel == 3'd1) ? uart0_tx :
+                           (ctrl6_funcsel == 3'd4) ? psmx0_pad[6] :
                            1'b0;
     assign pad_out[6] = (ctrl6_outover[1] ? ctrl6_outover[0] : (pad_out_pre_6 ^ ctrl6_outover[0]));
     assign pad_oe_pre_6 = (ctrl6_funcsel == 3'd0) ? oe0_p6 :
                           (ctrl6_funcsel == 3'd1) ? 1'b1 :
+                          (ctrl6_funcsel == 3'd4) ? psmx0_pad_oe[6] :
                           1'b0;
     assign pad_oe[6] = (ctrl6_oeover[1] ? ctrl6_oeover[0] : (pad_oe_pre_6 ^ ctrl6_oeover[0]));
     assign pad_out_pre_7 = (ctrl7_funcsel == 3'd0) ? out0_p7 :
-                           (ctrl7_funcsel == 3'd4) ? psme0_gpio_out[0] :
+                           (ctrl7_funcsel == 3'd4) ? psmx0_pad[7] :
                            1'b0;
     assign pad_out[7] = (ctrl7_outover[1] ? ctrl7_outover[0] : (pad_out_pre_7 ^ ctrl7_outover[0]));
     assign pad_oe_pre_7 = (ctrl7_funcsel == 3'd0) ? oe0_p7 :
-                          (ctrl7_funcsel == 3'd4) ? psme0_gpio_oe[0] :
+                          (ctrl7_funcsel == 3'd4) ? psmx0_pad_oe[7] :
                           1'b0;
     assign pad_oe[7] = (ctrl7_oeover[1] ? ctrl7_oeover[0] : (pad_oe_pre_7 ^ ctrl7_oeover[0]));
     assign pad_out_pre_8 = (ctrl8_funcsel == 3'd0) ? out0_p8 :
                            (ctrl8_funcsel == 3'd1) ? uart0_rts :
-                           (ctrl8_funcsel == 3'd4) ? psme0_gpio_out[1] :
+                           (ctrl8_funcsel == 3'd4) ? psmx0_pad[8] :
                            1'b0;
     assign pad_out[8] = (ctrl8_outover[1] ? ctrl8_outover[0] : (pad_out_pre_8 ^ ctrl8_outover[0]));
     assign pad_oe_pre_8 = (ctrl8_funcsel == 3'd0) ? oe0_p8 :
                           (ctrl8_funcsel == 3'd1) ? 1'b1 :
-                          (ctrl8_funcsel == 3'd4) ? psme0_gpio_oe[1] :
+                          (ctrl8_funcsel == 3'd4) ? psmx0_pad_oe[8] :
                           1'b0;
     assign pad_oe[8] = (ctrl8_oeover[1] ? ctrl8_oeover[0] : (pad_oe_pre_8 ^ ctrl8_oeover[0]));
     assign pad_out_pre_9 = (ctrl9_funcsel == 3'd0) ? out0_p9 :
-                           (ctrl9_funcsel == 3'd4) ? psme0_gpio_out[2] :
+                           (ctrl9_funcsel == 3'd4) ? psmx0_pad[9] :
                            1'b0;
     assign pad_out[9] = (ctrl9_outover[1] ? ctrl9_outover[0] : (pad_out_pre_9 ^ ctrl9_outover[0]));
     assign pad_oe_pre_9 = (ctrl9_funcsel == 3'd0) ? oe0_p9 :
-                          (ctrl9_funcsel == 3'd4) ? psme0_gpio_oe[2] :
+                          (ctrl9_funcsel == 3'd4) ? psmx0_pad_oe[9] :
                           1'b0;
     assign pad_oe[9] = (ctrl9_oeover[1] ? ctrl9_oeover[0] : (pad_oe_pre_9 ^ ctrl9_oeover[0]));
     assign pad_out_pre_10 = (ctrl10_funcsel == 3'd0) ? out0_p10 :
-                            (ctrl10_funcsel == 3'd4) ? psme0_gpio_out[3] :
+                            (ctrl10_funcsel == 3'd4) ? psmx0_pad[10] :
                             1'b0;
     assign pad_out[10] = (ctrl10_outover[1] ? ctrl10_outover[0] : (pad_out_pre_10 ^ ctrl10_outover[0]));
     assign pad_oe_pre_10 = (ctrl10_funcsel == 3'd0) ? oe0_p10 :
-                           (ctrl10_funcsel == 3'd4) ? psme0_gpio_oe[3] :
+                           (ctrl10_funcsel == 3'd4) ? psmx0_pad_oe[10] :
                            1'b0;
     assign pad_oe[10] = (ctrl10_oeover[1] ? ctrl10_oeover[0] : (pad_oe_pre_10 ^ ctrl10_oeover[0]));
     assign pad_out_pre_11 = (ctrl11_funcsel == 3'd0) ? out0_p11 :
-                            (ctrl11_funcsel == 3'd4) ? psme0_gpio_out[4] :
+                            (ctrl11_funcsel == 3'd4) ? psmx0_pad[11] :
                             1'b0;
     assign pad_out[11] = (ctrl11_outover[1] ? ctrl11_outover[0] : (pad_out_pre_11 ^ ctrl11_outover[0]));
     assign pad_oe_pre_11 = (ctrl11_funcsel == 3'd0) ? oe0_p11 :
-                           (ctrl11_funcsel == 3'd4) ? psme0_gpio_oe[4] :
+                           (ctrl11_funcsel == 3'd4) ? psmx0_pad_oe[11] :
                            1'b0;
     assign pad_oe[11] = (ctrl11_oeover[1] ? ctrl11_oeover[0] : (pad_oe_pre_11 ^ ctrl11_oeover[0]));
     assign pad_out_pre_12 = (ctrl12_funcsel == 3'd0) ? out0_p12 :
-                            (ctrl12_funcsel == 3'd4) ? psme0_gpio_out[5] :
+                            (ctrl12_funcsel == 3'd4) ? psmx0_pad[12] :
                             1'b0;
     assign pad_out[12] = (ctrl12_outover[1] ? ctrl12_outover[0] : (pad_out_pre_12 ^ ctrl12_outover[0]));
     assign pad_oe_pre_12 = (ctrl12_funcsel == 3'd0) ? oe0_p12 :
-                           (ctrl12_funcsel == 3'd4) ? psme0_gpio_oe[5] :
+                           (ctrl12_funcsel == 3'd4) ? psmx0_pad_oe[12] :
                            1'b0;
     assign pad_oe[12] = (ctrl12_oeover[1] ? ctrl12_oeover[0] : (pad_oe_pre_12 ^ ctrl12_oeover[0]));
     assign pad_out_pre_13 = (ctrl13_funcsel == 3'd0) ? out0_p13 :
-                            (ctrl13_funcsel == 3'd4) ? psme0_gpio_out[6] :
+                            (ctrl13_funcsel == 3'd4) ? psmx0_pad[13] :
                             1'b0;
     assign pad_out[13] = (ctrl13_outover[1] ? ctrl13_outover[0] : (pad_out_pre_13 ^ ctrl13_outover[0]));
     assign pad_oe_pre_13 = (ctrl13_funcsel == 3'd0) ? oe0_p13 :
-                           (ctrl13_funcsel == 3'd4) ? psme0_gpio_oe[6] :
+                           (ctrl13_funcsel == 3'd4) ? psmx0_pad_oe[13] :
                            1'b0;
     assign pad_oe[13] = (ctrl13_oeover[1] ? ctrl13_oeover[0] : (pad_oe_pre_13 ^ ctrl13_oeover[0]));
     assign pad_out_pre_14 = (ctrl14_funcsel == 3'd0) ? out0_p14 :
-                            (ctrl14_funcsel == 3'd4) ? psme0_gpio_out[7] :
+                            (ctrl14_funcsel == 3'd4) ? psmx0_pad[14] :
                             1'b0;
     assign pad_out[14] = (ctrl14_outover[1] ? ctrl14_outover[0] : (pad_out_pre_14 ^ ctrl14_outover[0]));
     assign pad_oe_pre_14 = (ctrl14_funcsel == 3'd0) ? oe0_p14 :
-                           (ctrl14_funcsel == 3'd4) ? psme0_gpio_oe[7] :
+                           (ctrl14_funcsel == 3'd4) ? psmx0_pad_oe[14] :
                            1'b0;
     assign pad_oe[14] = (ctrl14_oeover[1] ? ctrl14_oeover[0] : (pad_oe_pre_14 ^ ctrl14_oeover[0]));
-    assign pad_out[15] = 1'b0;
-    assign pad_oe[15] = 1'b0;
-    assign pad_out[16] = 1'b0;
-    assign pad_oe[16] = 1'b0;
-    assign pad_out[17] = 1'b0;
-    assign pad_oe[17] = 1'b0;
-    assign pad_out[18] = dtm0_tdo;
-    assign pad_oe[18] = 1'b1;
+    assign pad_out_pre_15 = (ctrl15_funcsel == 3'd0) ? out0_p15 :
+                            (ctrl15_funcsel == 3'd4) ? psmx0_pad[15] :
+                            1'b0;
+    assign pad_out[15] = (ctrl15_outover[1] ? ctrl15_outover[0] : (pad_out_pre_15 ^ ctrl15_outover[0]));
+    assign pad_oe_pre_15 = (ctrl15_funcsel == 3'd0) ? oe0_p15 :
+                           (ctrl15_funcsel == 3'd4) ? psmx0_pad_oe[15] :
+                           1'b0;
+    assign pad_oe[15] = (ctrl15_oeover[1] ? ctrl15_oeover[0] : (pad_oe_pre_15 ^ ctrl15_oeover[0]));
+    assign pad_out_pre_16 = (ctrl16_funcsel == 3'd0) ? out0_p16 :
+                            (ctrl16_funcsel == 3'd4) ? psmx0_pad[16] :
+                            1'b0;
+    assign pad_out[16] = (ctrl16_outover[1] ? ctrl16_outover[0] : (pad_out_pre_16 ^ ctrl16_outover[0]));
+    assign pad_oe_pre_16 = (ctrl16_funcsel == 3'd0) ? oe0_p16 :
+                           (ctrl16_funcsel == 3'd4) ? psmx0_pad_oe[16] :
+                           1'b0;
+    assign pad_oe[16] = (ctrl16_oeover[1] ? ctrl16_oeover[0] : (pad_oe_pre_16 ^ ctrl16_oeover[0]));
+    assign pad_out_pre_17 = (ctrl17_funcsel == 3'd0) ? out0_p17 :
+                            (ctrl17_funcsel == 3'd4) ? psmx0_pad[17] :
+                            1'b0;
+    assign pad_out[17] = (ctrl17_outover[1] ? ctrl17_outover[0] : (pad_out_pre_17 ^ ctrl17_outover[0]));
+    assign pad_oe_pre_17 = (ctrl17_funcsel == 3'd0) ? oe0_p17 :
+                           (ctrl17_funcsel == 3'd4) ? psmx0_pad_oe[17] :
+                           1'b0;
+    assign pad_oe[17] = (ctrl17_oeover[1] ? ctrl17_oeover[0] : (pad_oe_pre_17 ^ ctrl17_oeover[0]));
+    assign pad_out_pre_18 = (ctrl18_funcsel == 3'd0) ? out0_p18 :
+                            (ctrl18_funcsel == 3'd4) ? psmx0_pad[18] :
+                            1'b0;
+    assign pad_out[18] = (ctrl18_outover[1] ? ctrl18_outover[0] : (pad_out_pre_18 ^ ctrl18_outover[0]));
+    assign pad_oe_pre_18 = (ctrl18_funcsel == 3'd0) ? oe0_p18 :
+                           (ctrl18_funcsel == 3'd4) ? psmx0_pad_oe[18] :
+                           1'b0;
+    assign pad_oe[18] = (ctrl18_oeover[1] ? ctrl18_oeover[0] : (pad_oe_pre_18 ^ ctrl18_oeover[0]));
     assign pad_out_pre_19 = (ctrl19_funcsel == 3'd0) ? out0_p19 :
-                            (ctrl19_funcsel == 3'd5) ? psml0_ch[0] :
+                            (ctrl19_funcsel == 3'd4) ? psmx0_pad[19] :
                             1'b0;
     assign pad_out[19] = (ctrl19_outover[1] ? ctrl19_outover[0] : (pad_out_pre_19 ^ ctrl19_outover[0]));
     assign pad_oe_pre_19 = (ctrl19_funcsel == 3'd0) ? oe0_p19 :
-                           (ctrl19_funcsel == 3'd5) ? psml0_ch_oe[0] :
+                           (ctrl19_funcsel == 3'd4) ? psmx0_pad_oe[19] :
                            1'b0;
     assign pad_oe[19] = (ctrl19_oeover[1] ? ctrl19_oeover[0] : (pad_oe_pre_19 ^ ctrl19_oeover[0]));
     assign pad_out_pre_20 = (ctrl20_funcsel == 3'd0) ? out0_p20 :
-                            (ctrl20_funcsel == 3'd5) ? psml0_ch[1] :
+                            (ctrl20_funcsel == 3'd4) ? psmx0_pad[20] :
                             1'b0;
     assign pad_out[20] = (ctrl20_outover[1] ? ctrl20_outover[0] : (pad_out_pre_20 ^ ctrl20_outover[0]));
     assign pad_oe_pre_20 = (ctrl20_funcsel == 3'd0) ? oe0_p20 :
-                           (ctrl20_funcsel == 3'd5) ? psml0_ch_oe[1] :
+                           (ctrl20_funcsel == 3'd4) ? psmx0_pad_oe[20] :
                            1'b0;
     assign pad_oe[20] = (ctrl20_oeover[1] ? ctrl20_oeover[0] : (pad_oe_pre_20 ^ ctrl20_oeover[0]));
     assign pad_out_pre_21 = (ctrl21_funcsel == 3'd0) ? out0_p21 :
-                            (ctrl21_funcsel == 3'd5) ? psml0_ch[2] :
+                            (ctrl21_funcsel == 3'd4) ? psmx0_pad[21] :
                             1'b0;
     assign pad_out[21] = (ctrl21_outover[1] ? ctrl21_outover[0] : (pad_out_pre_21 ^ ctrl21_outover[0]));
     assign pad_oe_pre_21 = (ctrl21_funcsel == 3'd0) ? oe0_p21 :
-                           (ctrl21_funcsel == 3'd5) ? psml0_ch_oe[2] :
+                           (ctrl21_funcsel == 3'd4) ? psmx0_pad_oe[21] :
                            1'b0;
     assign pad_oe[21] = (ctrl21_oeover[1] ? ctrl21_oeover[0] : (pad_oe_pre_21 ^ ctrl21_oeover[0]));
     assign pad_out_pre_22 = (ctrl22_funcsel == 3'd0) ? out0_p22 :
-                            (ctrl22_funcsel == 3'd5) ? psml0_ch[3] :
+                            (ctrl22_funcsel == 3'd3) ? rcc0_clkout :
+                            (ctrl22_funcsel == 3'd4) ? psmx0_pad[22] :
                             1'b0;
     assign pad_out[22] = (ctrl22_outover[1] ? ctrl22_outover[0] : (pad_out_pre_22 ^ ctrl22_outover[0]));
     assign pad_oe_pre_22 = (ctrl22_funcsel == 3'd0) ? oe0_p22 :
-                           (ctrl22_funcsel == 3'd5) ? psml0_ch_oe[3] :
+                           (ctrl22_funcsel == 3'd3) ? 1'b1 :
+                           (ctrl22_funcsel == 3'd4) ? psmx0_pad_oe[22] :
                            1'b0;
     assign pad_oe[22] = (ctrl22_oeover[1] ? ctrl22_oeover[0] : (pad_oe_pre_22 ^ ctrl22_oeover[0]));
     assign pad_out_pre_23 = (ctrl23_funcsel == 3'd0) ? out0_p23 :
@@ -6541,98 +6469,78 @@ module gpio #(
     assign pad_oe[24] = (ctrl24_oeover[1] ? ctrl24_oeover[0] : (pad_oe_pre_24 ^ ctrl24_oeover[0]));
     assign pad_out_pre_25 = (ctrl25_funcsel == 3'd0) ? out0_p25 :
                             (ctrl25_funcsel == 3'd1) ? uart0_tx :
+                            (ctrl25_funcsel == 3'd4) ? psmx0_pad[23] :
                             1'b0;
     assign pad_out[25] = (ctrl25_outover[1] ? ctrl25_outover[0] : (pad_out_pre_25 ^ ctrl25_outover[0]));
     assign pad_oe_pre_25 = (ctrl25_funcsel == 3'd0) ? oe0_p25 :
                            (ctrl25_funcsel == 3'd1) ? 1'b1 :
+                           (ctrl25_funcsel == 3'd4) ? psmx0_pad_oe[23] :
                            1'b0;
     assign pad_oe[25] = (ctrl25_oeover[1] ? ctrl25_oeover[0] : (pad_oe_pre_25 ^ ctrl25_oeover[0]));
     assign pad_out_pre_26 = (ctrl26_funcsel == 3'd0) ? out0_p26 :
+                            (ctrl26_funcsel == 3'd4) ? psmx0_pad[24] :
                             1'b0;
     assign pad_out[26] = (ctrl26_outover[1] ? ctrl26_outover[0] : (pad_out_pre_26 ^ ctrl26_outover[0]));
     assign pad_oe_pre_26 = (ctrl26_funcsel == 3'd0) ? oe0_p26 :
+                           (ctrl26_funcsel == 3'd4) ? psmx0_pad_oe[24] :
                            1'b0;
     assign pad_oe[26] = (ctrl26_oeover[1] ? ctrl26_oeover[0] : (pad_oe_pre_26 ^ ctrl26_oeover[0]));
     assign pad_out_pre_27 = (ctrl27_funcsel == 3'd0) ? out0_p27 :
                             (ctrl27_funcsel == 3'd2) ? spi0_sclk :
-                            (ctrl27_funcsel == 3'd6) ? psml1_ch[0] :
+                            (ctrl27_funcsel == 3'd4) ? psmx0_pad[25] :
                             1'b0;
     assign pad_out[27] = (ctrl27_outover[1] ? ctrl27_outover[0] : (pad_out_pre_27 ^ ctrl27_outover[0]));
     assign pad_oe_pre_27 = (ctrl27_funcsel == 3'd0) ? oe0_p27 :
                            (ctrl27_funcsel == 3'd2) ? 1'b1 :
-                           (ctrl27_funcsel == 3'd6) ? psml1_ch_oe[0] :
+                           (ctrl27_funcsel == 3'd4) ? psmx0_pad_oe[25] :
                            1'b0;
     assign pad_oe[27] = (ctrl27_oeover[1] ? ctrl27_oeover[0] : (pad_oe_pre_27 ^ ctrl27_oeover[0]));
     assign pad_out_pre_28 = (ctrl28_funcsel == 3'd0) ? out0_p28 :
                             (ctrl28_funcsel == 3'd1) ? uart0_rts :
                             (ctrl28_funcsel == 3'd2) ? spi0_mosi :
-                            (ctrl28_funcsel == 3'd6) ? psml1_ch[1] :
+                            (ctrl28_funcsel == 3'd4) ? psmx0_pad[26] :
                             1'b0;
     assign pad_out[28] = (ctrl28_outover[1] ? ctrl28_outover[0] : (pad_out_pre_28 ^ ctrl28_outover[0]));
     assign pad_oe_pre_28 = (ctrl28_funcsel == 3'd0) ? oe0_p28 :
                            (ctrl28_funcsel == 3'd1) ? 1'b1 :
                            (ctrl28_funcsel == 3'd2) ? 1'b1 :
-                           (ctrl28_funcsel == 3'd6) ? psml1_ch_oe[1] :
+                           (ctrl28_funcsel == 3'd4) ? psmx0_pad_oe[26] :
                            1'b0;
     assign pad_oe[28] = (ctrl28_oeover[1] ? ctrl28_oeover[0] : (pad_oe_pre_28 ^ ctrl28_oeover[0]));
     assign pad_out_pre_29 = (ctrl29_funcsel == 3'd0) ? out0_p29 :
-                            (ctrl29_funcsel == 3'd6) ? psml1_ch[2] :
+                            (ctrl29_funcsel == 3'd4) ? psmx0_pad[27] :
                             1'b0;
     assign pad_out[29] = (ctrl29_outover[1] ? ctrl29_outover[0] : (pad_out_pre_29 ^ ctrl29_outover[0]));
     assign pad_oe_pre_29 = (ctrl29_funcsel == 3'd0) ? oe0_p29 :
-                           (ctrl29_funcsel == 3'd6) ? psml1_ch_oe[2] :
+                           (ctrl29_funcsel == 3'd4) ? psmx0_pad_oe[27] :
                            1'b0;
     assign pad_oe[29] = (ctrl29_oeover[1] ? ctrl29_oeover[0] : (pad_oe_pre_29 ^ ctrl29_oeover[0]));
     assign pad_out_pre_30 = (ctrl30_funcsel == 3'd0) ? out0_p30 :
                             (ctrl30_funcsel == 3'd2) ? spi0_cs_n :
-                            (ctrl30_funcsel == 3'd6) ? psml1_ch[3] :
+                            (ctrl30_funcsel == 3'd4) ? psmx0_pad[28] :
                             1'b0;
     assign pad_out[30] = (ctrl30_outover[1] ? ctrl30_outover[0] : (pad_out_pre_30 ^ ctrl30_outover[0]));
     assign pad_oe_pre_30 = (ctrl30_funcsel == 3'd0) ? oe0_p30 :
                            (ctrl30_funcsel == 3'd2) ? 1'b1 :
-                           (ctrl30_funcsel == 3'd6) ? psml1_ch_oe[3] :
+                           (ctrl30_funcsel == 3'd4) ? psmx0_pad_oe[28] :
                            1'b0;
     assign pad_oe[30] = (ctrl30_oeover[1] ? ctrl30_oeover[0] : (pad_oe_pre_30 ^ ctrl30_oeover[0]));
     assign pad_out_pre_31 = (ctrl31_funcsel == 3'd0) ? out0_p31 :
-                            (ctrl31_funcsel == 3'd6) ? psml1_ch[4] :
+                            (ctrl31_funcsel == 3'd4) ? psmx0_pad[29] :
                             1'b0;
     assign pad_out[31] = (ctrl31_outover[1] ? ctrl31_outover[0] : (pad_out_pre_31 ^ ctrl31_outover[0]));
     assign pad_oe_pre_31 = (ctrl31_funcsel == 3'd0) ? oe0_p31 :
-                           (ctrl31_funcsel == 3'd6) ? psml1_ch_oe[4] :
+                           (ctrl31_funcsel == 3'd4) ? psmx0_pad_oe[29] :
                            1'b0;
     assign pad_oe[31] = (ctrl31_oeover[1] ? ctrl31_oeover[0] : (pad_oe_pre_31 ^ ctrl31_oeover[0]));
-    assign pad_out_pre_32 = (ctrl32_funcsel == 3'd0) ? out1_p32 :
-                            (ctrl32_funcsel == 3'd6) ? psml1_ch[5] :
-                            1'b0;
-    assign pad_out[32] = (ctrl32_outover[1] ? ctrl32_outover[0] : (pad_out_pre_32 ^ ctrl32_outover[0]));
-    assign pad_oe_pre_32 = (ctrl32_funcsel == 3'd0) ? oe1_p32 :
-                           (ctrl32_funcsel == 3'd6) ? psml1_ch_oe[5] :
-                           1'b0;
-    assign pad_oe[32] = (ctrl32_oeover[1] ? ctrl32_oeover[0] : (pad_oe_pre_32 ^ ctrl32_oeover[0]));
-    assign pad_out_pre_33 = (ctrl33_funcsel == 3'd0) ? out1_p33 :
-                            (ctrl33_funcsel == 3'd6) ? psml1_ch[6] :
-                            1'b0;
-    assign pad_out[33] = (ctrl33_outover[1] ? ctrl33_outover[0] : (pad_out_pre_33 ^ ctrl33_outover[0]));
-    assign pad_oe_pre_33 = (ctrl33_funcsel == 3'd0) ? oe1_p33 :
-                           (ctrl33_funcsel == 3'd6) ? psml1_ch_oe[6] :
-                           1'b0;
-    assign pad_oe[33] = (ctrl33_oeover[1] ? ctrl33_oeover[0] : (pad_oe_pre_33 ^ ctrl33_oeover[0]));
-    assign pad_out_pre_34 = (ctrl34_funcsel == 3'd0) ? out1_p34 :
-                            (ctrl34_funcsel == 3'd6) ? psml1_ch[7] :
-                            1'b0;
-    assign pad_out[34] = (ctrl34_outover[1] ? ctrl34_outover[0] : (pad_out_pre_34 ^ ctrl34_outover[0]));
-    assign pad_oe_pre_34 = (ctrl34_funcsel == 3'd0) ? oe1_p34 :
-                           (ctrl34_funcsel == 3'd6) ? psml1_ch_oe[7] :
-                           1'b0;
-    assign pad_oe[34] = (ctrl34_oeover[1] ? ctrl34_oeover[0] : (pad_oe_pre_34 ^ ctrl34_oeover[0]));
-    assign pad_out_pre_35 = (ctrl35_funcsel == 3'd0) ? out1_p35 :
-                            (ctrl35_funcsel == 3'd3) ? rcc0_clkout :
-                            1'b0;
-    assign pad_out[35] = (ctrl35_outover[1] ? ctrl35_outover[0] : (pad_out_pre_35 ^ ctrl35_outover[0]));
-    assign pad_oe_pre_35 = (ctrl35_funcsel == 3'd0) ? oe1_p35 :
-                           (ctrl35_funcsel == 3'd3) ? 1'b1 :
-                           1'b0;
-    assign pad_oe[35] = (ctrl35_oeover[1] ? ctrl35_oeover[0] : (pad_oe_pre_35 ^ ctrl35_oeover[0]));
+    assign pad_out[32] = 1'b0;
+    assign pad_oe[32] = 1'b0;
+    assign pad_out[33] = 1'b0;
+    assign pad_oe[33] = 1'b0;
+    assign pad_out[34] = 1'b0;
+    assign pad_oe[34] = 1'b0;
+    assign pad_out[35] = dtm0_tdo;
+    assign pad_oe[35] = 1'b1;
     assign pad_out[36] = xip_flash_io2_out;
     assign pad_oe[36] = xip_flash_io2_oe;
     assign pad_out[37] = xip_flash_io3_out;
@@ -6666,37 +6574,9 @@ module gpio #(
     assign spi0_miso = (insel_spi0_miso_insel == 1'd1) ? pad_in_ov[29] :
                        1'b0;
     assign fn_in[FN_SPI0_MISO] = spi0_miso;
-    assign psme0_gpio_in[0] = (ctrl7_funcsel == 3'd4) ? (ctrl7_sync_bypass ? pad_in_ov[7] : (sync_ready ? pad_in_sync_ov[7] : 1'b0)) :
-                              1'b0;
-    assign psme0_gpio_in[1] = (ctrl8_funcsel == 3'd4) ? (ctrl8_sync_bypass ? pad_in_ov[8] : (sync_ready ? pad_in_sync_ov[8] : 1'b0)) :
-                              1'b0;
-    assign psme0_gpio_in[2] = (ctrl9_funcsel == 3'd4) ? (ctrl9_sync_bypass ? pad_in_ov[9] : (sync_ready ? pad_in_sync_ov[9] : 1'b0)) :
-                              1'b0;
-    assign psme0_gpio_in[3] = (ctrl10_funcsel == 3'd4) ? (ctrl10_sync_bypass ? pad_in_ov[10] : (sync_ready ? pad_in_sync_ov[10] : 1'b0)) :
-                              1'b0;
-    assign psme0_gpio_in[4] = (ctrl11_funcsel == 3'd4) ? (ctrl11_sync_bypass ? pad_in_ov[11] : (sync_ready ? pad_in_sync_ov[11] : 1'b0)) :
-                              1'b0;
-    assign psme0_gpio_in[5] = (ctrl12_funcsel == 3'd4) ? (ctrl12_sync_bypass ? pad_in_ov[12] : (sync_ready ? pad_in_sync_ov[12] : 1'b0)) :
-                              1'b0;
-    assign psme0_gpio_in[6] = (ctrl13_funcsel == 3'd4) ? (ctrl13_sync_bypass ? pad_in_ov[13] : (sync_ready ? pad_in_sync_ov[13] : 1'b0)) :
-                              1'b0;
-    assign psme0_gpio_in[7] = (ctrl14_funcsel == 3'd4) ? (ctrl14_sync_bypass ? pad_in_ov[14] : (sync_ready ? pad_in_sync_ov[14] : 1'b0)) :
-                              1'b0;
-    assign fn_in[FN_PSME0_GPIO_IN_BASE +: FN_PSME0_GPIO_IN_W] = psme0_gpio_in;
-    assign psml0_trip0 = (insel_psml0_trip0_insel == 1'd1) ? pad_in_ov[0] :
-                         1'b0;
-    assign fn_in[FN_PSML0_TRIP0] = psml0_trip0;
-    assign psml0_trip1 = 1'b0;
-    assign fn_in[FN_PSML0_TRIP1] = psml0_trip1;
-    assign psml1_trip0 = (insel_psml1_trip0_insel == 1'd1) ? pad_in_ov[35] :
-                         1'b0;
-    assign fn_in[FN_PSML1_TRIP0] = psml1_trip0;
-    assign psml1_trip1 = (insel_psml1_trip1_insel == 1'd1) ? pad_in_ov[14] :
-                         1'b0;
-    assign fn_in[FN_PSML1_TRIP1] = psml1_trip1;
-    assign dtm0_tms = pad_in[16];
+    assign dtm0_tms = pad_in[33];
     assign fn_in[FN_FIXED_DTM0_TMS] = dtm0_tms;
-    assign dtm0_tdi = pad_in[17];
+    assign dtm0_tdi = pad_in[34];
     assign fn_in[FN_FIXED_DTM0_TDI] = dtm0_tdi;
     assign xip_flash_io2_in = pad_in[36];
     assign fn_in[FN_FIXED_XIP_FLASH_IO2_IN] = xip_flash_io2_in;

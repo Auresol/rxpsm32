@@ -16,17 +16,20 @@
 
 module psm_store #(
     parameter int W      = 32,
-    parameter int DEPTH  = 64,     // <= 64 (wr_addr is 6 bits)
+    parameter int DEPTH  = 64,     // <= 128 (the read address is 7 bits)
+    parameter int AW     = 6,      // write address width (6: 64 words, 7: 128)
     parameter int RPORTS = 2
 ) (
     input  wire                  clk,
     input  wire                  rst_n,
     input  wire                  wr_en,
-    input  wire [5:0]            wr_addr,
+    input  wire [AW-1:0]         wr_addr,
     input  wire [W-1:0]          wr_data,
     input  wire [RPORTS*7-1:0]   rd_addr,   // port p = rd_addr[7p +: 7]
     output logic [RPORTS*W-1:0]  rd_data    // port p = rd_data[Wp +: W]
 );
+
+localparam int RAW = (DEPTH > 1) ? $clog2(DEPTH) : 1;   // read index width inside the 7-bit port address
 
 logic [W-1:0] mem [DEPTH];
 
@@ -36,14 +39,14 @@ wire unused_rst_n = rst_n;
 /* verilator lint_on UNUSEDSIGNAL */
 
 always_ff @(posedge clk) begin
-    if (wr_en && ({1'b0, wr_addr} < 7'(DEPTH)))
+    if (wr_en && (32'(wr_addr) < DEPTH))
         mem[wr_addr] <= wr_data;
 end
 
 always_comb begin
     for (int p = 0; p < RPORTS; p++) begin
-        if (rd_addr[7*p +: 7] < 7'(DEPTH))
-            rd_data[W*p +: W] = mem[rd_addr[7*p +: 6]];
+        if (32'(rd_addr[7*p +: 7]) < DEPTH)
+            rd_data[W*p +: W] = mem[rd_addr[7*p +: RAW]];
         else
             rd_data[W*p +: W] = '0;
     end

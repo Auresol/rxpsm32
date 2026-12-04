@@ -21,6 +21,10 @@
 // SM's SMn_ENABLE and sets its sticky ILLEGAL flag; the PC stays on the word.
 // EMIT is registered: the emit outputs are high for one clock, the clock after the emit executes (a waiting SM sees
 // it pending two clocks after the emit).
+// `mac rd, ra, rb` (adr peripherals/psm-e-mac-r8) is the one two-tick instruction: its first tick multiplies the low
+// bytes of ra and rb (signed) into the product register mac_p and stalls; the second adds the sign-extended product to
+// rd and completes. A bus-forced word during the stall makes the program's mac start over (the forced word may be a
+// mac itself and overwrite mac_p).
 
 `default_nettype none
 
@@ -108,6 +112,10 @@ module psm_e_sm #(
     output wire [31:0]  dbg_y,
     output wire [31:0]  dbg_r2,
     output wire [31:0]  dbg_r3,
+    output wire [31:0]  dbg_r4,
+    output wire [31:0]  dbg_r5,
+    output wire [31:0]  dbg_r6,
+    output wire [31:0]  dbg_r7,
     output wire [31:0]  dbg_isr,
     output wire [31:0]  dbg_osr,
     output logic [31:0] dbg_state,
@@ -166,7 +174,8 @@ wire unused_cfg = |{execctrl[31:30], execctrl[16:6], shiftctrl[31:30], shiftctrl
 logic [6:0]  pc;                // driven by the generated zone
 logic [31:0] instr;             // the word executed this clock (decoded by the generated zone)
 
-logic [31:0] rf [4];            // X, Y, R2, R3
+logic [31:0] rf [8];            // X, Y, R2, R3, R4-R7 (R4-R7: alu, mac, movi, movhi only)
+logic [15:0] mac_p;             // mac: the product of the first tick, int8 x int8
 logic [31:0] isr, osr;
 logic [5:0]  isc, osc;          // shift counters (osc 32 = OSR empty)
 logic [4:0]  delay_cnt;
@@ -186,6 +195,7 @@ logic [7:0]  sticky_data;
 // SM_RESTART's irq-wait skip and DBG_STATE.STALL read it). A disabled, unstalled SM decodes 0 (illegal, never
 // executed: `go` needs enable or a forced word), so no state of a stopped SM takes a value from the store.
 wire [31:0] prog_word = (enable || stalled || prog_stalled) ? fetch_data : 32'd0;
+wire        prog_is_mac = (prog_word[31:27] == 5'd19);   // the program's word is a mac (opcode 19)
 
 assign fetch_addr = pc;
 assign instr      = force_exec ? forced_word : prog_word;
@@ -243,12 +253,12 @@ assign instr      = force_exec ? forced_word : prog_word;
     logic [3:0] f_set_dest;
     logic [11:0] f_set_data;
     logic [15:0] f_imm16;
-    logic [1:0] f_imm_rd;
+    logic [2:0] f_imm_rd;
     logic [3:0] f_emit_mask;
     logic [2:0] f_alu_op;
-    logic [1:0] f_alu_rd;
-    logic [1:0] f_alu_ra;
-    logic [1:0] f_alu_rb;
+    logic [2:0] f_alu_rd;
+    logic [2:0] f_alu_ra;
+    logic [2:0] f_alu_rb;
     logic [2:0] f_alui_op;
     logic [1:0] f_alui_rd;
     logic [1:0] f_alui_ra;
@@ -366,10 +376,14 @@ assign instr      = force_exec ? forced_word : prog_word;
     localparam logic [3:0] PSME_SET_DEST_OSR = 4'd7;
     localparam logic [3:0] PSME_SET_DEST_R2 = 4'd8;
     localparam logic [3:0] PSME_SET_DEST_R3 = 4'd9;
-    localparam logic [1:0] PSME_IMM_RD_X = 2'd0;
-    localparam logic [1:0] PSME_IMM_RD_Y = 2'd1;
-    localparam logic [1:0] PSME_IMM_RD_R2 = 2'd2;
-    localparam logic [1:0] PSME_IMM_RD_R3 = 2'd3;
+    localparam logic [2:0] PSME_IMM_RD_X = 3'd0;
+    localparam logic [2:0] PSME_IMM_RD_Y = 3'd1;
+    localparam logic [2:0] PSME_IMM_RD_R2 = 3'd2;
+    localparam logic [2:0] PSME_IMM_RD_R3 = 3'd3;
+    localparam logic [2:0] PSME_IMM_RD_R4 = 3'd4;
+    localparam logic [2:0] PSME_IMM_RD_R5 = 3'd5;
+    localparam logic [2:0] PSME_IMM_RD_R6 = 3'd6;
+    localparam logic [2:0] PSME_IMM_RD_R7 = 3'd7;
     localparam logic [2:0] PSME_ALU_OP_AND = 3'd0;
     localparam logic [2:0] PSME_ALU_OP_OR = 3'd1;
     localparam logic [2:0] PSME_ALU_OP_XOR = 3'd2;
@@ -377,18 +391,30 @@ assign instr      = force_exec ? forced_word : prog_word;
     localparam logic [2:0] PSME_ALU_OP_SHR = 3'd4;
     localparam logic [2:0] PSME_ALU_OP_ADD = 3'd5;
     localparam logic [2:0] PSME_ALU_OP_SUB = 3'd6;
-    localparam logic [1:0] PSME_ALU_RD_X = 2'd0;
-    localparam logic [1:0] PSME_ALU_RD_Y = 2'd1;
-    localparam logic [1:0] PSME_ALU_RD_R2 = 2'd2;
-    localparam logic [1:0] PSME_ALU_RD_R3 = 2'd3;
-    localparam logic [1:0] PSME_ALU_RA_X = 2'd0;
-    localparam logic [1:0] PSME_ALU_RA_Y = 2'd1;
-    localparam logic [1:0] PSME_ALU_RA_R2 = 2'd2;
-    localparam logic [1:0] PSME_ALU_RA_R3 = 2'd3;
-    localparam logic [1:0] PSME_ALU_RB_X = 2'd0;
-    localparam logic [1:0] PSME_ALU_RB_Y = 2'd1;
-    localparam logic [1:0] PSME_ALU_RB_R2 = 2'd2;
-    localparam logic [1:0] PSME_ALU_RB_R3 = 2'd3;
+    localparam logic [2:0] PSME_ALU_RD_X = 3'd0;
+    localparam logic [2:0] PSME_ALU_RD_Y = 3'd1;
+    localparam logic [2:0] PSME_ALU_RD_R2 = 3'd2;
+    localparam logic [2:0] PSME_ALU_RD_R3 = 3'd3;
+    localparam logic [2:0] PSME_ALU_RD_R4 = 3'd4;
+    localparam logic [2:0] PSME_ALU_RD_R5 = 3'd5;
+    localparam logic [2:0] PSME_ALU_RD_R6 = 3'd6;
+    localparam logic [2:0] PSME_ALU_RD_R7 = 3'd7;
+    localparam logic [2:0] PSME_ALU_RA_X = 3'd0;
+    localparam logic [2:0] PSME_ALU_RA_Y = 3'd1;
+    localparam logic [2:0] PSME_ALU_RA_R2 = 3'd2;
+    localparam logic [2:0] PSME_ALU_RA_R3 = 3'd3;
+    localparam logic [2:0] PSME_ALU_RA_R4 = 3'd4;
+    localparam logic [2:0] PSME_ALU_RA_R5 = 3'd5;
+    localparam logic [2:0] PSME_ALU_RA_R6 = 3'd6;
+    localparam logic [2:0] PSME_ALU_RA_R7 = 3'd7;
+    localparam logic [2:0] PSME_ALU_RB_X = 3'd0;
+    localparam logic [2:0] PSME_ALU_RB_Y = 3'd1;
+    localparam logic [2:0] PSME_ALU_RB_R2 = 3'd2;
+    localparam logic [2:0] PSME_ALU_RB_R3 = 3'd3;
+    localparam logic [2:0] PSME_ALU_RB_R4 = 3'd4;
+    localparam logic [2:0] PSME_ALU_RB_R5 = 3'd5;
+    localparam logic [2:0] PSME_ALU_RB_R6 = 3'd6;
+    localparam logic [2:0] PSME_ALU_RB_R7 = 3'd7;
     localparam logic [2:0] PSME_ALUI_OP_AND = 3'd0;
     localparam logic [2:0] PSME_ALUI_OP_OR = 3'd1;
     localparam logic [2:0] PSME_ALUI_OP_XOR = 3'd2;
@@ -447,6 +473,7 @@ assign instr      = force_exec ? forced_word : prog_word;
     logic is_emit;
     logic is_alu;
     logic is_alui;
+    logic is_mac;
     logic is_illegal;
 
     // Field slices of instr
@@ -494,12 +521,12 @@ assign instr      = force_exec ? forced_word : prog_word;
     assign f_set_dest = instr[15:12];
     assign f_set_data = instr[11:0];
     assign f_imm16 = instr[15:0];
-    assign f_imm_rd = instr[17:16];
+    assign f_imm_rd = instr[18:16];
     assign f_emit_mask = instr[3:0];
-    assign f_alu_op = instr[10:8];
-    assign f_alu_rd = instr[7:6];
-    assign f_alu_ra = instr[5:4];
-    assign f_alu_rb = instr[3:2];
+    assign f_alu_op = instr[11:9];
+    assign f_alu_rd = instr[8:6];
+    assign f_alu_ra = instr[5:3];
+    assign f_alu_rb = instr[2:0];
     assign f_alui_op = instr[15:13];
     assign f_alui_rd = instr[12:11];
     assign f_alui_ra = instr[10:9];
@@ -616,28 +643,33 @@ assign instr      = force_exec ? forced_word : prog_word;
     assign is_set = ((instr & 32'hf8000000) == 32'h68000000)
         && (f_set_dest == PSME_SET_DEST_PINS || f_set_dest == PSME_SET_DEST_X || f_set_dest == PSME_SET_DEST_Y || f_set_dest == PSME_SET_DEST_PINDIRS || f_set_dest == PSME_SET_DEST_PC || f_set_dest == PSME_SET_DEST_ISR || f_set_dest == PSME_SET_DEST_OSR || f_set_dest == PSME_SET_DEST_R2 || f_set_dest == PSME_SET_DEST_R3)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_movi = ((instr & 32'hf81c0000) == 32'h70000000)
-        && (f_imm_rd == PSME_IMM_RD_X || f_imm_rd == PSME_IMM_RD_Y || f_imm_rd == PSME_IMM_RD_R2 || f_imm_rd == PSME_IMM_RD_R3)
+    assign is_movi = ((instr & 32'hf8180000) == 32'h70000000)
+        && (f_imm_rd == PSME_IMM_RD_X || f_imm_rd == PSME_IMM_RD_Y || f_imm_rd == PSME_IMM_RD_R2 || f_imm_rd == PSME_IMM_RD_R3 || f_imm_rd == PSME_IMM_RD_R4 || f_imm_rd == PSME_IMM_RD_R5 || f_imm_rd == PSME_IMM_RD_R6 || f_imm_rd == PSME_IMM_RD_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_movhi = ((instr & 32'hf81c0000) == 32'h78000000)
-        && (f_imm_rd == PSME_IMM_RD_X || f_imm_rd == PSME_IMM_RD_Y || f_imm_rd == PSME_IMM_RD_R2 || f_imm_rd == PSME_IMM_RD_R3)
+    assign is_movhi = ((instr & 32'hf8180000) == 32'h78000000)
+        && (f_imm_rd == PSME_IMM_RD_X || f_imm_rd == PSME_IMM_RD_Y || f_imm_rd == PSME_IMM_RD_R2 || f_imm_rd == PSME_IMM_RD_R3 || f_imm_rd == PSME_IMM_RD_R4 || f_imm_rd == PSME_IMM_RD_R5 || f_imm_rd == PSME_IMM_RD_R6 || f_imm_rd == PSME_IMM_RD_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
     assign is_emit = ((instr & 32'hf800fff0) == 32'h80000000)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_alu = ((instr & 32'hf800f803) == 32'h88000000)
+    assign is_alu = ((instr & 32'hf800f000) == 32'h88000000)
         && (f_alu_op == PSME_ALU_OP_AND || f_alu_op == PSME_ALU_OP_OR || f_alu_op == PSME_ALU_OP_XOR || f_alu_op == PSME_ALU_OP_SHL || f_alu_op == PSME_ALU_OP_SHR || f_alu_op == PSME_ALU_OP_ADD || f_alu_op == PSME_ALU_OP_SUB)
-        && (f_alu_rd == PSME_ALU_RD_X || f_alu_rd == PSME_ALU_RD_Y || f_alu_rd == PSME_ALU_RD_R2 || f_alu_rd == PSME_ALU_RD_R3)
-        && (f_alu_ra == PSME_ALU_RA_X || f_alu_ra == PSME_ALU_RA_Y || f_alu_ra == PSME_ALU_RA_R2 || f_alu_ra == PSME_ALU_RA_R3)
-        && (f_alu_rb == PSME_ALU_RB_X || f_alu_rb == PSME_ALU_RB_Y || f_alu_rb == PSME_ALU_RB_R2 || f_alu_rb == PSME_ALU_RB_R3)
+        && (f_alu_rd == PSME_ALU_RD_X || f_alu_rd == PSME_ALU_RD_Y || f_alu_rd == PSME_ALU_RD_R2 || f_alu_rd == PSME_ALU_RD_R3 || f_alu_rd == PSME_ALU_RD_R4 || f_alu_rd == PSME_ALU_RD_R5 || f_alu_rd == PSME_ALU_RD_R6 || f_alu_rd == PSME_ALU_RD_R7)
+        && (f_alu_ra == PSME_ALU_RA_X || f_alu_ra == PSME_ALU_RA_Y || f_alu_ra == PSME_ALU_RA_R2 || f_alu_ra == PSME_ALU_RA_R3 || f_alu_ra == PSME_ALU_RA_R4 || f_alu_ra == PSME_ALU_RA_R5 || f_alu_ra == PSME_ALU_RA_R6 || f_alu_ra == PSME_ALU_RA_R7)
+        && (f_alu_rb == PSME_ALU_RB_X || f_alu_rb == PSME_ALU_RB_Y || f_alu_rb == PSME_ALU_RB_R2 || f_alu_rb == PSME_ALU_RB_R3 || f_alu_rb == PSME_ALU_RB_R4 || f_alu_rb == PSME_ALU_RB_R5 || f_alu_rb == PSME_ALU_RB_R6 || f_alu_rb == PSME_ALU_RB_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
     assign is_alui = ((instr & 32'hf8000000) == 32'h90000000)
         && (f_alui_op == PSME_ALUI_OP_AND || f_alui_op == PSME_ALUI_OP_OR || f_alui_op == PSME_ALUI_OP_XOR || f_alui_op == PSME_ALUI_OP_SHL || f_alui_op == PSME_ALUI_OP_SHR || f_alui_op == PSME_ALUI_OP_ADD || f_alui_op == PSME_ALUI_OP_SUB)
         && (f_alui_rd == PSME_ALUI_RD_X || f_alui_rd == PSME_ALUI_RD_Y || f_alui_rd == PSME_ALUI_RD_R2 || f_alui_rd == PSME_ALUI_RD_R3)
         && (f_alui_ra == PSME_ALUI_RA_X || f_alui_ra == PSME_ALUI_RA_Y || f_alui_ra == PSME_ALUI_RA_R2 || f_alui_ra == PSME_ALUI_RA_R3)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
+    assign is_mac = ((instr & 32'hf800fe00) == 32'h98000000)
+        && (f_alu_rd == PSME_ALU_RD_X || f_alu_rd == PSME_ALU_RD_Y || f_alu_rd == PSME_ALU_RD_R2 || f_alu_rd == PSME_ALU_RD_R3 || f_alu_rd == PSME_ALU_RD_R4 || f_alu_rd == PSME_ALU_RD_R5 || f_alu_rd == PSME_ALU_RD_R6 || f_alu_rd == PSME_ALU_RD_R7)
+        && (f_alu_ra == PSME_ALU_RA_X || f_alu_ra == PSME_ALU_RA_Y || f_alu_ra == PSME_ALU_RA_R2 || f_alu_ra == PSME_ALU_RA_R3 || f_alu_ra == PSME_ALU_RA_R4 || f_alu_ra == PSME_ALU_RA_R5 || f_alu_ra == PSME_ALU_RA_R6 || f_alu_ra == PSME_ALU_RA_R7)
+        && (f_alu_rb == PSME_ALU_RB_X || f_alu_rb == PSME_ALU_RB_Y || f_alu_rb == PSME_ALU_RB_R2 || f_alu_rb == PSME_ALU_RB_R3 || f_alu_rb == PSME_ALU_RB_R4 || f_alu_rb == PSME_ALU_RB_R5 || f_alu_rb == PSME_ALU_RB_R6 || f_alu_rb == PSME_ALU_RB_R7)
+        && (f_side_en != 1'd0 || (f_side_val == 5'd0));
 
     // Illegal: no instruction matched
-    assign is_illegal = ~(is_jmp | is_jmp_pin | is_jmp_osre | is_jmp_zero | is_jmp_nz | is_jmp_dec | is_jmp_eq | is_jmp_ne | is_jmp_match | is_jmp_pending | is_jmp_timeout | is_jmp_ltu | is_jmp_geu | is_jmp_lt | is_jmp_ge | is_jbit | is_wait_gpio | is_wait_pin | is_wait_irq | is_wait_jmppin | is_wait_ev | is_wait_evt | is_in | is_out | is_push | is_pull | is_mov | is_mov_to_mbox | is_mov_from_mbox | is_mov_rxfifo_y | is_mov_rxfifo | is_mov_osr_rxfifo_y | is_mov_osr_rxfifo | is_irq | is_set | is_movi | is_movhi | is_emit | is_alu | is_alui);
+    assign is_illegal = ~(is_jmp | is_jmp_pin | is_jmp_osre | is_jmp_zero | is_jmp_nz | is_jmp_dec | is_jmp_eq | is_jmp_ne | is_jmp_match | is_jmp_pending | is_jmp_timeout | is_jmp_ltu | is_jmp_geu | is_jmp_lt | is_jmp_ge | is_jbit | is_wait_gpio | is_wait_pin | is_wait_irq | is_wait_jmppin | is_wait_ev | is_wait_evt | is_in | is_out | is_push | is_pull | is_mov | is_mov_to_mbox | is_mov_from_mbox | is_mov_rxfifo_y | is_mov_rxfifo | is_mov_osr_rxfifo_y | is_mov_osr_rxfifo | is_irq | is_set | is_movi | is_movhi | is_emit | is_alu | is_alui | is_mac);
 
     // Program counter
     always_ff @(posedge clk or negedge rst_n) begin
@@ -652,7 +684,7 @@ assign instr      = force_exec ? forced_word : prog_word;
     // Exactly one instruction flag or is_illegal is set
 `ifndef SYNTHESIS
     always_comb begin
-        assert ($onehot({is_jmp, is_jmp_pin, is_jmp_osre, is_jmp_zero, is_jmp_nz, is_jmp_dec, is_jmp_eq, is_jmp_ne, is_jmp_match, is_jmp_pending, is_jmp_timeout, is_jmp_ltu, is_jmp_geu, is_jmp_lt, is_jmp_ge, is_jbit, is_wait_gpio, is_wait_pin, is_wait_irq, is_wait_jmppin, is_wait_ev, is_wait_evt, is_in, is_out, is_push, is_pull, is_mov, is_mov_to_mbox, is_mov_from_mbox, is_mov_rxfifo_y, is_mov_rxfifo, is_mov_osr_rxfifo_y, is_mov_osr_rxfifo, is_irq, is_set, is_movi, is_movhi, is_emit, is_alu, is_alui, is_illegal})) else $error("isa-scaffold: instr %h decodes to not exactly one flag", instr);
+        assert ($onehot({is_jmp, is_jmp_pin, is_jmp_osre, is_jmp_zero, is_jmp_nz, is_jmp_dec, is_jmp_eq, is_jmp_ne, is_jmp_match, is_jmp_pending, is_jmp_timeout, is_jmp_ltu, is_jmp_geu, is_jmp_lt, is_jmp_ge, is_jbit, is_wait_gpio, is_wait_pin, is_wait_irq, is_wait_jmppin, is_wait_ev, is_wait_evt, is_in, is_out, is_push, is_pull, is_mov, is_mov_to_mbox, is_mov_from_mbox, is_mov_rxfifo_y, is_mov_rxfifo, is_mov_osr_rxfifo_y, is_mov_osr_rxfifo, is_irq, is_set, is_movi, is_movhi, is_emit, is_alu, is_alui, is_mac, is_illegal})) else $error("isa-scaffold: instr %h decodes to not exactly one flag", instr);
     end
 `endif
 
@@ -679,12 +711,12 @@ function automatic logic [31:0] rev32(input logic [31:0] v);
     for (int i = 0; i < 32; i++) rev32[i] = v[31 - i];
 endfunction
 
-function automatic logic [1:0] reg_of_loc(input logic [3:0] loc);   // x y r2 r3 -> 0..3
+function automatic logic [2:0] reg_of_loc(input logic [3:0] loc);   // x y r2 r3 -> 0..3
     case (loc)
-        LOC_X:   reg_of_loc = 2'd0;
-        LOC_Y:   reg_of_loc = 2'd1;
-        LOC_R2:  reg_of_loc = 2'd2;
-        default: reg_of_loc = 2'd3;
+        LOC_X:   reg_of_loc = 3'd0;
+        LOC_Y:   reg_of_loc = 3'd1;
+        LOC_R2:  reg_of_loc = 3'd2;
+        default: reg_of_loc = 3'd3;
     endcase
 endfunction
 
@@ -752,7 +784,8 @@ logic [15:0] n_tcnt;
 logic [7:0]  n_last;
 logic        n_tmo;
 logic        rf_we;
-logic [1:0]  rf_wi;
+logic [2:0]  rf_wi;
+logic [15:0] n_mac_p;
 logic [31:0] rf_wd;
 logic        osr_written;
 
@@ -789,6 +822,8 @@ logic        ev_all;
 logic [7:0]  ev_mask;
 logic [31:0] alu_a, alu_b, alu_r;
 logic [2:0]  alu_op;
+logic [15:0] mac_prod;
+logic [31:0] mac_sum;
 
 // pin writes of this clock
 logic [7:0]  side_m, side_d;
@@ -802,7 +837,8 @@ always_comb begin
     n_delay = delay_cnt;  n_stalled = stalled;  n_force = force_exec;  n_force_cpu = force_cpu;
     n_fword = forced_word;  n_prog_stalled = prog_stalled;  n_tcnt = tcnt;  n_last = last_match;
     n_tmo = timeout_flag;
-    rf_we = 1'b0;  rf_wi = 2'd0;  rf_wd = 32'd0;
+    rf_we = 1'b0;  rf_wi = 3'd0;  rf_wd = 32'd0;
+    n_mac_p = mac_p;
     osr_written = 1'b0;
 
     done = 1'b0;  stall = 1'b0;  ill = 1'b0;
@@ -838,7 +874,7 @@ always_comb begin
     ev_hit  = ev_pending & ev_mask;
     ev_sat  = ev_all ? (ev_hit == ev_mask) : (ev_hit != 8'd0);
     alu_op = is_alu ? f_alu_op : f_alui_op;
-    alu_a  = is_alu ? rf[f_alu_ra] : rf[f_alui_ra];
+    alu_a  = is_alu ? rf[f_alu_ra] : rf[{1'b0, f_alui_ra}];
     alu_b  = is_alu ? rf[f_alu_rb] : {23'd0, f_imm9};
     case (alu_op)
         3'd0:    alu_r = alu_a & alu_b;
@@ -850,6 +886,11 @@ always_comb begin
         3'd6:    alu_r = alu_a - alu_b;                  // ra - rb, modulo 2^32, no borrow kept
         default: alu_r = 32'd0;                          // 7 is illegal (decode), never executed
     endcase
+    // mac, first tick: int8 x int8, both sign-extended to 16 bits (the product of two int8 values fits in 16 bits:
+    // -128 x -128 = 16384 is the largest, -128 x 127 the smallest)
+    mac_prod = {{8{rf[f_alu_ra][7]}}, rf[f_alu_ra][7:0]} * {{8{rf[f_alu_rb][7]}}, rf[f_alu_rb][7:0]};
+    // mac, second tick: rd + the sign-extended product of the first (modulo 2^32)
+    mac_sum = rf[f_alu_rd] + {{16{mac_p[15]}}, mac_p};
 
     if (dly)
         n_delay = delay_cnt - 5'd1;
@@ -864,23 +905,23 @@ always_comb begin
             if (is_jmp)         take = 1'b1;
             if (is_jmp_pin)     take = pin_in[cfg_jmp_pin[2:0]];
             if (is_jmp_osre)    take = (osc < pull_th);
-            if (is_jmp_zero)    take = (rf[f_ra] == 32'd0);
-            if (is_jmp_nz)      take = (rf[f_ra] != 32'd0);
+            if (is_jmp_zero)    take = (rf[{1'b0, f_ra}] == 32'd0);
+            if (is_jmp_nz)      take = (rf[{1'b0, f_ra}] != 32'd0);
             if (is_jmp_dec) begin
-                take  = (rf[f_ra] != 32'd0);
-                rf_we = 1'b1;  rf_wi = f_ra;  rf_wd = rf[f_ra] - 32'd1;   // decrement always
+                take  = (rf[{1'b0, f_ra}] != 32'd0);
+                rf_we = 1'b1;  rf_wi = {1'b0, f_ra};  rf_wd = rf[{1'b0, f_ra}] - 32'd1;   // decrement always
             end
-            if (is_jmp_eq)      take = (rf[f_ra] == rf[f_rb]);
-            if (is_jmp_ne)      take = (rf[f_ra] != rf[f_rb]);
+            if (is_jmp_eq)      take = (rf[{1'b0, f_ra}] == rf[{1'b0, f_rb}]);
+            if (is_jmp_ne)      take = (rf[{1'b0, f_ra}] != rf[{1'b0, f_rb}]);
             // compare jumps (req-psme-37): one tick, no register written
-            if (is_jmp_ltu)     take = (rf[f_ra] <  rf[f_rb]);
-            if (is_jmp_geu)     take = (rf[f_ra] >= rf[f_rb]);
-            if (is_jmp_lt)      take = ($signed(rf[f_ra]) <  $signed(rf[f_rb]));
-            if (is_jmp_ge)      take = ($signed(rf[f_ra]) >= $signed(rf[f_rb]));
+            if (is_jmp_ltu)     take = (rf[{1'b0, f_ra}] <  rf[{1'b0, f_rb}]);
+            if (is_jmp_geu)     take = (rf[{1'b0, f_ra}] >= rf[{1'b0, f_rb}]);
+            if (is_jmp_lt)      take = ($signed(rf[{1'b0, f_ra}]) <  $signed(rf[{1'b0, f_rb}]));
+            if (is_jmp_ge)      take = ($signed(rf[{1'b0, f_ra}]) >= $signed(rf[{1'b0, f_rb}]));
             if (is_jmp_match)   take = last_match[f_ev_k];
             if (is_jmp_pending) take = ev_pending[f_ev_k];
             if (is_jmp_timeout) take = timeout_flag;
-            if (is_jbit)        take = (rf[f_bit_ra][f_bit_n] == f_bit_pol);
+            if (is_jbit)        take = (rf[{1'b0, f_bit_ra}][f_bit_n] == f_bit_pol);
             pc_wr  = take;
             pc_tgt = f_addr;
             done   = 1'b1;
@@ -905,7 +946,7 @@ always_comb begin
                 ev_consume_mask = ev_all ? ev_mask : ev_hit;
                 n_last          = ev_all ? ev_mask : ev_hit;
                 n_tmo           = 1'b0;
-            end else if (is_wait_evt && ((!stalled && rf[f_t_reg][15:0] == 16'd0) || (stalled && tcnt == 16'd1))) begin
+            end else if (is_wait_evt && ((!stalled && rf[{1'b0, f_t_reg}][15:0] == 16'd0) || (stalled && tcnt == 16'd1))) begin
                 // deadline reached: give up, jump to the timeout target
                 done   = 1'b1;
                 pc_wr  = 1'b1;
@@ -915,7 +956,7 @@ always_comb begin
             end else begin
                 stall = 1'b1;
                 if (is_wait_evt)
-                    n_tcnt = stalled ? (tcnt - 16'd1) : rf[f_t_reg][15:0];
+                    n_tcnt = stalled ? (tcnt - 16'd1) : rf[{1'b0, f_t_reg}][15:0];
             end
             if (is_wait_evt) has_delay = 1'b0;
         end else if (is_in) begin
@@ -1083,8 +1124,19 @@ always_comb begin
         end else if (is_alu | is_alui) begin
             done  = 1'b1;
             rf_we = 1'b1;
-            rf_wi = is_alu ? f_alu_rd : f_alui_rd;
+            rf_wi = is_alu ? f_alu_rd : {1'b0, f_alui_rd};
             rf_wd = alu_r;
+        end else if (is_mac) begin
+            // ---------------- mac: tick 1 multiplies and stalls, tick 2 accumulates ----------------
+            if (!stalled) begin
+                stall   = 1'b1;
+                n_mac_p = mac_prod;
+            end else begin
+                done  = 1'b1;
+                rf_we = 1'b1;
+                rf_wi = f_alu_rd;
+                rf_wd = mac_sum;
+            end
         end else begin
             ill = 1'b1;                               // unreachable: is_illegal covers every other word
         end
@@ -1229,7 +1281,8 @@ assign oe_wdata  = (side_d & side_oe_m) | (ins_d & ins_oe_m & ~side_oe_m);
 // ============================================================================
 always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-        for (int i = 0; i < 4; i++) rf[i] <= 32'd0;
+        for (int i = 0; i < 8; i++) rf[i] <= 32'd0;
+        mac_p        <= 16'd0;
         isr          <= 32'd0;
         isc          <= 6'd0;
         osr          <= 32'd0;
@@ -1249,6 +1302,7 @@ always_ff @(posedge clk or negedge rst_n) begin
     end else begin
         emit         <= emit_c;
         if (rf_we) rf[rf_wi] <= rf_wd;
+        mac_p        <= n_mac_p;
         isr          <= n_isr;
         isc          <= n_isc;
         osr          <= n_osr;
@@ -1272,7 +1326,7 @@ always_ff @(posedge clk or negedge rst_n) begin
             sticky_mask <= 8'd0;
         end
 
-        // SM_RESTART: clear ISR, shift counters, delay, stall, forced word; keep PC, X, Y, R2, R3, OSR contents
+        // SM_RESTART: clear ISR, shift counters, delay, stall, forced word; keep PC, X, Y, R2-R7, OSR contents
         if (restart) begin
             isr          <= 32'd0;
             isc          <= 6'd0;
@@ -1285,7 +1339,8 @@ always_ff @(posedge clk or negedge rst_n) begin
         end
 
         // A new SMn_INSTR word: runs on the next clock; it replaces a pending forced word; the program's stall
-        // is kept and given back when the word completes
+        // is kept and given back when the word completes. A program stalled in a mac is not: its mac starts over
+        // after the word (the word may be a mac and overwrite mac_p)
         if (force_vld) begin
             force_exec  <= 1'b1;
             force_cpu   <= 1'b1;
@@ -1293,7 +1348,7 @@ always_ff @(posedge clk or negedge rst_n) begin
             stalled     <= 1'b0;
             // the program's stall after this clock: in n_prog_stalled while a forced word stays pending, else
             // in n_stalled (a forced word completing in this clock has already given it back)
-            if (restart)
+            if (restart || prog_is_mac)
                 prog_stalled <= 1'b0;
             else
                 prog_stalled <= n_force ? n_prog_stalled : n_stalled;
@@ -1311,13 +1366,17 @@ assign dbg_x        = rf[0];
 assign dbg_y        = rf[1];
 assign dbg_r2       = rf[2];
 assign dbg_r3       = rf[3];
+assign dbg_r4       = rf[4];
+assign dbg_r5       = rf[5];
+assign dbg_r6       = rf[6];
+assign dbg_r7       = rf[7];
 assign dbg_isr      = isr;
 assign dbg_osr      = osr;
 assign last_match_o = last_match;
 assign timeout_o    = timeout_flag;
 
 // DBG_STATE: ISR_COUNT 5:0, OSR_COUNT 13:8, STALL 18:16 (0 none, 1 wait, 2 pull / out on empty TX, 3 push / in on
-// full RX, 4 irq wait; 5-7 reserved), FORCED 20 (a forced / exec'd word is pending), DELAY 28:24
+// full RX, 4 irq wait, 5 mac between its ticks; 6-7 reserved), FORCED 20 (a forced / exec'd word is pending), DELAY 28:24
 logic [2:0] stall_kind;
 always_comb begin
     stall_kind = 3'd0;
@@ -1326,6 +1385,7 @@ always_comb begin
         else if (is_pull | is_out)   stall_kind = 3'd2;
         else if (is_push | is_in)    stall_kind = 3'd3;
         else if (is_irq)             stall_kind = 3'd4;
+        else if (is_mac)             stall_kind = 3'd5;
     end
     dbg_state = {3'd0, delay_cnt, 3'd0, force_exec, 1'b0, stall_kind, 2'd0, osc, 2'd0, isc};
 end

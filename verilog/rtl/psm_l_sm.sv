@@ -8,7 +8,7 @@
 //
 // Registers x, y, r2, r3 (32-bit; reg index 0..3). Bitwise only (and / or / xor / shr / shl), no delay, no
 // side-set. Stops on `halt` and on an illegal instruction (opcode 0, a reserved
-// value, a PC >= 64, a stage to a channel this SM does not own, a
+// value, a PC >= DEPTH, a stage cmpK with no channel of this SM at local K, a
 // shared-register write the hub refuses): illegal_stop / halt_stop are
 // combinational in the clock of the word, the block clears the SM's
 // CTRL.SMn_ENABLE bit and sets its sticky FDEBUG bit (one rule with PSM-E,
@@ -23,7 +23,7 @@
 `default_nettype none
 
 module psm_l_sm #(
-    parameter int DEPTH = 64
+    parameter int DEPTH = 128
 ) (
     input  wire         clk,
     input  wire         rst_n,
@@ -54,13 +54,15 @@ module psm_l_sm #(
     output logic [3:0]  stage_slot,
     output logic [15:0] stage_val,
     output logic        commit,
-    input  wire  [7:0]  own_mask,     // channels this SM owns
+    input  wire  [11:0] own_local,    // bit K: a channel this SM owns has local index K (stage cmpK legal)
 
     // mov sources
     input  wire  [15:0] src_counter,
     input  wire  [31:0] src_status,
     input  wire  [31:0] src_timestamp,
-    input  wire  [15:0] src_levels,
+    input  wire  [23:0] src_levels,   // the 24 registered channel levels
+    input  wire  [23:0] src_forced,   // the 24 channels forced by the latches
+    input  wire  [23:0] src_oe,       // the 24 registered output enables
 
     // CPU-visible flags (shared by the block)
     output logic        irqf_set,
@@ -94,7 +96,7 @@ module psm_l_sm #(
     logic [15:0] instr;
     logic [15:0] word_at_pc;
     // Unbuilt addresses (PC >= DEPTH) read as 0 = illegal.
-    assign word_at_pc = (pc >= 7'(DEPTH)) ? 16'h0000 : instr_in;
+    assign word_at_pc = (32'(pc) >= DEPTH) ? 16'h0000 : instr_in;
     // The program store has no reset (owner 2026-12-01): an unwritten word is undefined (X in simulation). The
     // decode sees the word only in a clock the SM executes (run, no SM_RESTART); else it decodes 0 (illegal, never
     // executed: the execute block checks restart / run first), so no state of a stopped SM, and none of its data
@@ -166,10 +168,12 @@ module psm_l_sm #(
     localparam logic [3:0] PSML_MOV_SRC_X = 4'd1;
     localparam logic [3:0] PSML_MOV_SRC_Y = 4'd2;
     localparam logic [3:0] PSML_MOV_SRC_NULL = 4'd3;
+    localparam logic [3:0] PSML_MOV_SRC_OE = 4'd4;
     localparam logic [3:0] PSML_MOV_SRC_R2 = 4'd8;
     localparam logic [3:0] PSML_MOV_SRC_R3 = 4'd9;
     localparam logic [3:0] PSML_MOV_SRC_STATUS = 4'd10;
     localparam logic [3:0] PSML_MOV_SRC_TIMESTAMP = 4'd11;
+    localparam logic [3:0] PSML_MOV_SRC_FORCED = 4'd12;
     localparam logic [3:0] PSML_MOV_SRC_COUNTER = 4'd13;
     localparam logic [3:0] PSML_MOV_SRC_PENDING = 4'd14;
     localparam logic [3:0] PSML_MOV_SRC_LEVELS = 4'd15;
@@ -196,8 +200,13 @@ module psm_l_sm #(
     localparam logic [3:0] PSML_SLOT_CMP5 = 4'd6;
     localparam logic [3:0] PSML_SLOT_CMP6 = 4'd7;
     localparam logic [3:0] PSML_SLOT_CMP7 = 4'd8;
-    localparam logic [3:0] PSML_SLOT_ADC_PHASE = 4'd9;
-    localparam logic [3:0] PSML_SLOT_MODE = 4'd10;
+    localparam logic [3:0] PSML_SLOT_CMP8 = 4'd9;
+    localparam logic [3:0] PSML_SLOT_CMP9 = 4'd10;
+    localparam logic [3:0] PSML_SLOT_CMP10 = 4'd11;
+    localparam logic [3:0] PSML_SLOT_CMP11 = 4'd12;
+    localparam logic [3:0] PSML_SLOT_ADC_PHASE = 4'd13;
+    localparam logic [3:0] PSML_SLOT_MODE_LO = 4'd14;
+    localparam logic [3:0] PSML_SLOT_MODE_HI = 4'd15;
     localparam logic [1:0] PSML_STAGE_R_X = 2'd0;
     localparam logic [1:0] PSML_STAGE_R_Y = 2'd1;
     localparam logic [1:0] PSML_STAGE_R_R2 = 2'd2;
@@ -309,7 +318,7 @@ module psm_l_sm #(
         && (f_irq_clear == PSML_IRQ_CLEAR_SET || f_irq_clear == PSML_IRQ_CLEAR_CLEAR);
     assign is_mov = ((instr & 16'hff00) == 16'h7000)
         && (f_mov_dest == PSML_MOV_DEST_X || f_mov_dest == PSML_MOV_DEST_Y || f_mov_dest == PSML_MOV_DEST_R2 || f_mov_dest == PSML_MOV_DEST_R3)
-        && (f_mov_src == PSML_MOV_SRC_X || f_mov_src == PSML_MOV_SRC_Y || f_mov_src == PSML_MOV_SRC_NULL || f_mov_src == PSML_MOV_SRC_R2 || f_mov_src == PSML_MOV_SRC_R3 || f_mov_src == PSML_MOV_SRC_STATUS || f_mov_src == PSML_MOV_SRC_TIMESTAMP || f_mov_src == PSML_MOV_SRC_COUNTER || f_mov_src == PSML_MOV_SRC_PENDING || f_mov_src == PSML_MOV_SRC_LEVELS);
+        && (f_mov_src == PSML_MOV_SRC_X || f_mov_src == PSML_MOV_SRC_Y || f_mov_src == PSML_MOV_SRC_NULL || f_mov_src == PSML_MOV_SRC_OE || f_mov_src == PSML_MOV_SRC_R2 || f_mov_src == PSML_MOV_SRC_R3 || f_mov_src == PSML_MOV_SRC_STATUS || f_mov_src == PSML_MOV_SRC_TIMESTAMP || f_mov_src == PSML_MOV_SRC_FORCED || f_mov_src == PSML_MOV_SRC_COUNTER || f_mov_src == PSML_MOV_SRC_PENDING || f_mov_src == PSML_MOV_SRC_LEVELS);
     assign is_mov_from_mbox = ((instr & 16'hf8fc) == 16'h7800)
         && (f_mb_r == PSML_MB_R_X || f_mb_r == PSML_MB_R_Y || f_mb_r == PSML_MB_R_R2 || f_mb_r == PSML_MB_R_R3);
     assign is_mov_to_mbox = ((instr & 16'hf8fc) == 16'h7804)
@@ -325,7 +334,7 @@ module psm_l_sm #(
     assign is_push_else = ((instr & 16'hfe00) == 16'ha200)
         && (f_fifo_r == PSML_FIFO_R_X || f_fifo_r == PSML_FIFO_R_Y || f_fifo_r == PSML_FIFO_R_R2 || f_fifo_r == PSML_FIFO_R_R3);
     assign is_stage = ((instr & 16'hffc0) == 16'hb000)
-        && (f_slot == PSML_SLOT_PERIOD || f_slot == PSML_SLOT_CMP0 || f_slot == PSML_SLOT_CMP1 || f_slot == PSML_SLOT_CMP2 || f_slot == PSML_SLOT_CMP3 || f_slot == PSML_SLOT_CMP4 || f_slot == PSML_SLOT_CMP5 || f_slot == PSML_SLOT_CMP6 || f_slot == PSML_SLOT_CMP7 || f_slot == PSML_SLOT_ADC_PHASE || f_slot == PSML_SLOT_MODE)
+        && (f_slot == PSML_SLOT_PERIOD || f_slot == PSML_SLOT_CMP0 || f_slot == PSML_SLOT_CMP1 || f_slot == PSML_SLOT_CMP2 || f_slot == PSML_SLOT_CMP3 || f_slot == PSML_SLOT_CMP4 || f_slot == PSML_SLOT_CMP5 || f_slot == PSML_SLOT_CMP6 || f_slot == PSML_SLOT_CMP7 || f_slot == PSML_SLOT_CMP8 || f_slot == PSML_SLOT_CMP9 || f_slot == PSML_SLOT_CMP10 || f_slot == PSML_SLOT_CMP11 || f_slot == PSML_SLOT_ADC_PHASE || f_slot == PSML_SLOT_MODE_LO || f_slot == PSML_SLOT_MODE_HI)
         && (f_stage_r == PSML_STAGE_R_X || f_stage_r == PSML_STAGE_R_Y || f_stage_r == PSML_STAGE_R_R2 || f_stage_r == PSML_STAGE_R_R3);
     assign is_commit = ((instr & 16'hffff) == 16'hc000);
     assign is_halt = ((instr & 16'hffff) == 16'hc001);
@@ -389,9 +398,11 @@ module psm_l_sm #(
             4'd9:    mov_val = r[3];
             4'd10:   mov_val = src_status;
             4'd11:   mov_val = src_timestamp;
+            4'd4:    mov_val = {8'b0, src_oe};
+            4'd12:   mov_val = {8'b0, src_forced};
             4'd13:   mov_val = {16'b0, src_counter};
             4'd14:   mov_val = {24'b0, ev_pending};
-            4'd15:   mov_val = {16'b0, src_levels};
+            4'd15:   mov_val = {8'b0, src_levels};
             default: mov_val = 32'h0;            // null (3); others are illegal
         endcase
     end
@@ -406,11 +417,11 @@ module psm_l_sm #(
     logic [15:0] tcnt;
     assign tcnt_o = tcnt;
 
-    // stage of a compare slot to a channel not owned: illegal
+    // stage cmpK (slot 1-12, K = slot - 1) with no channel of this SM at local K: illegal (req-psml-22);
+    // period, adc_phase, mode_lo and mode_hi are always legal
     wire [3:0] stage_m1     = f_slot - 4'd1;
-    wire       stage_is_cmp = (f_slot >= 4'd1) && (f_slot <= 4'd8);
-    wire       stage_bad    = stage_is_cmp && !own_mask[stage_m1[2:0]];
-    wire       _unused_sm   = &{1'b0, stage_m1[3]};
+    wire       stage_is_cmp = (f_slot >= 4'd1) && (f_slot <= 4'd12);
+    wire       stage_bad    = stage_is_cmp && !own_local[stage_m1];
 
     wire active = run;
 

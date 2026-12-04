@@ -217,16 +217,6 @@ module main_crossbar (
     input  wire s_psml0_hready,
     input  wire s_psml0_hresp,
 
-    // slave psml1 (psm_l) 0x50400000 + 0x1000
-    output wire [31:0] s_psml1_haddr,
-    output wire s_psml1_hwrite,
-    output wire [1:0] s_psml1_htrans,
-    output wire [2:0] s_psml1_hsize,
-    output wire [31:0] s_psml1_hwdata,
-    input  wire [31:0] s_psml1_hrdata,
-    input  wire s_psml1_hready,
-    input  wire s_psml1_hresp,
-
     // slave psmshr0 (psm_shr) 0x50500000 + 0x1000
     output wire [31:0] s_psmshr0_haddr,
     output wire s_psmshr0_hwrite,
@@ -256,26 +246,26 @@ module main_crossbar (
     // hw-proj: GENERATE BEGIN
 
     // Signals shared by the parts below
-    wire [15:0][31:0] dec_core0_data_haddr;          // decoder of core0.data: slave side, one entry per reachable slave
-    wire [15:0]       dec_core0_data_hwrite;
-    wire [15:0][1:0]  dec_core0_data_htrans;
-    wire [15:0][2:0]  dec_core0_data_hsize;
-    wire [15:0][31:0] dec_core0_data_hwdata;
-    wire [15:0][31:0] dec_core0_data_hrdata;
-    wire [15:0]       dec_core0_data_hready;
-    wire [15:0]       dec_core0_data_hresp;
-    wire [15:0]       dec_core0_data_gnt;
-    wire [15:0]       dec_core0_data_hexcl;
-    wire [15:0][31:0] dec_core1_data_haddr;          // decoder of core1.data: slave side, one entry per reachable slave
-    wire [15:0]       dec_core1_data_hwrite;
-    wire [15:0][1:0]  dec_core1_data_htrans;
-    wire [15:0][2:0]  dec_core1_data_hsize;
-    wire [15:0][31:0] dec_core1_data_hwdata;
-    wire [15:0][31:0] dec_core1_data_hrdata;
-    wire [15:0]       dec_core1_data_hready;
-    wire [15:0]       dec_core1_data_hresp;
-    wire [15:0]       dec_core1_data_gnt;
-    wire [15:0]       dec_core1_data_hexcl;
+    wire [14:0][31:0] dec_core0_data_haddr;          // decoder of core0.data: slave side, one entry per reachable slave
+    wire [14:0]       dec_core0_data_hwrite;
+    wire [14:0][1:0]  dec_core0_data_htrans;
+    wire [14:0][2:0]  dec_core0_data_hsize;
+    wire [14:0][31:0] dec_core0_data_hwdata;
+    wire [14:0][31:0] dec_core0_data_hrdata;
+    wire [14:0]       dec_core0_data_hready;
+    wire [14:0]       dec_core0_data_hresp;
+    wire [14:0]       dec_core0_data_gnt;
+    wire [14:0]       dec_core0_data_hexcl;
+    wire [14:0][31:0] dec_core1_data_haddr;          // decoder of core1.data: slave side, one entry per reachable slave
+    wire [14:0]       dec_core1_data_hwrite;
+    wire [14:0][1:0]  dec_core1_data_htrans;
+    wire [14:0][2:0]  dec_core1_data_hsize;
+    wire [14:0][31:0] dec_core1_data_hwdata;
+    wire [14:0][31:0] dec_core1_data_hrdata;
+    wire [14:0]       dec_core1_data_hready;
+    wire [14:0]       dec_core1_data_hresp;
+    wire [14:0]       dec_core1_data_gnt;
+    wire [14:0]       dec_core1_data_hexcl;
     wire [9:0][31:0]  dec_core0_instruction_haddr;   // decoder of core0.instruction: slave side, one entry per reachable slave
     wire [9:0]        dec_core0_instruction_hwrite;
     wire [9:0][1:0]   dec_core0_instruction_htrans;
@@ -294,15 +284,15 @@ module main_crossbar (
     wire [9:0]        dec_core1_instruction_hready;
     wire [9:0]        dec_core1_instruction_hresp;
     wire [9:0]        dec_core1_instruction_gnt;
-    wire [15:0][31:0] dec_dma0_mem_haddr;            // decoder of dma0.mem: slave side, one entry per reachable slave
-    wire [15:0]       dec_dma0_mem_hwrite;
-    wire [15:0][1:0]  dec_dma0_mem_htrans;
-    wire [15:0][2:0]  dec_dma0_mem_hsize;
-    wire [15:0][31:0] dec_dma0_mem_hwdata;
-    wire [15:0][31:0] dec_dma0_mem_hrdata;
-    wire [15:0]       dec_dma0_mem_hready;
-    wire [15:0]       dec_dma0_mem_hresp;
-    wire [15:0]       dec_dma0_mem_gnt;
+    wire [14:0][31:0] dec_dma0_mem_haddr;            // decoder of dma0.mem: slave side, one entry per reachable slave
+    wire [14:0]       dec_dma0_mem_hwrite;
+    wire [14:0][1:0]  dec_dma0_mem_htrans;
+    wire [14:0][2:0]  dec_dma0_mem_hsize;
+    wire [14:0][31:0] dec_dma0_mem_hwdata;
+    wire [14:0][31:0] dec_dma0_mem_hrdata;
+    wire [14:0]       dec_dma0_mem_hready;
+    wire [14:0]       dec_dma0_mem_hresp;
+    wire [14:0]       dec_dma0_mem_gnt;
     wire [2:0][31:0]  dec_mlacc0_mem_haddr;          // decoder of mlacc0.mem: slave side, one entry per reachable slave
     wire [2:0]        dec_mlacc0_mem_hwrite;
     wire [2:0][1:0]   dec_mlacc0_mem_htrans;
@@ -312,15 +302,15 @@ module main_crossbar (
     wire [2:0]        dec_mlacc0_mem_hready;
     wire [2:0]        dec_mlacc0_mem_hresp;
     wire [2:0]        dec_mlacc0_mem_gnt;
-    wire [13:0][31:0] dec_sba0_mem_haddr;            // decoder of sba0.mem: slave side, one entry per reachable slave
-    wire [13:0]       dec_sba0_mem_hwrite;
-    wire [13:0][1:0]  dec_sba0_mem_htrans;
-    wire [13:0][2:0]  dec_sba0_mem_hsize;
-    wire [13:0][31:0] dec_sba0_mem_hwdata;
-    wire [13:0][31:0] dec_sba0_mem_hrdata;
-    wire [13:0]       dec_sba0_mem_hready;
-    wire [13:0]       dec_sba0_mem_hresp;
-    wire [13:0]       dec_sba0_mem_gnt;
+    wire [12:0][31:0] dec_sba0_mem_haddr;            // decoder of sba0.mem: slave side, one entry per reachable slave
+    wire [12:0]       dec_sba0_mem_hwrite;
+    wire [12:0][1:0]  dec_sba0_mem_htrans;
+    wire [12:0][2:0]  dec_sba0_mem_hsize;
+    wire [12:0][31:0] dec_sba0_mem_hwdata;
+    wire [12:0][31:0] dec_sba0_mem_hrdata;
+    wire [12:0]       dec_sba0_mem_hready;
+    wire [12:0]       dec_sba0_mem_hresp;
+    wire [12:0]       dec_sba0_mem_gnt;
     wire [4:0][31:0]  mux_rom0_haddr;                // mux of rom0: master side, one entry per master, priority order
     wire [4:0]        mux_rom0_hwrite;
     wire [4:0][1:0]   mux_rom0_htrans;
@@ -463,15 +453,6 @@ module main_crossbar (
     wire [3:0]        mux_psml0_hready;
     wire [3:0]        mux_psml0_hresp;
     wire [3:0]        mux_psml0_gnt;
-    wire [3:0][31:0]  mux_psml1_haddr;               // mux of psml1: master side, one entry per master, priority order
-    wire [3:0]        mux_psml1_hwrite;
-    wire [3:0][1:0]   mux_psml1_htrans;
-    wire [3:0][2:0]   mux_psml1_hsize;
-    wire [3:0][31:0]  mux_psml1_hwdata;
-    wire [3:0][31:0]  mux_psml1_hrdata;
-    wire [3:0]        mux_psml1_hready;
-    wire [3:0]        mux_psml1_hresp;
-    wire [3:0]        mux_psml1_gnt;
     wire [3:0][31:0]  mux_psmshr0_haddr;             // mux of psmshr0: master side, one entry per master, priority order
     wire [3:0]        mux_psmshr0_hwrite;
     wire [3:0][1:0]   mux_psmshr0_htrans;
@@ -989,27 +970,6 @@ module main_crossbar (
         .s_hready(s_psml0_hready),
         .s_hresp(s_psml0_hresp)
     );
-    main_crossbar_psml1_mux u_mux_psml1 (
-        .clk(clk),
-        .rst_n(rst_n),
-        .m_haddr(mux_psml1_haddr),
-        .m_hwrite(mux_psml1_hwrite),
-        .m_htrans(mux_psml1_htrans),
-        .m_hsize(mux_psml1_hsize),
-        .m_hwdata(mux_psml1_hwdata),
-        .m_hrdata(mux_psml1_hrdata),
-        .m_hready(mux_psml1_hready),
-        .m_hresp(mux_psml1_hresp),
-        .m_gnt(mux_psml1_gnt),
-        .s_haddr(s_psml1_haddr),
-        .s_hwrite(s_psml1_hwrite),
-        .s_htrans(s_psml1_htrans),
-        .s_hsize(s_psml1_hsize),
-        .s_hwdata(s_psml1_hwdata),
-        .s_hrdata(s_psml1_hrdata),
-        .s_hready(s_psml1_hready),
-        .s_hresp(s_psml1_hresp)
-    );
     main_crossbar_psmshr0_mux u_mux_psmshr0 (
         .clk(clk),
         .rst_n(rst_n),
@@ -1187,27 +1147,16 @@ module main_crossbar (
     assign dec_core0_data_hresp[13]  = mux_psml0_hresp[0];
     assign dec_core0_data_gnt[13]    = mux_psml0_gnt[0];
 
-    // core0.data -> psml1   (decoder slave 14, mux master 0)
-    assign mux_psml1_haddr[0]  = dec_core0_data_haddr[14];
-    assign mux_psml1_hwrite[0] = dec_core0_data_hwrite[14];
-    assign mux_psml1_htrans[0] = dec_core0_data_htrans[14];
-    assign mux_psml1_hsize[0]  = dec_core0_data_hsize[14];
-    assign mux_psml1_hwdata[0] = dec_core0_data_hwdata[14];
-    assign dec_core0_data_hrdata[14] = mux_psml1_hrdata[0];
-    assign dec_core0_data_hready[14] = mux_psml1_hready[0];
-    assign dec_core0_data_hresp[14]  = mux_psml1_hresp[0];
-    assign dec_core0_data_gnt[14]    = mux_psml1_gnt[0];
-
-    // core0.data -> psmshr0   (decoder slave 15, mux master 0)
-    assign mux_psmshr0_haddr[0]  = dec_core0_data_haddr[15];
-    assign mux_psmshr0_hwrite[0] = dec_core0_data_hwrite[15];
-    assign mux_psmshr0_htrans[0] = dec_core0_data_htrans[15];
-    assign mux_psmshr0_hsize[0]  = dec_core0_data_hsize[15];
-    assign mux_psmshr0_hwdata[0] = dec_core0_data_hwdata[15];
-    assign dec_core0_data_hrdata[15] = mux_psmshr0_hrdata[0];
-    assign dec_core0_data_hready[15] = mux_psmshr0_hready[0];
-    assign dec_core0_data_hresp[15]  = mux_psmshr0_hresp[0];
-    assign dec_core0_data_gnt[15]    = mux_psmshr0_gnt[0];
+    // core0.data -> psmshr0   (decoder slave 14, mux master 0)
+    assign mux_psmshr0_haddr[0]  = dec_core0_data_haddr[14];
+    assign mux_psmshr0_hwrite[0] = dec_core0_data_hwrite[14];
+    assign mux_psmshr0_htrans[0] = dec_core0_data_htrans[14];
+    assign mux_psmshr0_hsize[0]  = dec_core0_data_hsize[14];
+    assign mux_psmshr0_hwdata[0] = dec_core0_data_hwdata[14];
+    assign dec_core0_data_hrdata[14] = mux_psmshr0_hrdata[0];
+    assign dec_core0_data_hready[14] = mux_psmshr0_hready[0];
+    assign dec_core0_data_hresp[14]  = mux_psmshr0_hresp[0];
+    assign dec_core0_data_gnt[14]    = mux_psmshr0_gnt[0];
 
     // core1.data -> rom0   (decoder slave 0, mux master 1)
     assign mux_rom0_haddr[1]  = dec_core1_data_haddr[0];
@@ -1363,27 +1312,16 @@ module main_crossbar (
     assign dec_core1_data_hresp[13]  = mux_psml0_hresp[1];
     assign dec_core1_data_gnt[13]    = mux_psml0_gnt[1];
 
-    // core1.data -> psml1   (decoder slave 14, mux master 1)
-    assign mux_psml1_haddr[1]  = dec_core1_data_haddr[14];
-    assign mux_psml1_hwrite[1] = dec_core1_data_hwrite[14];
-    assign mux_psml1_htrans[1] = dec_core1_data_htrans[14];
-    assign mux_psml1_hsize[1]  = dec_core1_data_hsize[14];
-    assign mux_psml1_hwdata[1] = dec_core1_data_hwdata[14];
-    assign dec_core1_data_hrdata[14] = mux_psml1_hrdata[1];
-    assign dec_core1_data_hready[14] = mux_psml1_hready[1];
-    assign dec_core1_data_hresp[14]  = mux_psml1_hresp[1];
-    assign dec_core1_data_gnt[14]    = mux_psml1_gnt[1];
-
-    // core1.data -> psmshr0   (decoder slave 15, mux master 1)
-    assign mux_psmshr0_haddr[1]  = dec_core1_data_haddr[15];
-    assign mux_psmshr0_hwrite[1] = dec_core1_data_hwrite[15];
-    assign mux_psmshr0_htrans[1] = dec_core1_data_htrans[15];
-    assign mux_psmshr0_hsize[1]  = dec_core1_data_hsize[15];
-    assign mux_psmshr0_hwdata[1] = dec_core1_data_hwdata[15];
-    assign dec_core1_data_hrdata[15] = mux_psmshr0_hrdata[1];
-    assign dec_core1_data_hready[15] = mux_psmshr0_hready[1];
-    assign dec_core1_data_hresp[15]  = mux_psmshr0_hresp[1];
-    assign dec_core1_data_gnt[15]    = mux_psmshr0_gnt[1];
+    // core1.data -> psmshr0   (decoder slave 14, mux master 1)
+    assign mux_psmshr0_haddr[1]  = dec_core1_data_haddr[14];
+    assign mux_psmshr0_hwrite[1] = dec_core1_data_hwrite[14];
+    assign mux_psmshr0_htrans[1] = dec_core1_data_htrans[14];
+    assign mux_psmshr0_hsize[1]  = dec_core1_data_hsize[14];
+    assign mux_psmshr0_hwdata[1] = dec_core1_data_hwdata[14];
+    assign dec_core1_data_hrdata[14] = mux_psmshr0_hrdata[1];
+    assign dec_core1_data_hready[14] = mux_psmshr0_hready[1];
+    assign dec_core1_data_hresp[14]  = mux_psmshr0_hresp[1];
+    assign dec_core1_data_gnt[14]    = mux_psmshr0_gnt[1];
 
     // core0.instruction -> rom0   (decoder slave 0, mux master 2)
     assign mux_rom0_haddr[2]  = dec_core0_instruction_haddr[0];
@@ -1759,27 +1697,16 @@ module main_crossbar (
     assign dec_dma0_mem_hresp[13]  = mux_psml0_hresp[2];
     assign dec_dma0_mem_gnt[13]    = mux_psml0_gnt[2];
 
-    // dma0.mem -> psml1   (decoder slave 14, mux master 2)
-    assign mux_psml1_haddr[2]  = dec_dma0_mem_haddr[14];
-    assign mux_psml1_hwrite[2] = dec_dma0_mem_hwrite[14];
-    assign mux_psml1_htrans[2] = dec_dma0_mem_htrans[14];
-    assign mux_psml1_hsize[2]  = dec_dma0_mem_hsize[14];
-    assign mux_psml1_hwdata[2] = dec_dma0_mem_hwdata[14];
-    assign dec_dma0_mem_hrdata[14] = mux_psml1_hrdata[2];
-    assign dec_dma0_mem_hready[14] = mux_psml1_hready[2];
-    assign dec_dma0_mem_hresp[14]  = mux_psml1_hresp[2];
-    assign dec_dma0_mem_gnt[14]    = mux_psml1_gnt[2];
-
-    // dma0.mem -> psmshr0   (decoder slave 15, mux master 2)
-    assign mux_psmshr0_haddr[2]  = dec_dma0_mem_haddr[15];
-    assign mux_psmshr0_hwrite[2] = dec_dma0_mem_hwrite[15];
-    assign mux_psmshr0_htrans[2] = dec_dma0_mem_htrans[15];
-    assign mux_psmshr0_hsize[2]  = dec_dma0_mem_hsize[15];
-    assign mux_psmshr0_hwdata[2] = dec_dma0_mem_hwdata[15];
-    assign dec_dma0_mem_hrdata[15] = mux_psmshr0_hrdata[2];
-    assign dec_dma0_mem_hready[15] = mux_psmshr0_hready[2];
-    assign dec_dma0_mem_hresp[15]  = mux_psmshr0_hresp[2];
-    assign dec_dma0_mem_gnt[15]    = mux_psmshr0_gnt[2];
+    // dma0.mem -> psmshr0   (decoder slave 14, mux master 2)
+    assign mux_psmshr0_haddr[2]  = dec_dma0_mem_haddr[14];
+    assign mux_psmshr0_hwrite[2] = dec_dma0_mem_hwrite[14];
+    assign mux_psmshr0_htrans[2] = dec_dma0_mem_htrans[14];
+    assign mux_psmshr0_hsize[2]  = dec_dma0_mem_hsize[14];
+    assign mux_psmshr0_hwdata[2] = dec_dma0_mem_hwdata[14];
+    assign dec_dma0_mem_hrdata[14] = mux_psmshr0_hrdata[2];
+    assign dec_dma0_mem_hready[14] = mux_psmshr0_hready[2];
+    assign dec_dma0_mem_hresp[14]  = mux_psmshr0_hresp[2];
+    assign dec_dma0_mem_gnt[14]    = mux_psmshr0_gnt[2];
 
     // mlacc0.mem -> xip   (decoder slave 0, mux master 5)
     assign mux_xip_haddr[5]  = dec_mlacc0_mem_haddr[0];
@@ -1946,27 +1873,16 @@ module main_crossbar (
     assign dec_sba0_mem_hresp[11]  = mux_psml0_hresp[3];
     assign dec_sba0_mem_gnt[11]    = mux_psml0_gnt[3];
 
-    // sba0.mem -> psml1   (decoder slave 12, mux master 3)
-    assign mux_psml1_haddr[3]  = dec_sba0_mem_haddr[12];
-    assign mux_psml1_hwrite[3] = dec_sba0_mem_hwrite[12];
-    assign mux_psml1_htrans[3] = dec_sba0_mem_htrans[12];
-    assign mux_psml1_hsize[3]  = dec_sba0_mem_hsize[12];
-    assign mux_psml1_hwdata[3] = dec_sba0_mem_hwdata[12];
-    assign dec_sba0_mem_hrdata[12] = mux_psml1_hrdata[3];
-    assign dec_sba0_mem_hready[12] = mux_psml1_hready[3];
-    assign dec_sba0_mem_hresp[12]  = mux_psml1_hresp[3];
-    assign dec_sba0_mem_gnt[12]    = mux_psml1_gnt[3];
-
-    // sba0.mem -> psmshr0   (decoder slave 13, mux master 3)
-    assign mux_psmshr0_haddr[3]  = dec_sba0_mem_haddr[13];
-    assign mux_psmshr0_hwrite[3] = dec_sba0_mem_hwrite[13];
-    assign mux_psmshr0_htrans[3] = dec_sba0_mem_htrans[13];
-    assign mux_psmshr0_hsize[3]  = dec_sba0_mem_hsize[13];
-    assign mux_psmshr0_hwdata[3] = dec_sba0_mem_hwdata[13];
-    assign dec_sba0_mem_hrdata[13] = mux_psmshr0_hrdata[3];
-    assign dec_sba0_mem_hready[13] = mux_psmshr0_hready[3];
-    assign dec_sba0_mem_hresp[13]  = mux_psmshr0_hresp[3];
-    assign dec_sba0_mem_gnt[13]    = mux_psmshr0_gnt[3];
+    // sba0.mem -> psmshr0   (decoder slave 12, mux master 3)
+    assign mux_psmshr0_haddr[3]  = dec_sba0_mem_haddr[12];
+    assign mux_psmshr0_hwrite[3] = dec_sba0_mem_hwrite[12];
+    assign mux_psmshr0_htrans[3] = dec_sba0_mem_htrans[12];
+    assign mux_psmshr0_hsize[3]  = dec_sba0_mem_hsize[12];
+    assign mux_psmshr0_hwdata[3] = dec_sba0_mem_hwdata[12];
+    assign dec_sba0_mem_hrdata[12] = mux_psmshr0_hrdata[3];
+    assign dec_sba0_mem_hready[12] = mux_psmshr0_hready[3];
+    assign dec_sba0_mem_hresp[12]  = mux_psmshr0_hresp[3];
+    assign dec_sba0_mem_gnt[12]    = mux_psmshr0_gnt[3];
 
     // Exclusive monitor: the verdict on each presented request
     // the word of each writer's presented request, and whether its write lands on an exclusive slave this cycle
