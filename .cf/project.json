@@ -1,11 +1,12 @@
 {
   "project": {
-    "name": "rxpsm32",
+    "name": "RXPSM32",
     "type": "openframe",
     "user": "unknown",
     "version": "1",
     "user_project_wrapper_hash": "",
     "submission_state": "Draft",
-    "github_repo_url": "https://github.com/Auresol/rxpsm32"
+    "github_repo_url": "https://github.com/Auresol/rxpsm32",
+    "platform_project_id": "3089584d-41a8-4366-aa9a-c62b53e4e068"
   }
 }
