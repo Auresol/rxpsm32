@@ -13,18 +13,21 @@ jumper. The embedded ADC is the fixed macro. The watchdog reset deadlock fix lan
 after this RTL revision.
 
 - GDS: `gds/openframe_project_wrapper.gds.gz`. SHA-256 of the uncompressed file:
-  `be0d3a0453adc460e5ca4491ad52401df169f25cd9a4a597572254423f7e922b`.
+  `4c4a378ce30b505f1192230cd53830775ee8edb2b2d053297eeeaf622afa90c5`.
 - Powered netlist: `verilog/gl/openframe_project_wrapper.v`. SHA-256:
   `994981aaef4c70c8e31ecf1627fb0038d3dbed7d7f96f4c032d30535be64bd32`.
 - LVS and OEB config: `lvs/openframe_project_wrapper/lvs_config.json`. It uses
   SRAM22 pin-only models to check top-level connections. Upstream SRAM22 transistor
   netlists are in `spi/lvs/`.
-- The GDS includes the ADC and oscillator macro power-landing ECO. ChipFoundry
-  targeted BEOL found zero markers across all six checked windows. The repair
-  cleared 234 met5 width markers and two met3 area markers on the prior GDS.
-- The previous Base VarA GDS passed ChipFoundry Top Cell and XOR, OpenROAD
-  antenna, local checks of the earlier edits, and ADC-only FEOL. Full-chip BEOL,
-  FEOL, LVS, and OEB are pending for the revised GDS.
+- The GDS includes the ADC and oscillator power-landing repairs. The oscillator
+  ground strap and five vias were aligned to the 5 nm manufacturing grid.
+  ChipFoundry targeted BEOL returned zero markers across six windows. The oscillator
+  window also returned zero off-grid and FEOL markers, and the local ground-path
+  connectivity audit passed.
+- The previous GDS passed ChipFoundry Top Cell, XOR, metal density, pin label,
+  zero-area, spike, and illegal-cell-name checks. All 77,436 FEOL markers on
+  that GDS traced to internal SRAM22 cells. Full-chip checks on the revised
+  GDS are running in `base-varA-all-surface-cf-signoff-r2`.
 
 ## Previous baseline: fanout VarA, south-block
 
