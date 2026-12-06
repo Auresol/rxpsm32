@@ -28,6 +28,11 @@ after this RTL revision.
   zero-area, spike, and illegal-cell-name checks. All 77,436 FEOL markers on
   that GDS traced to internal SRAM22 cells. Full-chip checks on the revised
   GDS are running in `base-varA-all-surface-cf-signoff-r2`.
+- The earlier [Base VarA OEB report](signoff/base-varA-adc-oeb-local-eco/cvc.oeb.report)
+  came from the ADC GPIO tie-off ECO before the later routing fixes. That run
+  completed with warnings (backend status 4). Its input GDS SHA-256 was
+  `9e0afa24b99e7fcb314931580b06bd55f1d2a5c58a4a702dd252e28e33cf1a48`.
+  OEB extraction for the current GDS is running in the full-chip job above.
 
 ## Previous baseline: fanout VarA, south-block
 
