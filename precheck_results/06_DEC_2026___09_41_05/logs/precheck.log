@@ -1,0 +1,2 @@
+2026-12-06 09:41:05 [INFO] Extracting compressed files in: /tmp/tmpvr3fas_6/repo
+2026-12-06 09:41:10 [INFO] make uncompress produced 5 gds/*.gds file(s): adc_top.gds, openframe_project_wrapper.gds, sky130_ef_ip__rc_osc_16M.gds, sram22_1024x32m8w8.gds, sram22_2048x32m8w8.gds (make exit 0)
