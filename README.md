@@ -1,8 +1,9 @@
 # rxpsm32: ChipFoundry OpenFrame submission
 
-rxpsm32 is a dual-core RISC-V (Hazard3) microcontroller with programmable state-machine peripherals (PSM), on
-SkyWater sky130A in the ChipFoundry OpenFrame (`openframe_project_wrapper`). The design itself is built in the
-`rp2040-clone` project (hw-proj + librelane-job). This repo holds what ChipFoundry's tools take.
+rxpsm32 is a dual-core Hazard3 RISC-V microcontroller with programmable state machines, 64 KiB of SRAM,
+and an execute-in-place interface for external SPI flash. It targets SkyWater sky130A in the ChipFoundry
+OpenFrame harness (`openframe_project_wrapper`). This repository contains the shuttle layout, powered
+netlist, and precheck configuration. The source design is maintained in `rp2040-clone`.
 
 ## Current baseline: Base VarA, south-block
 
@@ -12,7 +13,7 @@ digital-input tie-off, the met3 ground-landing spacing repair, and the met1 ante
 jumper. The embedded ADC is the fixed macro. The watchdog reset deadlock fix landed
 after this RTL revision.
 
-- GDS: `gds/openframe_project_wrapper.gds.gz`. SHA-256 of the uncompressed file:
+- GDS: `gds/openframe_project_wrapper.gds` (raw GDS stored in Git LFS). SHA-256:
   `4c4a378ce30b505f1192230cd53830775ee8edb2b2d053297eeeaf622afa90c5`.
 - Powered netlist: `verilog/gl/openframe_project_wrapper.v`. SHA-256:
   `994981aaef4c70c8e31ecf1627fb0038d3dbed7d7f96f4c032d30535be64bd32`.
@@ -24,6 +25,14 @@ after this RTL revision.
   ChipFoundry targeted BEOL returned zero markers across six windows. The oscillator
   window also returned zero off-grid and FEOL markers, and the local ground-path
   connectivity audit passed.
+
+### Board clock and firmware
+
+Use a **20 MHz external clock** on GPIO 38 for bring-up and leave the clock-select strap on GPIO 43 open.
+The reset divider is `/2`, so the CPU starts at 10 MHz. Build firmware for the actual board clock
+(`BOARD_CLK_PIN_HZ=20000000` in the Base firmware profile) so clock-derived settings match and the BSP
+programs the RCC microsecond tick correctly. Final timing qualification is pending.
+
 ### ChipFoundry precheck on the current GDS
 
 CF Precheck v1.3.9 job `base-varA-all-surface-cf-signoff-r2` used the GDS and
@@ -40,6 +49,15 @@ powered netlist hashes above.
 | OpenRAM SRAM | Fail. The deck flagged the SRAM22 macros. |
 | KLayout BEOL | Full-chip run in progress at the time of this record. The six targeted windows returned zero markers. |
 | Magic DRC | Optional check skipped. |
+
+**Items for ChipFoundry review**
+
+- **LVS:** Confirm the intended ADC ground connection and treatment of the remaining wrapper pin
+  discrepancies. The run reports `adc_top/VSS` on `vssd1` in the extracted layout and `vssd2` in the
+  source. The unused `mask_rev[31:0]` inputs matched by name.
+- **SRAM22:** The FEOL markers are all internal licon spacing findings (`MR_licon.SP.8` and `MR_licon.SP.6`).
+  The OpenRAM check separately flags the SRAM22 macros. We are requesting review of the internal
+  findings and macro acceptance. The chip-to-SRAM connections remain in scope for review.
 
 The [current OEB report](signoff/base-varA-all-surface-cf-signoff-r2/cvc.oeb.report)
 covers this baseline. The [earlier OEB report](signoff/base-varA-adc-oeb-local-eco/cvc.oeb.report)
@@ -89,8 +107,8 @@ and for LVS:
 
 | Cell | Count in the chip | `gds/` (gzip) | `lef/` | `spi/lvs/` | `verilog/blackbox/` | Source / license |
 |---|---|---|---|---|---|---|
-| `sram22_2048x32m8w8` | 8 (64 KB) | md5 unpacked `aca22c04f8b9…` | ✅ | none yet | ✅ | [ucb-substrate/sram22_sky130_macros](https://github.com/ucb-substrate/sram22_sky130_macros); see upstream for the license |
-| `sram22_1024x32m8w8` | 1 (XIP cache) | `808acc396ce4…` | ✅ | none yet | ✅ | same |
+| `sram22_2048x32m8w8` | 8 (64 KB) | md5 unpacked `aca22c04f8b9…` | ✅ | [SPICE](spi/lvs/sram22_2048x32m8w8.spice) | ✅ | [ucb-substrate/sram22_sky130_macros](https://github.com/ucb-substrate/sram22_sky130_macros); see upstream for the license |
+| `sram22_1024x32m8w8` | 1 (XIP cache) | `808acc396ce4…` | ✅ | [SPICE](spi/lvs/sram22_1024x32m8w8.spice) | ✅ | same |
 | `adc_top` | 1 | `308b6b1a1b91…`: the DRC-fixed copy (capm.SP.2) | ✅ | ✅ | ✅ | [iic-jku/SKY130_SAR-ADC1](https://github.com/iic-jku/SKY130_SAR-ADC1), Apache-2.0 (`licenses/`) |
 | `sky130_ef_ip__rc_osc_16M` | 1 | `bffd2f0fd734…`: the DRC-fixed copy (nwell / urpm spacing) | ✅ | ✅ (schematic) | ✅ | R. T. Edwards' sky130_ef_ip__rc_osc_16M, Apache-2.0 (`licenses/`) |
 
