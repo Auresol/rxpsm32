@@ -24,15 +24,27 @@ after this RTL revision.
   ChipFoundry targeted BEOL returned zero markers across six windows. The oscillator
   window also returned zero off-grid and FEOL markers, and the local ground-path
   connectivity audit passed.
-- The previous GDS passed ChipFoundry Top Cell, XOR, metal density, pin label,
-  zero-area, spike, and illegal-cell-name checks. All 77,436 FEOL markers on
-  that GDS traced to internal SRAM22 cells. Full-chip checks on the revised
-  GDS are running in `base-varA-all-surface-cf-signoff-r2`.
-- The earlier [Base VarA OEB report](signoff/base-varA-adc-oeb-local-eco/cvc.oeb.report)
-  came from the ADC GPIO tie-off ECO before the later routing fixes. That run
-  completed with warnings (backend status 4). Its input GDS SHA-256 was
-  `9e0afa24b99e7fcb314931580b06bd55f1d2a5c58a4a702dd252e28e33cf1a48`.
-  OEB extraction for the current GDS is running in the full-chip job above.
+### ChipFoundry precheck on the current GDS
+
+CF Precheck v1.3.9 job `base-varA-all-surface-cf-signoff-r2` used the GDS and
+powered netlist hashes above.
+
+| Check | Result |
+|---|---|
+| Top Cell, XOR, Spike Check | Pass |
+| KLayout Offgrid, Zero Area, Illegal Cell Name | Pass |
+| KLayout Metal Density, Pin Label Overlap | Pass |
+| OEB | Precheck pass. The backend returned status 4 and the report lists 81 GPIO warnings. |
+| LVS | Fail. Top-level pin matching failed. The report places `adc_top/VSS` on `vssd1` in layout and `vssd2` in the source. |
+| KLayout FEOL | Fail. All 77,436 markers are in internal SRAM22 cells. |
+| OpenRAM SRAM | Fail. The deck flagged the SRAM22 macros. |
+| KLayout BEOL | Full-chip run in progress at the time of this record. The six targeted windows returned zero markers. |
+| Magic DRC | Optional check skipped. |
+
+The [current OEB report](signoff/base-varA-all-surface-cf-signoff-r2/cvc.oeb.report)
+covers this baseline. The [earlier OEB report](signoff/base-varA-adc-oeb-local-eco/cvc.oeb.report)
+covers the ADC GPIO tie-off ECO on GDS SHA-256
+`9e0afa24b99e7fcb314931580b06bd55f1d2a5c58a4a702dd252e28e33cf1a48`.
 
 ## Previous baseline: fanout VarA, south-block
 
