@@ -13,15 +13,18 @@ jumper. The embedded ADC is the fixed macro. The watchdog reset deadlock fix lan
 after this RTL revision.
 
 - GDS: `gds/openframe_project_wrapper.gds.gz`. SHA-256 of the uncompressed file:
-  `ad382e4390f90ded36b821f74eeb5534ff2efaf0854f2ebcc87099016ac8feca`.
+  `be0d3a0453adc460e5ca4491ad52401df169f25cd9a4a597572254423f7e922b`.
 - Powered netlist: `verilog/gl/openframe_project_wrapper.v`. SHA-256:
   `994981aaef4c70c8e31ecf1627fb0038d3dbed7d7f96f4c032d30535be64bd32`.
 - LVS and OEB config: `lvs/openframe_project_wrapper/lvs_config.json`. It uses
   SRAM22 pin-only models to check top-level connections. Upstream SRAM22 transistor
   netlists are in `spi/lvs/`.
-- Verified on this baseline: ChipFoundry Top Cell and XOR, OpenROAD antenna (zero
-  violations), local DRC of the edited areas, and ADC-only FEOL. Full-chip BEOL, FEOL,
-  LVS, and OEB results were pending at baseline creation.
+- The GDS includes the ADC and oscillator macro power-landing ECO. ChipFoundry
+  targeted BEOL found zero markers across all six checked windows. The repair
+  cleared 234 met5 width markers and two met3 area markers on the prior GDS.
+- The previous Base VarA GDS passed ChipFoundry Top Cell and XOR, OpenROAD
+  antenna, local checks of the earlier edits, and ADC-only FEOL. Full-chip BEOL,
+  FEOL, LVS, and OEB are pending for the revised GDS.
 
 ## Previous baseline: fanout VarA, south-block
 
