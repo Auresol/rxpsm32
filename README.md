@@ -105,9 +105,9 @@ The archived fanout inputs below describe the previous GDS and powered netlist. 
 The wrapper GDS already contains every macro's layout. These are the macros on their own, for checking them separately
 and for LVS:
 
-| Cell | Count in the chip | `gds/` (gzip) | `lef/` | `spi/lvs/` | `verilog/blackbox/` | Source / license |
+| Cell | Count in the chip | `gds/` (raw, Git LFS) | `lef/` | `spi/lvs/` | `verilog/blackbox/` | Source / license |
 |---|---|---|---|---|---|---|
-| `sram22_2048x32m8w8` | 8 (64 KB) | md5 unpacked `aca22c04f8b9…` | ✅ | [SPICE](spi/lvs/sram22_2048x32m8w8.spice) | ✅ | [ucb-substrate/sram22_sky130_macros](https://github.com/ucb-substrate/sram22_sky130_macros); see upstream for the license |
+| `sram22_2048x32m8w8` | 8 (64 KB) | md5 `aca22c04f8b9…` | ✅ | [SPICE](spi/lvs/sram22_2048x32m8w8.spice) | ✅ | [ucb-substrate/sram22_sky130_macros](https://github.com/ucb-substrate/sram22_sky130_macros); see upstream for the license |
 | `sram22_1024x32m8w8` | 1 (XIP cache) | `808acc396ce4…` | ✅ | [SPICE](spi/lvs/sram22_1024x32m8w8.spice) | ✅ | same |
 | `adc_top` | 1 | `308b6b1a1b91…`: the DRC-fixed copy (capm.SP.2) | ✅ | ✅ | ✅ | [iic-jku/SKY130_SAR-ADC1](https://github.com/iic-jku/SKY130_SAR-ADC1), Apache-2.0 (`licenses/`) |
 | `sky130_ef_ip__rc_osc_16M` | 1 | `bffd2f0fd734…`: the DRC-fixed copy (nwell / urpm spacing) | ✅ | ✅ (schematic) | ✅ | R. T. Edwards' sky130_ef_ip__rc_osc_16M, Apache-2.0 (`licenses/`) |
