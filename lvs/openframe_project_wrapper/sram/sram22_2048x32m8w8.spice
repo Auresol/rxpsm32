@@ -1,0 +1,10 @@
+* SRAM port stub from lef/sram22_2048x32m8w8.lef. Internal devices are abstracted.
+.subckt sram22_2048x32m8w8 dout[0] dout[1] dout[2] dout[3] dout[4] dout[5] dout[6] dout[7] dout[8]
++ dout[9] dout[10] dout[11] dout[12] dout[13] dout[14] dout[15] dout[16] dout[17] dout[18] dout[19]
++ dout[20] dout[21] dout[22] dout[23] dout[24] dout[25] dout[26] dout[27] dout[28] dout[29] dout[30]
++ dout[31] din[0] din[1] din[2] din[3] din[4] din[5] din[6] din[7] din[8] din[9] din[10] din[11]
++ din[12] din[13] din[14] din[15] din[16] din[17] din[18] din[19] din[20] din[21] din[22] din[23]
++ din[24] din[25] din[26] din[27] din[28] din[29] din[30] din[31] wmask[0] wmask[1] wmask[2]
++ wmask[3] addr[0] addr[1] addr[2] addr[3] addr[4] addr[5] addr[6] addr[7] addr[8] addr[9] addr[10]
++ we ce clk rstb vdd vss
+.ends

@@ -4,7 +4,29 @@ rxpsm32 is a dual-core RISC-V (Hazard3) microcontroller with programmable state-
 SkyWater sky130A in the ChipFoundry OpenFrame (`openframe_project_wrapper`). The design itself is built in the
 `rp2040-clone` project (hw-proj + librelane-job). This repo holds what ChipFoundry's tools take.
 
-## Current contents: fanout, variant A, layout south-block (NOT signed off)
+## Current baseline: Base VarA, south-block
+
+The wrapper GDS and matching powered netlist come from `rp2040-clone` commit
+`10adb45ea17b31d7615cabd050d8dcc736285f6a`. This baseline includes the GPIO 23/24
+digital-input tie-off, the met3 ground-landing spacing repair, and the met1 antenna
+jumper. The embedded ADC is the fixed macro. The watchdog reset deadlock fix landed
+after this RTL revision.
+
+- GDS: `gds/openframe_project_wrapper.gds.gz`. SHA-256 of the uncompressed file:
+  `ad382e4390f90ded36b821f74eeb5534ff2efaf0854f2ebcc87099016ac8feca`.
+- Powered netlist: `verilog/gl/openframe_project_wrapper.v`. SHA-256:
+  `994981aaef4c70c8e31ecf1627fb0038d3dbed7d7f96f4c032d30535be64bd32`.
+- LVS and OEB config: `lvs/openframe_project_wrapper/lvs_config.json`. It uses
+  SRAM22 pin-only models to check top-level connections. Upstream SRAM22 transistor
+  netlists are in `spi/lvs/`.
+- Verified on this baseline: ChipFoundry Top Cell and XOR, OpenROAD antenna (zero
+  violations), local DRC of the edited areas, and ADC-only FEOL. Full-chip BEOL, FEOL,
+  LVS, and OEB results were pending at baseline creation.
+
+## Previous baseline: fanout VarA, south-block
+
+The archived fanout inputs below describe the previous GDS and powered netlist. The
+`verilog/rtl/` and archived `signoff/` source snapshots remain from that run.
 
 | Path | What | Check |
 |---|---|---|
@@ -25,7 +47,7 @@ SkyWater sky130A in the ChipFoundry OpenFrame (`openframe_project_wrapper`). The
   south-block.
 - **Routing:** global routing 0 overflow (met2 60.9 %); detailed routing ended with **1 violation**.
 
-## Not done on this GDS
+### Checks pending on the previous fanout GDS
 
 - **No signoff.** The run stopped right after stream-out, at `Odb.CheckDesignAntennaProperties`: the recipe turns
   Magic.WriteLEF off, and that check needs its LEF. Not run: XOR, Magic / KLayout DRC, LVS, final multi-corner timing, the
