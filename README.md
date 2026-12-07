@@ -10,11 +10,11 @@ netlist, and precheck configuration. The source design is maintained in `rp2040-
 The wrapper GDS and matching powered netlist come from `rp2040-clone` commit
 `10adb45ea17b31d7615cabd050d8dcc736285f6a`. This baseline includes the GPIO 23/24
 digital-input tie-off, the met3 ground-landing spacing repair, and the met1 antenna
-jumper. The embedded ADC is the fixed macro. The watchdog reset deadlock fix landed
+jumper. The embedded ADC includes the delay-cell contact ECO below. The watchdog reset deadlock fix landed
 after this RTL revision.
 
 - GDS: `gds/openframe_project_wrapper.gds` (raw GDS stored in Git LFS). SHA-256:
-  `4c4a378ce30b505f1192230cd53830775ee8edb2b2d053297eeeaf622afa90c5`.
+  `65d5dc7cf0553050f8b40a7dcc0009daf8a5a44513b31d8536cb55e7fa43541c`.
 - Powered netlist: `verilog/gl/openframe_project_wrapper.v`. SHA-256:
   `994981aaef4c70c8e31ecf1627fb0038d3dbed7d7f96f4c032d30535be64bd32`.
 - LVS and OEB config: `lvs/openframe_project_wrapper/lvs_config.json`. It uses
@@ -33,10 +33,27 @@ The reset divider is `/2`, so the CPU starts at 10 MHz. Build firmware for the a
 (`BOARD_CLK_PIN_HZ=20000000` in the Base firmware profile) so clock-derived settings match and the BSP
 programs the RCC microsecond tick correctly. Final timing qualification is pending.
 
-### ChipFoundry precheck on the current GDS
+### ADC delay-cell FEOL repair
 
-CF Precheck v1.3.9 job `base-varA-all-surface-cf-signoff-r2` used the GDS and
-powered netlist hashes above.
+CF Precheck 1.4.0 job `base-varA-feol-cf-latest` found three markers on the
+pre-repair wrapper GDS (SHA-256 `4c4a378ce30b505f1192230cd53830775ee8edb2b2d053297eeeaf622afa90c5`).
+Two `lvtn.ENC.2` markers are internal to SRAM22 (`tapped_dff` and `tapped_dff$1`).
+The third, `MR_licon.SP.6`, was inside the ADC clock generator delay cell
+`sky130_mm_sc_hd_dlyPoly5ns`. The 1.4.0 deck detects the contact-to-implant
+overlap that 1.3.9 missed.
+
+The repair moves the poly contact 130 nm and extends its NPC enclosure.
+Only those two polygons changed in the wrapper and the standalone ADC GDS.
+The repaired `gds/adc_top.gds` has SHA-256
+`8cad2b0ce10e326fc290f474ccbe9da4ebb2f1c8d220c1b15ca5d77e2c059b03` and returns zero FEOL markers with the 1.4.0 deck.
+Before-and-after Magic extraction matched the delay cell's 11 devices,
+connectivity, and 34 capacitance entries. The LVS reference is retained.
+Full-chip FEOL and LVS on the repaired wrapper remain pending.
+
+### ChipFoundry precheck before the ADC delay-cell repair
+
+CF Precheck v1.3.9 job `base-varA-all-surface-cf-signoff-r2` used the pre-repair
+GDS identified above and the same powered netlist.
 
 | Check | Result |
 |---|---|
@@ -59,7 +76,7 @@ powered netlist hashes above.
   The OpenRAM check separately flags the SRAM22 macros. We are requesting review of the internal
   findings and macro acceptance. The chip-to-SRAM connections remain in scope for review.
 
-The [current OEB report](signoff/base-varA-all-surface-cf-signoff-r2/cvc.oeb.report)
+The [OEB report for the pre-repair GDS](signoff/base-varA-all-surface-cf-signoff-r2/cvc.oeb.report)
 covers this baseline. The [earlier OEB report](signoff/base-varA-adc-oeb-local-eco/cvc.oeb.report)
 covers the ADC GPIO tie-off ECO on GDS SHA-256
 `9e0afa24b99e7fcb314931580b06bd55f1d2a5c58a4a702dd252e28e33cf1a48`.
