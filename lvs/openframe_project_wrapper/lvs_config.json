@@ -16,5 +16,8 @@
   ],
   "LVS_VERILOG_FILES": [
     "$UPRJ_ROOT/verilog/gl/openframe_project_wrapper.v"
+  ],
+  "EXTRACT_CREATE_SUBCUT": [
+    "adc_top"
   ]
 }
