@@ -5,6 +5,32 @@ and an execute-in-place interface for external SPI flash. It targets SkyWater sk
 OpenFrame harness (`openframe_project_wrapper`). This repository contains the shuttle layout, powered
 netlist, and precheck configuration. The source design is maintained in `rp2040-clone`.
 
+## Branch v1.1: everything-clock-fix + net7480 jumper (candidate, not yet prechecked)
+
+This branch replaces the wrapper GDS and powered netlist with the `everything-clock-fix` layout. Everything
+below this section describes Base VarA on `main`; the LVS configuration (ADC substrate subcut) is inherited.
+
+- **Design:** `rp2040-clone` commit `df9639f8`, chip version `everything-clock-fix`: Base plus PSM-E v2, the
+  `psmx0` pad crossbar, periph-plus (i2c0, spi1, uart1), the I2C START/timeout fixes, the mlacc fixes (BUG-0286,
+  address alignment) and the registered DMA refusal. It boots from `clk_pin` at divide by 1 (`CLK_CLK_DIV` resets to 1
+  for the pin and to 2 for the RC).
+- **Layout:** route `evcf-antenna-m0` (0 detailed-route markers) plus one hand met2 jumper on `net7480` (190 um met1
+  into `_380195_/RESET_B`, cut at x 2654.43-2656.27 um, y 3072.75 um), finished by LibreLane job `evcf-jumper-finish`:
+  0 antenna nets, Magic/KLayout XOR 0, 0 critical disconnected pins. CF BEOL on a window around the jumper: 0 markers.
+- **GDS edits after streamout** (raw Magic GDS sha256 `fef8654b2bf7ecdf7b1266a6456adc77087e3da06659577335433bb6d033dfb4`):
+  - the 10 duplicate power-rail pin labels removed, the same set as on `main` (OEB net naming);
+  - the ADC delay-cell `MR_licon.SP.6` contact and NPC edit (the same two polygons as on `main`). In this layout the
+    cell is named `HY_sky130_mm_sc_hd_dlyPoly5ns` (158 instances); the standalone `gds/adc_top.gds` keeps the plain names;
+  - the rc_osc `avss` via move of `main` is not needed: this route has no via there, and CF BEOL on that corner is clean.
+- **Files:** `gds/openframe_project_wrapper.gds` sha256 `df26952addba3cceb1a6716f65bb8a26891e61be311cb81d26eea724c52e239b`;
+  `verilog/gl/openframe_project_wrapper.v` (final powered netlist of `evcf-jumper-finish`) sha256
+  `3efab992f953d6d035240cfd36b5cf627c8160061b72d442c84cec2dc1b2e5f0`.
+- **Timing** (post-route STA on the routed layout, setup): with a 10 MHz `clk_pin` (divide by 1) every corner meets
+  (slow corner +12.5 ns). At 20 MHz only typical and fast silicon meet: slow corner -13.9 ns on the PSM-E fetch path
+  and the `rcc_ff2` power-up release, typical +0.22 ns on that release. Hold failures are the `gpio_in[38]` clock-pad
+  synchroniser and the clock-out counter (SDC artefacts).
+- **Not done:** full CF precheck (FEOL, BEOL, LVS, OEB), and the RTL-to-netlist equivalence check (running).
+
 ## Current baseline: Base VarA, south-block
 
 The wrapper GDS and matching powered netlist come from `rp2040-clone` commit
