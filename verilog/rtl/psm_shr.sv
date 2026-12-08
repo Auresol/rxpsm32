@@ -3,8 +3,8 @@
 // shared-register session (psm_shreg.sv, its own simple register port). Every register of the spec is an ext field,
 // so the zone only decodes the offsets and answers; psm_shreg keeps its decode, state and refusals:
 //   - reg_addr / reg_wdata are the zone's data-phase address and write data; reg_we / reg_re fire only for an
-//     offset the spec declares (WORD0-3, OWNER0-3, INTR, INTE, INTS, NEW, IDENTITY), so an undeclared offset reads
-//     0 and ignores a write with OKAY (psm_shreg alone would answer ERROR for WORD / OWNER k >= N).
+//     offset the spec declares. An offset no register claims is answered ERROR by the zone itself (bus_miss, a read
+//     too; a write also sets REFUSED bit 6 through reg_miss); WORD / OWNER 8-15 are declared and read 0.
 //   - a WORD write psm_shreg refuses (the bus is not the owner) is the error line shr_refused: bus ERROR. It is
 //     psm_shreg's reg_refuse (address and owner state only), never reg_err: reg_err is made from reg_we, the zone's
 //     strobe that shr_refused gates, a combinational loop (BUG-0264; hw-proj adr/zone-strobe/).
@@ -817,6 +817,7 @@ psm_shreg #(.N(8), .OWNER_EN(1), .IRQ_EN(1), .DREQ_EN(0), .NEV(4)) u_shreg (
     .reg_we    (wen_any),
     .reg_re    (ren_any),
     .reg_try   (try_any),
+    .reg_miss  (bus_sel_r & bus_write_r & bus_miss),   // a write at an unclaimed offset: ERROR, REFUSED bit 6 (req-psmx-10)
     .reg_rdata (sh_rdata),
     .reg_err   (sh_err),
     .reg_refuse(sh_refuse)

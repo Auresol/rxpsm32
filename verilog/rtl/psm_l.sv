@@ -1405,10 +1405,22 @@ module psm_l #(
     reg  [3:0]  reg_sm3_ev_sel_sel6;
     reg  [3:0]  reg_sm3_ev_sel_sel7;
 
+    // Timing experiment: decode only address predicates when AHB accepts the transfer.
+    wire [11:0] address_phase_reg = {haddr[11:2], 2'b0};
+    reg addr_rearm_q;
+    reg addr_txf0_full_q;
+    reg addr_txf1_full_q;
+    reg addr_txf2_full_q;
+    reg addr_txf3_full_q;
+    reg addr_store_a_refused_q;
+    reg addr_store_b_refused_q;
+    reg addr_trip_status_armed_q;
+    reg addr_mapped_q;
+
     // Address phase captured for the data phase
     // registered refusal (adr/bus-hready/): with REFUSAL_REGISTERED = 1 a write to a register whose refusal reads the write data waits one cycle to capture it
     localparam bus_refusal_registered = (REFUSAL_REGISTERED != 0);
-    assign bus_gated = bus_refusal_registered && (bus_addr == 12'h090);
+    assign bus_gated = bus_refusal_registered && addr_rearm_q;
     assign bus_wr_cap = bus_sel_r & bus_write_r & bus_gated & ~bus_wr_wait_r;
     assign bus_wr_ans = bus_sel_r & bus_write_r & bus_gated &  bus_wr_wait_r;
     always_ff @(posedge clk or negedge rst_n) begin
@@ -1422,6 +1434,15 @@ module psm_l #(
             bus_wr_wait_r <= 1'b0;
             bus_refused_r <= 1'b0;
             bus_wdata_r   <= 32'h0;
+            addr_rearm_q <= 1'b0;
+            addr_txf0_full_q <= 1'b0;
+            addr_txf1_full_q <= 1'b0;
+            addr_txf2_full_q <= 1'b0;
+            addr_txf3_full_q <= 1'b0;
+            addr_store_a_refused_q <= 1'b0;
+            addr_store_b_refused_q <= 1'b0;
+            addr_trip_status_armed_q <= 1'b0;
+            addr_mapped_q <= 1'b0;
         end else begin
             bus_err2_r <= bus_refused;   // the second cycle of an ERROR follows the first
             bus_sel_r <= htrans[1] && hready || bus_wr_cap;
@@ -1433,6 +1454,719 @@ module psm_l #(
             if (htrans[1] && hready) begin
                 bus_write_r <= hwrite;
                 bus_addr_r  <= haddr[11:2];
+                addr_rearm_q <= address_phase_reg == 12'h090;
+                addr_txf0_full_q <= address_phase_reg == 12'h010;
+                addr_txf1_full_q <= address_phase_reg == 12'h014;
+                addr_txf2_full_q <= address_phase_reg == 12'h018;
+                addr_txf3_full_q <= address_phase_reg == 12'h01C;
+                addr_store_a_refused_q <= address_phase_reg == 12'h400
+                    || address_phase_reg == 12'h404
+                    || address_phase_reg == 12'h408
+                    || address_phase_reg == 12'h40C
+                    || address_phase_reg == 12'h410
+                    || address_phase_reg == 12'h414
+                    || address_phase_reg == 12'h418
+                    || address_phase_reg == 12'h41C
+                    || address_phase_reg == 12'h420
+                    || address_phase_reg == 12'h424
+                    || address_phase_reg == 12'h428
+                    || address_phase_reg == 12'h42C
+                    || address_phase_reg == 12'h430
+                    || address_phase_reg == 12'h434
+                    || address_phase_reg == 12'h438
+                    || address_phase_reg == 12'h43C
+                    || address_phase_reg == 12'h440
+                    || address_phase_reg == 12'h444
+                    || address_phase_reg == 12'h448
+                    || address_phase_reg == 12'h44C
+                    || address_phase_reg == 12'h450
+                    || address_phase_reg == 12'h454
+                    || address_phase_reg == 12'h458
+                    || address_phase_reg == 12'h45C
+                    || address_phase_reg == 12'h460
+                    || address_phase_reg == 12'h464
+                    || address_phase_reg == 12'h468
+                    || address_phase_reg == 12'h46C
+                    || address_phase_reg == 12'h470
+                    || address_phase_reg == 12'h474
+                    || address_phase_reg == 12'h478
+                    || address_phase_reg == 12'h47C
+                    || address_phase_reg == 12'h480
+                    || address_phase_reg == 12'h484
+                    || address_phase_reg == 12'h488
+                    || address_phase_reg == 12'h48C
+                    || address_phase_reg == 12'h490
+                    || address_phase_reg == 12'h494
+                    || address_phase_reg == 12'h498
+                    || address_phase_reg == 12'h49C
+                    || address_phase_reg == 12'h4A0
+                    || address_phase_reg == 12'h4A4
+                    || address_phase_reg == 12'h4A8
+                    || address_phase_reg == 12'h4AC
+                    || address_phase_reg == 12'h4B0
+                    || address_phase_reg == 12'h4B4
+                    || address_phase_reg == 12'h4B8
+                    || address_phase_reg == 12'h4BC
+                    || address_phase_reg == 12'h4C0
+                    || address_phase_reg == 12'h4C4
+                    || address_phase_reg == 12'h4C8
+                    || address_phase_reg == 12'h4CC
+                    || address_phase_reg == 12'h4D0
+                    || address_phase_reg == 12'h4D4
+                    || address_phase_reg == 12'h4D8
+                    || address_phase_reg == 12'h4DC
+                    || address_phase_reg == 12'h4E0
+                    || address_phase_reg == 12'h4E4
+                    || address_phase_reg == 12'h4E8
+                    || address_phase_reg == 12'h4EC
+                    || address_phase_reg == 12'h4F0
+                    || address_phase_reg == 12'h4F4
+                    || address_phase_reg == 12'h4F8
+                    || address_phase_reg == 12'h4FC
+                    || address_phase_reg == 12'h500
+                    || address_phase_reg == 12'h504
+                    || address_phase_reg == 12'h508
+                    || address_phase_reg == 12'h50C
+                    || address_phase_reg == 12'h510
+                    || address_phase_reg == 12'h514
+                    || address_phase_reg == 12'h518
+                    || address_phase_reg == 12'h51C
+                    || address_phase_reg == 12'h520
+                    || address_phase_reg == 12'h524
+                    || address_phase_reg == 12'h528
+                    || address_phase_reg == 12'h52C
+                    || address_phase_reg == 12'h530
+                    || address_phase_reg == 12'h534
+                    || address_phase_reg == 12'h538
+                    || address_phase_reg == 12'h53C
+                    || address_phase_reg == 12'h540
+                    || address_phase_reg == 12'h544
+                    || address_phase_reg == 12'h548
+                    || address_phase_reg == 12'h54C
+                    || address_phase_reg == 12'h550
+                    || address_phase_reg == 12'h554
+                    || address_phase_reg == 12'h558
+                    || address_phase_reg == 12'h55C
+                    || address_phase_reg == 12'h560
+                    || address_phase_reg == 12'h564
+                    || address_phase_reg == 12'h568
+                    || address_phase_reg == 12'h56C
+                    || address_phase_reg == 12'h570
+                    || address_phase_reg == 12'h574
+                    || address_phase_reg == 12'h578
+                    || address_phase_reg == 12'h57C
+                    || address_phase_reg == 12'h580
+                    || address_phase_reg == 12'h584
+                    || address_phase_reg == 12'h588
+                    || address_phase_reg == 12'h58C
+                    || address_phase_reg == 12'h590
+                    || address_phase_reg == 12'h594
+                    || address_phase_reg == 12'h598
+                    || address_phase_reg == 12'h59C
+                    || address_phase_reg == 12'h5A0
+                    || address_phase_reg == 12'h5A4
+                    || address_phase_reg == 12'h5A8
+                    || address_phase_reg == 12'h5AC
+                    || address_phase_reg == 12'h5B0
+                    || address_phase_reg == 12'h5B4
+                    || address_phase_reg == 12'h5B8
+                    || address_phase_reg == 12'h5BC
+                    || address_phase_reg == 12'h5C0
+                    || address_phase_reg == 12'h5C4
+                    || address_phase_reg == 12'h5C8
+                    || address_phase_reg == 12'h5CC
+                    || address_phase_reg == 12'h5D0
+                    || address_phase_reg == 12'h5D4
+                    || address_phase_reg == 12'h5D8
+                    || address_phase_reg == 12'h5DC
+                    || address_phase_reg == 12'h5E0
+                    || address_phase_reg == 12'h5E4
+                    || address_phase_reg == 12'h5E8
+                    || address_phase_reg == 12'h5EC
+                    || address_phase_reg == 12'h5F0
+                    || address_phase_reg == 12'h5F4
+                    || address_phase_reg == 12'h5F8
+                    || address_phase_reg == 12'h5FC;
+                addr_store_b_refused_q <= address_phase_reg == 12'h600
+                    || address_phase_reg == 12'h604
+                    || address_phase_reg == 12'h608
+                    || address_phase_reg == 12'h60C
+                    || address_phase_reg == 12'h610
+                    || address_phase_reg == 12'h614
+                    || address_phase_reg == 12'h618
+                    || address_phase_reg == 12'h61C
+                    || address_phase_reg == 12'h620
+                    || address_phase_reg == 12'h624
+                    || address_phase_reg == 12'h628
+                    || address_phase_reg == 12'h62C
+                    || address_phase_reg == 12'h630
+                    || address_phase_reg == 12'h634
+                    || address_phase_reg == 12'h638
+                    || address_phase_reg == 12'h63C
+                    || address_phase_reg == 12'h640
+                    || address_phase_reg == 12'h644
+                    || address_phase_reg == 12'h648
+                    || address_phase_reg == 12'h64C
+                    || address_phase_reg == 12'h650
+                    || address_phase_reg == 12'h654
+                    || address_phase_reg == 12'h658
+                    || address_phase_reg == 12'h65C
+                    || address_phase_reg == 12'h660
+                    || address_phase_reg == 12'h664
+                    || address_phase_reg == 12'h668
+                    || address_phase_reg == 12'h66C
+                    || address_phase_reg == 12'h670
+                    || address_phase_reg == 12'h674
+                    || address_phase_reg == 12'h678
+                    || address_phase_reg == 12'h67C
+                    || address_phase_reg == 12'h680
+                    || address_phase_reg == 12'h684
+                    || address_phase_reg == 12'h688
+                    || address_phase_reg == 12'h68C
+                    || address_phase_reg == 12'h690
+                    || address_phase_reg == 12'h694
+                    || address_phase_reg == 12'h698
+                    || address_phase_reg == 12'h69C
+                    || address_phase_reg == 12'h6A0
+                    || address_phase_reg == 12'h6A4
+                    || address_phase_reg == 12'h6A8
+                    || address_phase_reg == 12'h6AC
+                    || address_phase_reg == 12'h6B0
+                    || address_phase_reg == 12'h6B4
+                    || address_phase_reg == 12'h6B8
+                    || address_phase_reg == 12'h6BC
+                    || address_phase_reg == 12'h6C0
+                    || address_phase_reg == 12'h6C4
+                    || address_phase_reg == 12'h6C8
+                    || address_phase_reg == 12'h6CC
+                    || address_phase_reg == 12'h6D0
+                    || address_phase_reg == 12'h6D4
+                    || address_phase_reg == 12'h6D8
+                    || address_phase_reg == 12'h6DC
+                    || address_phase_reg == 12'h6E0
+                    || address_phase_reg == 12'h6E4
+                    || address_phase_reg == 12'h6E8
+                    || address_phase_reg == 12'h6EC
+                    || address_phase_reg == 12'h6F0
+                    || address_phase_reg == 12'h6F4
+                    || address_phase_reg == 12'h6F8
+                    || address_phase_reg == 12'h6FC
+                    || address_phase_reg == 12'h700
+                    || address_phase_reg == 12'h704
+                    || address_phase_reg == 12'h708
+                    || address_phase_reg == 12'h70C
+                    || address_phase_reg == 12'h710
+                    || address_phase_reg == 12'h714
+                    || address_phase_reg == 12'h718
+                    || address_phase_reg == 12'h71C
+                    || address_phase_reg == 12'h720
+                    || address_phase_reg == 12'h724
+                    || address_phase_reg == 12'h728
+                    || address_phase_reg == 12'h72C
+                    || address_phase_reg == 12'h730
+                    || address_phase_reg == 12'h734
+                    || address_phase_reg == 12'h738
+                    || address_phase_reg == 12'h73C
+                    || address_phase_reg == 12'h740
+                    || address_phase_reg == 12'h744
+                    || address_phase_reg == 12'h748
+                    || address_phase_reg == 12'h74C
+                    || address_phase_reg == 12'h750
+                    || address_phase_reg == 12'h754
+                    || address_phase_reg == 12'h758
+                    || address_phase_reg == 12'h75C
+                    || address_phase_reg == 12'h760
+                    || address_phase_reg == 12'h764
+                    || address_phase_reg == 12'h768
+                    || address_phase_reg == 12'h76C
+                    || address_phase_reg == 12'h770
+                    || address_phase_reg == 12'h774
+                    || address_phase_reg == 12'h778
+                    || address_phase_reg == 12'h77C
+                    || address_phase_reg == 12'h780
+                    || address_phase_reg == 12'h784
+                    || address_phase_reg == 12'h788
+                    || address_phase_reg == 12'h78C
+                    || address_phase_reg == 12'h790
+                    || address_phase_reg == 12'h794
+                    || address_phase_reg == 12'h798
+                    || address_phase_reg == 12'h79C
+                    || address_phase_reg == 12'h7A0
+                    || address_phase_reg == 12'h7A4
+                    || address_phase_reg == 12'h7A8
+                    || address_phase_reg == 12'h7AC
+                    || address_phase_reg == 12'h7B0
+                    || address_phase_reg == 12'h7B4
+                    || address_phase_reg == 12'h7B8
+                    || address_phase_reg == 12'h7BC
+                    || address_phase_reg == 12'h7C0
+                    || address_phase_reg == 12'h7C4
+                    || address_phase_reg == 12'h7C8
+                    || address_phase_reg == 12'h7CC
+                    || address_phase_reg == 12'h7D0
+                    || address_phase_reg == 12'h7D4
+                    || address_phase_reg == 12'h7D8
+                    || address_phase_reg == 12'h7DC
+                    || address_phase_reg == 12'h7E0
+                    || address_phase_reg == 12'h7E4
+                    || address_phase_reg == 12'h7E8
+                    || address_phase_reg == 12'h7EC
+                    || address_phase_reg == 12'h7F0
+                    || address_phase_reg == 12'h7F4
+                    || address_phase_reg == 12'h7F8
+                    || address_phase_reg == 12'h7FC;
+                addr_trip_status_armed_q <= address_phase_reg == 12'h080
+                    || address_phase_reg == 12'h084
+                    || address_phase_reg == 12'h088
+                    || address_phase_reg == 12'h098
+                    || address_phase_reg == 12'h09C
+                    || address_phase_reg == 12'h0A0
+                    || address_phase_reg == 12'h0A4
+                    || address_phase_reg == 12'h0A8
+                    || address_phase_reg == 12'h0AC
+                    || address_phase_reg == 12'h300
+                    || address_phase_reg == 12'h304
+                    || address_phase_reg == 12'h308
+                    || address_phase_reg == 12'h30C
+                    || address_phase_reg == 12'h310
+                    || address_phase_reg == 12'h314
+                    || address_phase_reg == 12'h318
+                    || address_phase_reg == 12'h31C
+                    || address_phase_reg == 12'h320
+                    || address_phase_reg == 12'h324
+                    || address_phase_reg == 12'h328
+                    || address_phase_reg == 12'h32C
+                    || address_phase_reg == 12'h330
+                    || address_phase_reg == 12'h334
+                    || address_phase_reg == 12'h338
+                    || address_phase_reg == 12'h33C
+                    || address_phase_reg == 12'h340
+                    || address_phase_reg == 12'h344
+                    || address_phase_reg == 12'h348
+                    || address_phase_reg == 12'h34C
+                    || address_phase_reg == 12'h350
+                    || address_phase_reg == 12'h354
+                    || address_phase_reg == 12'h358
+                    || address_phase_reg == 12'h35C;
+                addr_mapped_q <= address_phase_reg == 12'h000
+                    || address_phase_reg == 12'h004
+                    || address_phase_reg == 12'h008
+                    || address_phase_reg == 12'h00C
+                    || address_phase_reg == 12'h010
+                    || address_phase_reg == 12'h014
+                    || address_phase_reg == 12'h018
+                    || address_phase_reg == 12'h01C
+                    || address_phase_reg == 12'h020
+                    || address_phase_reg == 12'h024
+                    || address_phase_reg == 12'h028
+                    || address_phase_reg == 12'h02C
+                    || address_phase_reg == 12'h030
+                    || address_phase_reg == 12'h034
+                    || address_phase_reg == 12'h038
+                    || address_phase_reg == 12'h03C
+                    || address_phase_reg == 12'h040
+                    || address_phase_reg == 12'h044
+                    || address_phase_reg == 12'h048
+                    || address_phase_reg == 12'h04C
+                    || address_phase_reg == 12'h050
+                    || address_phase_reg == 12'h054
+                    || address_phase_reg == 12'h058
+                    || address_phase_reg == 12'h05C
+                    || address_phase_reg == 12'h060
+                    || address_phase_reg == 12'h064
+                    || address_phase_reg == 12'h068
+                    || address_phase_reg == 12'h06C
+                    || address_phase_reg == 12'h070
+                    || address_phase_reg == 12'h074
+                    || address_phase_reg == 12'h078
+                    || address_phase_reg == 12'h07C
+                    || address_phase_reg == 12'h080
+                    || address_phase_reg == 12'h084
+                    || address_phase_reg == 12'h088
+                    || address_phase_reg == 12'h08C
+                    || address_phase_reg == 12'h090
+                    || address_phase_reg == 12'h094
+                    || address_phase_reg == 12'h098
+                    || address_phase_reg == 12'h09C
+                    || address_phase_reg == 12'h0A0
+                    || address_phase_reg == 12'h0A4
+                    || address_phase_reg == 12'h0A8
+                    || address_phase_reg == 12'h0AC
+                    || address_phase_reg == 12'h0B0
+                    || address_phase_reg == 12'h0B4
+                    || address_phase_reg == 12'h0B8
+                    || address_phase_reg == 12'h100
+                    || address_phase_reg == 12'h104
+                    || address_phase_reg == 12'h108
+                    || address_phase_reg == 12'h10C
+                    || address_phase_reg == 12'h110
+                    || address_phase_reg == 12'h114
+                    || address_phase_reg == 12'h118
+                    || address_phase_reg == 12'h11C
+                    || address_phase_reg == 12'h120
+                    || address_phase_reg == 12'h124
+                    || address_phase_reg == 12'h128
+                    || address_phase_reg == 12'h12C
+                    || address_phase_reg == 12'h140
+                    || address_phase_reg == 12'h144
+                    || address_phase_reg == 12'h148
+                    || address_phase_reg == 12'h14C
+                    || address_phase_reg == 12'h150
+                    || address_phase_reg == 12'h180
+                    || address_phase_reg == 12'h184
+                    || address_phase_reg == 12'h188
+                    || address_phase_reg == 12'h18C
+                    || address_phase_reg == 12'h190
+                    || address_phase_reg == 12'h194
+                    || address_phase_reg == 12'h198
+                    || address_phase_reg == 12'h19C
+                    || address_phase_reg == 12'h1A0
+                    || address_phase_reg == 12'h1A4
+                    || address_phase_reg == 12'h1A8
+                    || address_phase_reg == 12'h1AC
+                    || address_phase_reg == 12'h1C0
+                    || address_phase_reg == 12'h1C4
+                    || address_phase_reg == 12'h1C8
+                    || address_phase_reg == 12'h1CC
+                    || address_phase_reg == 12'h1D0
+                    || address_phase_reg == 12'h200
+                    || address_phase_reg == 12'h204
+                    || address_phase_reg == 12'h208
+                    || address_phase_reg == 12'h20C
+                    || address_phase_reg == 12'h210
+                    || address_phase_reg == 12'h214
+                    || address_phase_reg == 12'h218
+                    || address_phase_reg == 12'h21C
+                    || address_phase_reg == 12'h220
+                    || address_phase_reg == 12'h224
+                    || address_phase_reg == 12'h228
+                    || address_phase_reg == 12'h22C
+                    || address_phase_reg == 12'h240
+                    || address_phase_reg == 12'h244
+                    || address_phase_reg == 12'h248
+                    || address_phase_reg == 12'h24C
+                    || address_phase_reg == 12'h250
+                    || address_phase_reg == 12'h280
+                    || address_phase_reg == 12'h284
+                    || address_phase_reg == 12'h288
+                    || address_phase_reg == 12'h28C
+                    || address_phase_reg == 12'h290
+                    || address_phase_reg == 12'h294
+                    || address_phase_reg == 12'h298
+                    || address_phase_reg == 12'h29C
+                    || address_phase_reg == 12'h2A0
+                    || address_phase_reg == 12'h2A4
+                    || address_phase_reg == 12'h2A8
+                    || address_phase_reg == 12'h2AC
+                    || address_phase_reg == 12'h2C0
+                    || address_phase_reg == 12'h2C4
+                    || address_phase_reg == 12'h2C8
+                    || address_phase_reg == 12'h2CC
+                    || address_phase_reg == 12'h2D0
+                    || address_phase_reg == 12'h300
+                    || address_phase_reg == 12'h304
+                    || address_phase_reg == 12'h308
+                    || address_phase_reg == 12'h30C
+                    || address_phase_reg == 12'h310
+                    || address_phase_reg == 12'h314
+                    || address_phase_reg == 12'h318
+                    || address_phase_reg == 12'h31C
+                    || address_phase_reg == 12'h320
+                    || address_phase_reg == 12'h324
+                    || address_phase_reg == 12'h328
+                    || address_phase_reg == 12'h32C
+                    || address_phase_reg == 12'h330
+                    || address_phase_reg == 12'h334
+                    || address_phase_reg == 12'h338
+                    || address_phase_reg == 12'h33C
+                    || address_phase_reg == 12'h340
+                    || address_phase_reg == 12'h344
+                    || address_phase_reg == 12'h348
+                    || address_phase_reg == 12'h34C
+                    || address_phase_reg == 12'h350
+                    || address_phase_reg == 12'h354
+                    || address_phase_reg == 12'h358
+                    || address_phase_reg == 12'h35C
+                    || address_phase_reg == 12'h380
+                    || address_phase_reg == 12'h384
+                    || address_phase_reg == 12'h388
+                    || address_phase_reg == 12'h38C
+                    || address_phase_reg == 12'h390
+                    || address_phase_reg == 12'h394
+                    || address_phase_reg == 12'h398
+                    || address_phase_reg == 12'h39C
+                    || address_phase_reg == 12'h3A0
+                    || address_phase_reg == 12'h3A4
+                    || address_phase_reg == 12'h3A8
+                    || address_phase_reg == 12'h3AC
+                    || address_phase_reg == 12'h3B0
+                    || address_phase_reg == 12'h3B4
+                    || address_phase_reg == 12'h3B8
+                    || address_phase_reg == 12'h3BC
+                    || address_phase_reg == 12'h3C0
+                    || address_phase_reg == 12'h3C4
+                    || address_phase_reg == 12'h3C8
+                    || address_phase_reg == 12'h3CC
+                    || address_phase_reg == 12'h3D0
+                    || address_phase_reg == 12'h3D4
+                    || address_phase_reg == 12'h3D8
+                    || address_phase_reg == 12'h3DC
+                    || address_phase_reg == 12'h400
+                    || address_phase_reg == 12'h404
+                    || address_phase_reg == 12'h408
+                    || address_phase_reg == 12'h40C
+                    || address_phase_reg == 12'h410
+                    || address_phase_reg == 12'h414
+                    || address_phase_reg == 12'h418
+                    || address_phase_reg == 12'h41C
+                    || address_phase_reg == 12'h420
+                    || address_phase_reg == 12'h424
+                    || address_phase_reg == 12'h428
+                    || address_phase_reg == 12'h42C
+                    || address_phase_reg == 12'h430
+                    || address_phase_reg == 12'h434
+                    || address_phase_reg == 12'h438
+                    || address_phase_reg == 12'h43C
+                    || address_phase_reg == 12'h440
+                    || address_phase_reg == 12'h444
+                    || address_phase_reg == 12'h448
+                    || address_phase_reg == 12'h44C
+                    || address_phase_reg == 12'h450
+                    || address_phase_reg == 12'h454
+                    || address_phase_reg == 12'h458
+                    || address_phase_reg == 12'h45C
+                    || address_phase_reg == 12'h460
+                    || address_phase_reg == 12'h464
+                    || address_phase_reg == 12'h468
+                    || address_phase_reg == 12'h46C
+                    || address_phase_reg == 12'h470
+                    || address_phase_reg == 12'h474
+                    || address_phase_reg == 12'h478
+                    || address_phase_reg == 12'h47C
+                    || address_phase_reg == 12'h480
+                    || address_phase_reg == 12'h484
+                    || address_phase_reg == 12'h488
+                    || address_phase_reg == 12'h48C
+                    || address_phase_reg == 12'h490
+                    || address_phase_reg == 12'h494
+                    || address_phase_reg == 12'h498
+                    || address_phase_reg == 12'h49C
+                    || address_phase_reg == 12'h4A0
+                    || address_phase_reg == 12'h4A4
+                    || address_phase_reg == 12'h4A8
+                    || address_phase_reg == 12'h4AC
+                    || address_phase_reg == 12'h4B0
+                    || address_phase_reg == 12'h4B4
+                    || address_phase_reg == 12'h4B8
+                    || address_phase_reg == 12'h4BC
+                    || address_phase_reg == 12'h4C0
+                    || address_phase_reg == 12'h4C4
+                    || address_phase_reg == 12'h4C8
+                    || address_phase_reg == 12'h4CC
+                    || address_phase_reg == 12'h4D0
+                    || address_phase_reg == 12'h4D4
+                    || address_phase_reg == 12'h4D8
+                    || address_phase_reg == 12'h4DC
+                    || address_phase_reg == 12'h4E0
+                    || address_phase_reg == 12'h4E4
+                    || address_phase_reg == 12'h4E8
+                    || address_phase_reg == 12'h4EC
+                    || address_phase_reg == 12'h4F0
+                    || address_phase_reg == 12'h4F4
+                    || address_phase_reg == 12'h4F8
+                    || address_phase_reg == 12'h4FC
+                    || address_phase_reg == 12'h500
+                    || address_phase_reg == 12'h504
+                    || address_phase_reg == 12'h508
+                    || address_phase_reg == 12'h50C
+                    || address_phase_reg == 12'h510
+                    || address_phase_reg == 12'h514
+                    || address_phase_reg == 12'h518
+                    || address_phase_reg == 12'h51C
+                    || address_phase_reg == 12'h520
+                    || address_phase_reg == 12'h524
+                    || address_phase_reg == 12'h528
+                    || address_phase_reg == 12'h52C
+                    || address_phase_reg == 12'h530
+                    || address_phase_reg == 12'h534
+                    || address_phase_reg == 12'h538
+                    || address_phase_reg == 12'h53C
+                    || address_phase_reg == 12'h540
+                    || address_phase_reg == 12'h544
+                    || address_phase_reg == 12'h548
+                    || address_phase_reg == 12'h54C
+                    || address_phase_reg == 12'h550
+                    || address_phase_reg == 12'h554
+                    || address_phase_reg == 12'h558
+                    || address_phase_reg == 12'h55C
+                    || address_phase_reg == 12'h560
+                    || address_phase_reg == 12'h564
+                    || address_phase_reg == 12'h568
+                    || address_phase_reg == 12'h56C
+                    || address_phase_reg == 12'h570
+                    || address_phase_reg == 12'h574
+                    || address_phase_reg == 12'h578
+                    || address_phase_reg == 12'h57C
+                    || address_phase_reg == 12'h580
+                    || address_phase_reg == 12'h584
+                    || address_phase_reg == 12'h588
+                    || address_phase_reg == 12'h58C
+                    || address_phase_reg == 12'h590
+                    || address_phase_reg == 12'h594
+                    || address_phase_reg == 12'h598
+                    || address_phase_reg == 12'h59C
+                    || address_phase_reg == 12'h5A0
+                    || address_phase_reg == 12'h5A4
+                    || address_phase_reg == 12'h5A8
+                    || address_phase_reg == 12'h5AC
+                    || address_phase_reg == 12'h5B0
+                    || address_phase_reg == 12'h5B4
+                    || address_phase_reg == 12'h5B8
+                    || address_phase_reg == 12'h5BC
+                    || address_phase_reg == 12'h5C0
+                    || address_phase_reg == 12'h5C4
+                    || address_phase_reg == 12'h5C8
+                    || address_phase_reg == 12'h5CC
+                    || address_phase_reg == 12'h5D0
+                    || address_phase_reg == 12'h5D4
+                    || address_phase_reg == 12'h5D8
+                    || address_phase_reg == 12'h5DC
+                    || address_phase_reg == 12'h5E0
+                    || address_phase_reg == 12'h5E4
+                    || address_phase_reg == 12'h5E8
+                    || address_phase_reg == 12'h5EC
+                    || address_phase_reg == 12'h5F0
+                    || address_phase_reg == 12'h5F4
+                    || address_phase_reg == 12'h5F8
+                    || address_phase_reg == 12'h5FC
+                    || address_phase_reg == 12'h600
+                    || address_phase_reg == 12'h604
+                    || address_phase_reg == 12'h608
+                    || address_phase_reg == 12'h60C
+                    || address_phase_reg == 12'h610
+                    || address_phase_reg == 12'h614
+                    || address_phase_reg == 12'h618
+                    || address_phase_reg == 12'h61C
+                    || address_phase_reg == 12'h620
+                    || address_phase_reg == 12'h624
+                    || address_phase_reg == 12'h628
+                    || address_phase_reg == 12'h62C
+                    || address_phase_reg == 12'h630
+                    || address_phase_reg == 12'h634
+                    || address_phase_reg == 12'h638
+                    || address_phase_reg == 12'h63C
+                    || address_phase_reg == 12'h640
+                    || address_phase_reg == 12'h644
+                    || address_phase_reg == 12'h648
+                    || address_phase_reg == 12'h64C
+                    || address_phase_reg == 12'h650
+                    || address_phase_reg == 12'h654
+                    || address_phase_reg == 12'h658
+                    || address_phase_reg == 12'h65C
+                    || address_phase_reg == 12'h660
+                    || address_phase_reg == 12'h664
+                    || address_phase_reg == 12'h668
+                    || address_phase_reg == 12'h66C
+                    || address_phase_reg == 12'h670
+                    || address_phase_reg == 12'h674
+                    || address_phase_reg == 12'h678
+                    || address_phase_reg == 12'h67C
+                    || address_phase_reg == 12'h680
+                    || address_phase_reg == 12'h684
+                    || address_phase_reg == 12'h688
+                    || address_phase_reg == 12'h68C
+                    || address_phase_reg == 12'h690
+                    || address_phase_reg == 12'h694
+                    || address_phase_reg == 12'h698
+                    || address_phase_reg == 12'h69C
+                    || address_phase_reg == 12'h6A0
+                    || address_phase_reg == 12'h6A4
+                    || address_phase_reg == 12'h6A8
+                    || address_phase_reg == 12'h6AC
+                    || address_phase_reg == 12'h6B0
+                    || address_phase_reg == 12'h6B4
+                    || address_phase_reg == 12'h6B8
+                    || address_phase_reg == 12'h6BC
+                    || address_phase_reg == 12'h6C0
+                    || address_phase_reg == 12'h6C4
+                    || address_phase_reg == 12'h6C8
+                    || address_phase_reg == 12'h6CC
+                    || address_phase_reg == 12'h6D0
+                    || address_phase_reg == 12'h6D4
+                    || address_phase_reg == 12'h6D8
+                    || address_phase_reg == 12'h6DC
+                    || address_phase_reg == 12'h6E0
+                    || address_phase_reg == 12'h6E4
+                    || address_phase_reg == 12'h6E8
+                    || address_phase_reg == 12'h6EC
+                    || address_phase_reg == 12'h6F0
+                    || address_phase_reg == 12'h6F4
+                    || address_phase_reg == 12'h6F8
+                    || address_phase_reg == 12'h6FC
+                    || address_phase_reg == 12'h700
+                    || address_phase_reg == 12'h704
+                    || address_phase_reg == 12'h708
+                    || address_phase_reg == 12'h70C
+                    || address_phase_reg == 12'h710
+                    || address_phase_reg == 12'h714
+                    || address_phase_reg == 12'h718
+                    || address_phase_reg == 12'h71C
+                    || address_phase_reg == 12'h720
+                    || address_phase_reg == 12'h724
+                    || address_phase_reg == 12'h728
+                    || address_phase_reg == 12'h72C
+                    || address_phase_reg == 12'h730
+                    || address_phase_reg == 12'h734
+                    || address_phase_reg == 12'h738
+                    || address_phase_reg == 12'h73C
+                    || address_phase_reg == 12'h740
+                    || address_phase_reg == 12'h744
+                    || address_phase_reg == 12'h748
+                    || address_phase_reg == 12'h74C
+                    || address_phase_reg == 12'h750
+                    || address_phase_reg == 12'h754
+                    || address_phase_reg == 12'h758
+                    || address_phase_reg == 12'h75C
+                    || address_phase_reg == 12'h760
+                    || address_phase_reg == 12'h764
+                    || address_phase_reg == 12'h768
+                    || address_phase_reg == 12'h76C
+                    || address_phase_reg == 12'h770
+                    || address_phase_reg == 12'h774
+                    || address_phase_reg == 12'h778
+                    || address_phase_reg == 12'h77C
+                    || address_phase_reg == 12'h780
+                    || address_phase_reg == 12'h784
+                    || address_phase_reg == 12'h788
+                    || address_phase_reg == 12'h78C
+                    || address_phase_reg == 12'h790
+                    || address_phase_reg == 12'h794
+                    || address_phase_reg == 12'h798
+                    || address_phase_reg == 12'h79C
+                    || address_phase_reg == 12'h7A0
+                    || address_phase_reg == 12'h7A4
+                    || address_phase_reg == 12'h7A8
+                    || address_phase_reg == 12'h7AC
+                    || address_phase_reg == 12'h7B0
+                    || address_phase_reg == 12'h7B4
+                    || address_phase_reg == 12'h7B8
+                    || address_phase_reg == 12'h7BC
+                    || address_phase_reg == 12'h7C0
+                    || address_phase_reg == 12'h7C4
+                    || address_phase_reg == 12'h7C8
+                    || address_phase_reg == 12'h7CC
+                    || address_phase_reg == 12'h7D0
+                    || address_phase_reg == 12'h7D4
+                    || address_phase_reg == 12'h7D8
+                    || address_phase_reg == 12'h7DC
+                    || address_phase_reg == 12'h7E0
+                    || address_phase_reg == 12'h7E4
+                    || address_phase_reg == 12'h7E8
+                    || address_phase_reg == 12'h7EC
+                    || address_phase_reg == 12'h7F0
+                    || address_phase_reg == 12'h7F4
+                    || address_phase_reg == 12'h7F8
+                    || address_phase_reg == 12'h7FC;
                 bus_size_r  <= hsize;
                 bus_lane_r  <= haddr[1:0];
             end
@@ -1452,1019 +2186,28 @@ module psm_l #(
           {4{bus_wdata_r[{bus_lane_r, 3'd0} +: 8]}}) : bus_cap_wdata;
     // refuse, then stall, then land: a write that answers ERROR changes nothing in its register (no field, no strobe), and a refused write never waits
     // REFUSAL_REGISTERED = 1: a write at a gated address is refused or let through by the decision of its capture cycle (bus_refused_d, kept in bus_refused_r), whatever the inputs do between the capture and the landing
-    assign bus_refused_d = ((bus_wr_cap) && ((bus_addr == 12'h090)) && rearm_refused);
+    assign bus_refused_d = ((bus_wr_cap) && addr_rearm_q && rearm_refused);
     assign bus_refused = bus_refusal_registered ? (bus_miss
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h010)) && txf0_full)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h014)) && txf1_full)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h018)) && txf2_full)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h01C)) && txf3_full)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h400)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h404)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h408)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h40C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h410)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h414)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h418)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h41C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h420)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h424)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h428)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h42C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h430)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h434)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h438)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h43C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h440)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h444)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h448)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h44C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h450)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h454)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h458)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h45C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h460)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h464)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h468)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h46C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h470)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h474)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h478)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h47C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h480)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h484)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h488)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h48C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h490)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h494)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h498)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h49C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4A0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4A4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4A8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4AC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4B0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4B4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4B8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4BC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4C0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4C4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4C8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4CC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4D0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4D4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4D8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4DC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4E0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4E4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4E8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4EC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4F0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4F4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4F8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h4FC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h500)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h504)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h508)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h50C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h510)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h514)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h518)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h51C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h520)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h524)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h528)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h52C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h530)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h534)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h538)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h53C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h540)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h544)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h548)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h54C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h550)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h554)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h558)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h55C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h560)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h564)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h568)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h56C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h570)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h574)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h578)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h57C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h580)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h584)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h588)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h58C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h590)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h594)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h598)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h59C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5A0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5A4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5A8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5AC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5B0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5B4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5B8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5BC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5C0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5C4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5C8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5CC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5D0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5D4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5D8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5DC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5E0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5E4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5E8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5EC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5F0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5F4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5F8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h5FC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h600)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h604)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h608)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h60C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h610)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h614)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h618)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h61C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h620)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h624)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h628)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h62C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h630)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h634)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h638)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h63C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h640)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h644)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h648)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h64C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h650)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h654)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h658)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h65C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h660)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h664)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h668)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h66C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h670)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h674)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h678)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h67C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h680)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h684)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h688)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h68C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h690)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h694)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h698)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h69C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6A0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6A4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6A8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6AC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6B0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6B4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6B8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6BC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6C0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6C4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6C8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6CC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6D0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6D4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6D8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6DC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6E0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6E4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6E8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6EC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6F0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6F4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6F8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h6FC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h700)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h704)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h708)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h70C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h710)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h714)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h718)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h71C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h720)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h724)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h728)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h72C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h730)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h734)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h738)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h73C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h740)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h744)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h748)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h74C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h750)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h754)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h758)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h75C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h760)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h764)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h768)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h76C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h770)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h774)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h778)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h77C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h780)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h784)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h788)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h78C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h790)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h794)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h798)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h79C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7A0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7A4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7A8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7AC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7B0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7B4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7B8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7BC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7C0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7C4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7C8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7CC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7D0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7D4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7D8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7DC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7E0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7E4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7E8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7EC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7F0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7F4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7F8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h7FC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h080)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h084)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h088)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h098)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h09C)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h0A0)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h0A4)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h0A8)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h0AC)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h300)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h304)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h308)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h30C)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h310)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h314)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h318)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h31C)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h320)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h324)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h328)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h32C)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h330)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h334)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h338)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h33C)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h340)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h344)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h348)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h34C)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h350)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h354)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h358)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r & ~bus_gated) && ((bus_addr == 12'h35C)) && trip_status_armed)
+          | ((bus_sel_r & bus_write_r & ~bus_gated) && addr_txf0_full_q && txf0_full)
+          | ((bus_sel_r & bus_write_r & ~bus_gated) && addr_txf1_full_q && txf1_full)
+          | ((bus_sel_r & bus_write_r & ~bus_gated) && addr_txf2_full_q && txf2_full)
+          | ((bus_sel_r & bus_write_r & ~bus_gated) && addr_txf3_full_q && txf3_full)
+          | ((bus_sel_r & bus_write_r & ~bus_gated) && addr_store_a_refused_q && store_a_refused)
+          | ((bus_sel_r & bus_write_r & ~bus_gated) && addr_store_b_refused_q && store_b_refused)
+          | ((bus_sel_r & bus_write_r & ~bus_gated) && addr_trip_status_armed_q && trip_status_armed)
           | (bus_wr_ans & bus_refused_r))
           : (bus_miss
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h010)) && txf0_full)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h014)) && txf1_full)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h018)) && txf2_full)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h01C)) && txf3_full)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h090)) && rearm_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h400)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h404)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h408)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h40C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h410)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h414)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h418)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h41C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h420)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h424)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h428)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h42C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h430)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h434)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h438)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h43C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h440)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h444)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h448)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h44C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h450)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h454)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h458)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h45C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h460)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h464)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h468)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h46C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h470)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h474)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h478)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h47C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h480)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h484)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h488)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h48C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h490)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h494)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h498)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h49C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4A0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4A4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4A8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4AC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4B0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4B4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4B8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4BC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4C0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4C4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4C8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4CC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4D0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4D4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4D8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4DC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4E0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4E4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4E8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4EC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4F0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4F4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4F8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h4FC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h500)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h504)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h508)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h50C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h510)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h514)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h518)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h51C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h520)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h524)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h528)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h52C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h530)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h534)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h538)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h53C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h540)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h544)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h548)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h54C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h550)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h554)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h558)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h55C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h560)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h564)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h568)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h56C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h570)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h574)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h578)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h57C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h580)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h584)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h588)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h58C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h590)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h594)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h598)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h59C)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5A0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5A4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5A8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5AC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5B0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5B4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5B8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5BC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5C0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5C4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5C8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5CC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5D0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5D4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5D8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5DC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5E0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5E4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5E8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5EC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5F0)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5F4)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5F8)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h5FC)) && store_a_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h600)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h604)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h608)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h60C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h610)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h614)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h618)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h61C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h620)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h624)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h628)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h62C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h630)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h634)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h638)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h63C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h640)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h644)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h648)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h64C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h650)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h654)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h658)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h65C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h660)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h664)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h668)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h66C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h670)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h674)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h678)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h67C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h680)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h684)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h688)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h68C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h690)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h694)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h698)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h69C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6A0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6A4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6A8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6AC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6B0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6B4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6B8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6BC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6C0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6C4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6C8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6CC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6D0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6D4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6D8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6DC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6E0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6E4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6E8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6EC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6F0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6F4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6F8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h6FC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h700)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h704)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h708)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h70C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h710)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h714)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h718)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h71C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h720)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h724)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h728)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h72C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h730)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h734)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h738)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h73C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h740)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h744)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h748)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h74C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h750)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h754)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h758)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h75C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h760)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h764)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h768)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h76C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h770)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h774)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h778)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h77C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h780)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h784)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h788)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h78C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h790)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h794)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h798)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h79C)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7A0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7A4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7A8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7AC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7B0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7B4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7B8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7BC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7C0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7C4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7C8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7CC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7D0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7D4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7D8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7DC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7E0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7E4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7E8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7EC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7F0)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7F4)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7F8)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h7FC)) && store_b_refused)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h080)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h084)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h088)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h098)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h09C)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h0A0)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h0A4)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h0A8)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h0AC)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h300)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h304)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h308)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h30C)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h310)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h314)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h318)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h31C)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h320)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h324)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h328)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h32C)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h330)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h334)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h338)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h33C)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h340)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h344)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h348)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h34C)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h350)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h354)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h358)) && trip_status_armed)
-          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h35C)) && trip_status_armed));
+          | ((bus_sel_r & bus_write_r) && addr_txf0_full_q && txf0_full)
+          | ((bus_sel_r & bus_write_r) && addr_txf1_full_q && txf1_full)
+          | ((bus_sel_r & bus_write_r) && addr_txf2_full_q && txf2_full)
+          | ((bus_sel_r & bus_write_r) && addr_txf3_full_q && txf3_full)
+          | ((bus_sel_r & bus_write_r) && addr_rearm_q && rearm_refused)
+          | ((bus_sel_r & bus_write_r) && addr_store_a_refused_q && store_a_refused)
+          | ((bus_sel_r & bus_write_r) && addr_store_b_refused_q && store_b_refused)
+          | ((bus_sel_r & bus_write_r) && addr_trip_status_armed_q && trip_status_armed));
     assign hrdata = bus_rdata;
     // an offset no register is at: the stage answers ERROR
-    assign bus_miss = (bus_rd | (bus_sel_r & bus_write_r))
-          && !(bus_addr == 12'h000
-               || bus_addr == 12'h004
-               || bus_addr == 12'h008
-               || bus_addr == 12'h00C
-               || bus_addr == 12'h010
-               || bus_addr == 12'h014
-               || bus_addr == 12'h018
-               || bus_addr == 12'h01C
-               || bus_addr == 12'h020
-               || bus_addr == 12'h024
-               || bus_addr == 12'h028
-               || bus_addr == 12'h02C
-               || bus_addr == 12'h030
-               || bus_addr == 12'h034
-               || bus_addr == 12'h038
-               || bus_addr == 12'h03C
-               || bus_addr == 12'h070
-               || bus_addr == 12'h074
-               || bus_addr == 12'h078
-               || bus_addr == 12'h07C
-               || bus_addr == 12'h080
-               || bus_addr == 12'h084
-               || bus_addr == 12'h088
-               || bus_addr == 12'h08C
-               || bus_addr == 12'h090
-               || bus_addr == 12'h094
-               || bus_addr == 12'h098
-               || bus_addr == 12'h09C
-               || bus_addr == 12'h0A0
-               || bus_addr == 12'h0A4
-               || bus_addr == 12'h0A8
-               || bus_addr == 12'h0AC
-               || bus_addr == 12'h0B0
-               || bus_addr == 12'h0B4
-               || bus_addr == 12'h0B8
-               || bus_addr == 12'h300
-               || bus_addr == 12'h304
-               || bus_addr == 12'h308
-               || bus_addr == 12'h30C
-               || bus_addr == 12'h310
-               || bus_addr == 12'h314
-               || bus_addr == 12'h318
-               || bus_addr == 12'h31C
-               || bus_addr == 12'h320
-               || bus_addr == 12'h324
-               || bus_addr == 12'h328
-               || bus_addr == 12'h32C
-               || bus_addr == 12'h330
-               || bus_addr == 12'h334
-               || bus_addr == 12'h338
-               || bus_addr == 12'h33C
-               || bus_addr == 12'h340
-               || bus_addr == 12'h344
-               || bus_addr == 12'h348
-               || bus_addr == 12'h34C
-               || bus_addr == 12'h350
-               || bus_addr == 12'h354
-               || bus_addr == 12'h358
-               || bus_addr == 12'h35C
-               || bus_addr == 12'h400
-               || bus_addr == 12'h404
-               || bus_addr == 12'h408
-               || bus_addr == 12'h40C
-               || bus_addr == 12'h410
-               || bus_addr == 12'h414
-               || bus_addr == 12'h418
-               || bus_addr == 12'h41C
-               || bus_addr == 12'h420
-               || bus_addr == 12'h424
-               || bus_addr == 12'h428
-               || bus_addr == 12'h42C
-               || bus_addr == 12'h430
-               || bus_addr == 12'h434
-               || bus_addr == 12'h438
-               || bus_addr == 12'h43C
-               || bus_addr == 12'h440
-               || bus_addr == 12'h444
-               || bus_addr == 12'h448
-               || bus_addr == 12'h44C
-               || bus_addr == 12'h450
-               || bus_addr == 12'h454
-               || bus_addr == 12'h458
-               || bus_addr == 12'h45C
-               || bus_addr == 12'h460
-               || bus_addr == 12'h464
-               || bus_addr == 12'h468
-               || bus_addr == 12'h46C
-               || bus_addr == 12'h470
-               || bus_addr == 12'h474
-               || bus_addr == 12'h478
-               || bus_addr == 12'h47C
-               || bus_addr == 12'h480
-               || bus_addr == 12'h484
-               || bus_addr == 12'h488
-               || bus_addr == 12'h48C
-               || bus_addr == 12'h490
-               || bus_addr == 12'h494
-               || bus_addr == 12'h498
-               || bus_addr == 12'h49C
-               || bus_addr == 12'h4A0
-               || bus_addr == 12'h4A4
-               || bus_addr == 12'h4A8
-               || bus_addr == 12'h4AC
-               || bus_addr == 12'h4B0
-               || bus_addr == 12'h4B4
-               || bus_addr == 12'h4B8
-               || bus_addr == 12'h4BC
-               || bus_addr == 12'h4C0
-               || bus_addr == 12'h4C4
-               || bus_addr == 12'h4C8
-               || bus_addr == 12'h4CC
-               || bus_addr == 12'h4D0
-               || bus_addr == 12'h4D4
-               || bus_addr == 12'h4D8
-               || bus_addr == 12'h4DC
-               || bus_addr == 12'h4E0
-               || bus_addr == 12'h4E4
-               || bus_addr == 12'h4E8
-               || bus_addr == 12'h4EC
-               || bus_addr == 12'h4F0
-               || bus_addr == 12'h4F4
-               || bus_addr == 12'h4F8
-               || bus_addr == 12'h4FC
-               || bus_addr == 12'h500
-               || bus_addr == 12'h504
-               || bus_addr == 12'h508
-               || bus_addr == 12'h50C
-               || bus_addr == 12'h510
-               || bus_addr == 12'h514
-               || bus_addr == 12'h518
-               || bus_addr == 12'h51C
-               || bus_addr == 12'h520
-               || bus_addr == 12'h524
-               || bus_addr == 12'h528
-               || bus_addr == 12'h52C
-               || bus_addr == 12'h530
-               || bus_addr == 12'h534
-               || bus_addr == 12'h538
-               || bus_addr == 12'h53C
-               || bus_addr == 12'h540
-               || bus_addr == 12'h544
-               || bus_addr == 12'h548
-               || bus_addr == 12'h54C
-               || bus_addr == 12'h550
-               || bus_addr == 12'h554
-               || bus_addr == 12'h558
-               || bus_addr == 12'h55C
-               || bus_addr == 12'h560
-               || bus_addr == 12'h564
-               || bus_addr == 12'h568
-               || bus_addr == 12'h56C
-               || bus_addr == 12'h570
-               || bus_addr == 12'h574
-               || bus_addr == 12'h578
-               || bus_addr == 12'h57C
-               || bus_addr == 12'h580
-               || bus_addr == 12'h584
-               || bus_addr == 12'h588
-               || bus_addr == 12'h58C
-               || bus_addr == 12'h590
-               || bus_addr == 12'h594
-               || bus_addr == 12'h598
-               || bus_addr == 12'h59C
-               || bus_addr == 12'h5A0
-               || bus_addr == 12'h5A4
-               || bus_addr == 12'h5A8
-               || bus_addr == 12'h5AC
-               || bus_addr == 12'h5B0
-               || bus_addr == 12'h5B4
-               || bus_addr == 12'h5B8
-               || bus_addr == 12'h5BC
-               || bus_addr == 12'h5C0
-               || bus_addr == 12'h5C4
-               || bus_addr == 12'h5C8
-               || bus_addr == 12'h5CC
-               || bus_addr == 12'h5D0
-               || bus_addr == 12'h5D4
-               || bus_addr == 12'h5D8
-               || bus_addr == 12'h5DC
-               || bus_addr == 12'h5E0
-               || bus_addr == 12'h5E4
-               || bus_addr == 12'h5E8
-               || bus_addr == 12'h5EC
-               || bus_addr == 12'h5F0
-               || bus_addr == 12'h5F4
-               || bus_addr == 12'h5F8
-               || bus_addr == 12'h5FC
-               || bus_addr == 12'h600
-               || bus_addr == 12'h604
-               || bus_addr == 12'h608
-               || bus_addr == 12'h60C
-               || bus_addr == 12'h610
-               || bus_addr == 12'h614
-               || bus_addr == 12'h618
-               || bus_addr == 12'h61C
-               || bus_addr == 12'h620
-               || bus_addr == 12'h624
-               || bus_addr == 12'h628
-               || bus_addr == 12'h62C
-               || bus_addr == 12'h630
-               || bus_addr == 12'h634
-               || bus_addr == 12'h638
-               || bus_addr == 12'h63C
-               || bus_addr == 12'h640
-               || bus_addr == 12'h644
-               || bus_addr == 12'h648
-               || bus_addr == 12'h64C
-               || bus_addr == 12'h650
-               || bus_addr == 12'h654
-               || bus_addr == 12'h658
-               || bus_addr == 12'h65C
-               || bus_addr == 12'h660
-               || bus_addr == 12'h664
-               || bus_addr == 12'h668
-               || bus_addr == 12'h66C
-               || bus_addr == 12'h670
-               || bus_addr == 12'h674
-               || bus_addr == 12'h678
-               || bus_addr == 12'h67C
-               || bus_addr == 12'h680
-               || bus_addr == 12'h684
-               || bus_addr == 12'h688
-               || bus_addr == 12'h68C
-               || bus_addr == 12'h690
-               || bus_addr == 12'h694
-               || bus_addr == 12'h698
-               || bus_addr == 12'h69C
-               || bus_addr == 12'h6A0
-               || bus_addr == 12'h6A4
-               || bus_addr == 12'h6A8
-               || bus_addr == 12'h6AC
-               || bus_addr == 12'h6B0
-               || bus_addr == 12'h6B4
-               || bus_addr == 12'h6B8
-               || bus_addr == 12'h6BC
-               || bus_addr == 12'h6C0
-               || bus_addr == 12'h6C4
-               || bus_addr == 12'h6C8
-               || bus_addr == 12'h6CC
-               || bus_addr == 12'h6D0
-               || bus_addr == 12'h6D4
-               || bus_addr == 12'h6D8
-               || bus_addr == 12'h6DC
-               || bus_addr == 12'h6E0
-               || bus_addr == 12'h6E4
-               || bus_addr == 12'h6E8
-               || bus_addr == 12'h6EC
-               || bus_addr == 12'h6F0
-               || bus_addr == 12'h6F4
-               || bus_addr == 12'h6F8
-               || bus_addr == 12'h6FC
-               || bus_addr == 12'h700
-               || bus_addr == 12'h704
-               || bus_addr == 12'h708
-               || bus_addr == 12'h70C
-               || bus_addr == 12'h710
-               || bus_addr == 12'h714
-               || bus_addr == 12'h718
-               || bus_addr == 12'h71C
-               || bus_addr == 12'h720
-               || bus_addr == 12'h724
-               || bus_addr == 12'h728
-               || bus_addr == 12'h72C
-               || bus_addr == 12'h730
-               || bus_addr == 12'h734
-               || bus_addr == 12'h738
-               || bus_addr == 12'h73C
-               || bus_addr == 12'h740
-               || bus_addr == 12'h744
-               || bus_addr == 12'h748
-               || bus_addr == 12'h74C
-               || bus_addr == 12'h750
-               || bus_addr == 12'h754
-               || bus_addr == 12'h758
-               || bus_addr == 12'h75C
-               || bus_addr == 12'h760
-               || bus_addr == 12'h764
-               || bus_addr == 12'h768
-               || bus_addr == 12'h76C
-               || bus_addr == 12'h770
-               || bus_addr == 12'h774
-               || bus_addr == 12'h778
-               || bus_addr == 12'h77C
-               || bus_addr == 12'h780
-               || bus_addr == 12'h784
-               || bus_addr == 12'h788
-               || bus_addr == 12'h78C
-               || bus_addr == 12'h790
-               || bus_addr == 12'h794
-               || bus_addr == 12'h798
-               || bus_addr == 12'h79C
-               || bus_addr == 12'h7A0
-               || bus_addr == 12'h7A4
-               || bus_addr == 12'h7A8
-               || bus_addr == 12'h7AC
-               || bus_addr == 12'h7B0
-               || bus_addr == 12'h7B4
-               || bus_addr == 12'h7B8
-               || bus_addr == 12'h7BC
-               || bus_addr == 12'h7C0
-               || bus_addr == 12'h7C4
-               || bus_addr == 12'h7C8
-               || bus_addr == 12'h7CC
-               || bus_addr == 12'h7D0
-               || bus_addr == 12'h7D4
-               || bus_addr == 12'h7D8
-               || bus_addr == 12'h7DC
-               || bus_addr == 12'h7E0
-               || bus_addr == 12'h7E4
-               || bus_addr == 12'h7E8
-               || bus_addr == 12'h7EC
-               || bus_addr == 12'h7F0
-               || bus_addr == 12'h7F4
-               || bus_addr == 12'h7F8
-               || bus_addr == 12'h7FC
-               || bus_addr == 12'h040
-               || bus_addr == 12'h058
-               || bus_addr == 12'h044
-               || bus_addr == 12'h05C
-               || bus_addr == 12'h048
-               || bus_addr == 12'h060
-               || bus_addr == 12'h04C
-               || bus_addr == 12'h064
-               || bus_addr == 12'h050
-               || bus_addr == 12'h068
-               || bus_addr == 12'h054
-               || bus_addr == 12'h06C
-               || bus_addr == 12'h100
-               || bus_addr == 12'h180
-               || bus_addr == 12'h200
-               || bus_addr == 12'h280
-               || bus_addr == 12'h104
-               || bus_addr == 12'h184
-               || bus_addr == 12'h204
-               || bus_addr == 12'h284
-               || bus_addr == 12'h108
-               || bus_addr == 12'h188
-               || bus_addr == 12'h208
-               || bus_addr == 12'h288
-               || bus_addr == 12'h10C
-               || bus_addr == 12'h18C
-               || bus_addr == 12'h20C
-               || bus_addr == 12'h28C
-               || bus_addr == 12'h110
-               || bus_addr == 12'h190
-               || bus_addr == 12'h210
-               || bus_addr == 12'h290
-               || bus_addr == 12'h114
-               || bus_addr == 12'h194
-               || bus_addr == 12'h214
-               || bus_addr == 12'h294
-               || bus_addr == 12'h118
-               || bus_addr == 12'h198
-               || bus_addr == 12'h218
-               || bus_addr == 12'h298
-               || bus_addr == 12'h11C
-               || bus_addr == 12'h19C
-               || bus_addr == 12'h21C
-               || bus_addr == 12'h29C
-               || bus_addr == 12'h120
-               || bus_addr == 12'h1A0
-               || bus_addr == 12'h220
-               || bus_addr == 12'h2A0
-               || bus_addr == 12'h124
-               || bus_addr == 12'h1A4
-               || bus_addr == 12'h224
-               || bus_addr == 12'h2A4
-               || bus_addr == 12'h128
-               || bus_addr == 12'h1A8
-               || bus_addr == 12'h228
-               || bus_addr == 12'h2A8
-               || bus_addr == 12'h12C
-               || bus_addr == 12'h1AC
-               || bus_addr == 12'h22C
-               || bus_addr == 12'h2AC
-               || bus_addr == 12'h140
-               || bus_addr == 12'h1C0
-               || bus_addr == 12'h240
-               || bus_addr == 12'h2C0
-               || bus_addr == 12'h144
-               || bus_addr == 12'h1C4
-               || bus_addr == 12'h244
-               || bus_addr == 12'h2C4
-               || bus_addr == 12'h148
-               || bus_addr == 12'h1C8
-               || bus_addr == 12'h248
-               || bus_addr == 12'h2C8
-               || bus_addr == 12'h14C
-               || bus_addr == 12'h1CC
-               || bus_addr == 12'h24C
-               || bus_addr == 12'h2CC
-               || bus_addr == 12'h150
-               || bus_addr == 12'h1D0
-               || bus_addr == 12'h250
-               || bus_addr == 12'h2D0
-               || bus_addr == 12'h380
-               || bus_addr == 12'h384
-               || bus_addr == 12'h388
-               || bus_addr == 12'h38C
-               || bus_addr == 12'h390
-               || bus_addr == 12'h394
-               || bus_addr == 12'h398
-               || bus_addr == 12'h39C
-               || bus_addr == 12'h3A0
-               || bus_addr == 12'h3A4
-               || bus_addr == 12'h3A8
-               || bus_addr == 12'h3AC
-               || bus_addr == 12'h3B0
-               || bus_addr == 12'h3B4
-               || bus_addr == 12'h3B8
-               || bus_addr == 12'h3BC
-               || bus_addr == 12'h3C0
-               || bus_addr == 12'h3C4
-               || bus_addr == 12'h3C8
-               || bus_addr == 12'h3CC
-               || bus_addr == 12'h3D0
-               || bus_addr == 12'h3D4
-               || bus_addr == 12'h3D8
-               || bus_addr == 12'h3DC);
+    assign bus_miss = (bus_rd | (bus_sel_r & bus_write_r)) && ~addr_mapped_q;
     assign hready = ~(bus_refused | bus_wr_cap);   // the first cycle of an ERROR is not ready, otherwise no wait states; and the capture cycle of a write to a register whose refusal reads the write data
     assign hresp  = bus_refused | bus_err2_r;   // the two-cycle AHB answer: hresp high in both (first not ready, second ready); ERROR: a refused write (bus_refused: an offset no register is at, a narrow write, an alias verb with a 1 for a field with no flop, a gate then: error or an error line of the register), which changes nothing
 
@@ -5905,7 +5648,9 @@ module psm_l #(
     // Inhibit sources
     wire src_dbg     = |(dbg_halt & dbg_halt_dbg_inhibit);
     wire src_illegal = inhibit_cfg_illegal_en & (|fdebug_illegal);
-    wire src_missed  = |missed_trip;
+    wire src_missed  = |missed_trip;                                  // combinational: the event clock (req-psml-33)
+    wire src_sw_ev      = wen_inhibit_sw & bus_wdata[0];                 // the clock the INHIBIT_SW write of 1 completes
+    wire src_illegal_ev = inhibit_cfg_illegal_en & (|illegal_stop);      // the clock the illegal word executes
 
     psm_l_trip u_trip (
         .clk           (clk),
@@ -5920,6 +5665,8 @@ module psm_l #(
         .src_dbg       (src_dbg),
         .src_illegal   (src_illegal),
         .src_missed    (src_missed),
+        .src_sw_ev     (src_sw_ev),
+        .src_illegal_ev(src_illegal_ev),
         .clk_lost      (clk_lost),
         .clk_lost_en   (inhibit_cfg_clk_lost_en),
         .src_ml        (ml_trip & inhibit_cfg_ml_en),

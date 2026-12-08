@@ -57,6 +57,9 @@ module reset_clock_controller #(
     output wire rst_n_dma0,
     output wire rst_n_adc0,
     output wire rst_n_mlacc0,
+    output wire rst_n_uart1,
+    output wire rst_n_spi1,
+    output wire rst_n_i2c0,
     output wire fence_req_core0,
     input  wire fence_ack_core0,
     output wire rst_n_core0_fence,
@@ -94,6 +97,7 @@ module reset_clock_controller #(
     wire wen_clk_clk_range;                  // write enable of CLK_CLK_RANGE
     wire wen_clk_clk_range_lo_clk_pin_rosc;  // write enable of CLK_CLK_RANGE_LO_CLK_PIN_ROSC
     wire wen_clk_clk_range_hi_clk_pin_rosc;  // write enable of CLK_CLK_RANGE_HI_CLK_PIN_ROSC
+    wire wen_clk_clk_div;                    // write enable of CLK_CLK_DIV
     wire wen_cycles_clk_pin;                 // write enable of CYCLES_CLK_PIN
     wire wen_cycles_rosc;                    // write enable of CYCLES_ROSC
     wire wen_clk_meas_ctrl;                  // write enable of CLK_MEAS_CTRL
@@ -102,96 +106,109 @@ module reset_clock_controller #(
     wire wen_clkout;                         // write enable of CLKOUT
 
     // Register field wires: read them in your logic, drive the ones marked
-    wire        reset_psme0;                       // RESET.PSME0 [0:0] rw
-    wire        reset_psme0_reset;                 // RESET.PSME0 [0:0] rw source reset: set, drive it in your logic
-    wire        reset_psml0;                       // RESET.PSML0 [1:1] rw
-    wire        reset_psml0_reset;                 // RESET.PSML0 [1:1] rw source reset: set, drive it in your logic
-    wire        reset_psmshr0;                     // RESET.PSMSHR0 [2:2] rw
-    wire        reset_psmshr0_reset;               // RESET.PSMSHR0 [2:2] rw source reset: set, drive it in your logic
-    wire        reset_uart0;                       // RESET.UART0 [3:3] rw
-    wire        reset_uart0_reset;                 // RESET.UART0 [3:3] rw source reset: set, drive it in your logic
-    wire        reset_spi0;                        // RESET.SPI0 [4:4] rw
-    wire        reset_spi0_reset;                  // RESET.SPI0 [4:4] rw source reset: set, drive it in your logic
-    wire        reset_timer0;                      // RESET.TIMER0 [5:5] rw
-    wire        reset_timer0_reset;                // RESET.TIMER0 [5:5] rw source reset: set, drive it in your logic
-    wire        reset_dma0;                        // RESET.DMA0 [6:6] rw
-    wire        reset_dma0_reset;                  // RESET.DMA0 [6:6] rw source reset: set, drive it in your logic
-    wire        reset_core0;                       // RESET.CORE0 [7:7] rw
-    wire        reset_core0_boot;                  // RESET.CORE0 [7:7] rw source boot: clear, drive it in your logic
-    wire        reset_core0_reset;                 // RESET.CORE0 [7:7] rw source reset: clear, drive it in your logic
-    wire        reset_core1;                       // RESET.CORE1 [8:8] rw
-    wire        reset_core1_boot;                  // RESET.CORE1 [8:8] rw source boot: clear, drive it in your logic
-    wire        reset_core1_reset;                 // RESET.CORE1 [8:8] rw source reset: clear, drive it in your logic
-    wire        reset_adc0;                        // RESET.ADC0 [9:9] rw
-    wire        reset_adc0_reset;                  // RESET.ADC0 [9:9] rw source reset: set, drive it in your logic
-    wire        reset_xip;                         // RESET.XIP [10:10] rw
-    wire        reset_xip_boot;                    // RESET.XIP [10:10] rw source boot: clear, drive it in your logic
-    wire        reset_xip_reset;                   // RESET.XIP [10:10] rw source reset: clear, drive it in your logic
-    wire        reset_mlacc0;                      // RESET.MLACC0 [11:11] rw
-    wire        reset_mlacc0_reset;                // RESET.MLACC0 [11:11] rw source reset: set, drive it in your logic
-    wire        reset_done_psme0;                  // RESET_DONE.PSME0 [0:0] ro, drive it in your logic
-    wire        reset_done_psml0;                  // RESET_DONE.PSML0 [1:1] ro, drive it in your logic
-    wire        reset_done_psmshr0;                // RESET_DONE.PSMSHR0 [2:2] ro, drive it in your logic
-    wire        reset_done_uart0;                  // RESET_DONE.UART0 [3:3] ro, drive it in your logic
-    wire        reset_done_spi0;                   // RESET_DONE.SPI0 [4:4] ro, drive it in your logic
-    wire        reset_done_timer0;                 // RESET_DONE.TIMER0 [5:5] ro, drive it in your logic
-    wire        reset_done_dma0;                   // RESET_DONE.DMA0 [6:6] ro, drive it in your logic
-    wire        reset_done_core0;                  // RESET_DONE.CORE0 [7:7] ro, drive it in your logic
-    wire        reset_done_core1;                  // RESET_DONE.CORE1 [8:8] ro, drive it in your logic
-    wire        reset_done_adc0;                   // RESET_DONE.ADC0 [9:9] ro, drive it in your logic
-    wire        reset_done_xip;                    // RESET_DONE.XIP [10:10] ro, drive it in your logic
-    wire        reset_done_mlacc0;                 // RESET_DONE.MLACC0 [11:11] ro, drive it in your logic
-    wire        reason_por_n_set;                  // REASON.POR_N [0:0] w1c source set: set, drive it in your logic
-    wire        reason_por_n;                      // REASON.POR_N [0:0] w1c status
-    wire        reason_resetb_set;                 // REASON.RESETB [1:1] w1c source set: set, drive it in your logic
-    wire        reason_resetb;                     // REASON.RESETB [1:1] w1c status
-    wire        reason_watchdog_req_set;           // REASON.WATCHDOG_REQ [2:2] w1c source set: set, drive it in your logic
-    wire        reason_watchdog_req;               // REASON.WATCHDOG_REQ [2:2] w1c status
-    wire        reason_ndmreset_set;               // REASON.NDMRESET [3:3] w1c source set: set, drive it in your logic
-    wire        reason_ndmreset;                   // REASON.NDMRESET [3:3] w1c status
-    wire        reason_hart_reset_req_0_set;       // REASON.HART_RESET_REQ_0 [4:4] w1c source set: set, drive it in your logic
-    wire        reason_hart_reset_req_0;           // REASON.HART_RESET_REQ_0 [4:4] w1c status
-    wire        reason_hart_reset_req_1_set;       // REASON.HART_RESET_REQ_1 [5:5] w1c source set: set, drive it in your logic
-    wire        reason_hart_reset_req_1;           // REASON.HART_RESET_REQ_1 [5:5] w1c status
-    wire        reason_dmihardreset_req_set;       // REASON.DMIHARDRESET_REQ [6:6] w1c source set: set, drive it in your logic
-    wire        reason_dmihardreset_req;           // REASON.DMIHARDRESET_REQ [6:6] w1c status
-    wire        reason_chip_reset_set;             // REASON.CHIP_RESET [7:7] w1c source set: set, drive it in your logic
-    wire        reason_chip_reset;                 // REASON.CHIP_RESET [7:7] w1c status
-    wire        chip_reset_trigger;                // CHIP_RESET.TRIGGER [0:0] wf, strobe wen_chip_reset
-    wire        clk_clk_ctrl_src;                  // CLK_CLK_CTRL.SRC [0:0] rw
-    wire        clk_clk_ctrl_src_taken;            // CLK_CLK_CTRL.SRC [0:0] rw source taken: load, drive it in your logic
-    wire        clk_clk_ctrl_src_taken_next;       // CLK_CLK_CTRL.SRC [0:0] rw source taken value, drive it in your logic
-    wire        clk_clk_ctrl_src_reset;            // CLK_CLK_CTRL.SRC [0:0] rw source reset: load, drive it in your logic
-    wire        clk_clk_ctrl_src_reset_next;       // CLK_CLK_CTRL.SRC [0:0] rw source reset value, drive it in your logic
-    wire        clk_clk_ctrl_boot;                 // CLK_CLK_CTRL.BOOT [1:1] ro, drive it in your logic
-    wire [2:0]  clk_clk_ctrl_div;                  // CLK_CLK_CTRL.DIV [4:2] rw
-    wire        clk_clk_ctrl_div_reset;            // CLK_CLK_CTRL.DIV [4:2] rw source reset: load, drive it in your logic
-    wire [2:0]  clk_clk_ctrl_div_reset_next;       // CLK_CLK_CTRL.DIV [4:2] rw source reset value, drive it in your logic
-    wire [1:0]  clk_clk_selected_selected;         // CLK_CLK_SELECTED.SELECTED [1:0] ro, drive it in your logic
-    wire [1:0]  clk_clk_available_available;       // CLK_CLK_AVAILABLE.AVAILABLE [1:0] ro, drive it in your logic
-    wire [1:0]  clk_clk_lost_lost_set;             // CLK_CLK_LOST.LOST [1:0] w1c source set: set, drive it in your logic
-    wire [1:0]  clk_clk_lost_lost;                 // CLK_CLK_LOST.LOST [1:0] w1c status
-    wire [1:0]  clk_clk_ready_ready_set;           // CLK_CLK_READY.READY [1:0] w1c source set: set, drive it in your logic
-    wire [1:0]  clk_clk_ready_ready;               // CLK_CLK_READY.READY [1:0] w1c status
-    wire        clk_clk_range_clk_pin_rosc_set;    // CLK_CLK_RANGE.CLK_PIN_ROSC [0:0] w1c source set: set, drive it in your logic
-    wire        clk_clk_range_clk_pin_rosc;        // CLK_CLK_RANGE.CLK_PIN_ROSC [0:0] w1c status
-    wire [13:0] clk_clk_range_lo_clk_pin_rosc_lo;  // CLK_CLK_RANGE_LO_CLK_PIN_ROSC.LO [13:0] rw
-    wire [13:0] clk_clk_range_hi_clk_pin_rosc_hi;  // CLK_CLK_RANGE_HI_CLK_PIN_ROSC.HI [13:0] rw
-    wire [11:0] cycles_clk_pin_cycles;             // CYCLES_CLK_PIN.CYCLES [11:0] rw
-    wire [11:0] cycles_rosc_cycles;                // CYCLES_ROSC.CYCLES [11:0] rw
-    wire [7:0]  clk_meas_ctrl_src;                 // CLK_MEAS_CTRL.SRC [7:0] rw
-    wire [7:0]  clk_meas_ctrl_ref;                 // CLK_MEAS_CTRL.REF [15:8] rw
-    wire        clk_meas_ctrl_start;               // CLK_MEAS_CTRL.START [16:16] wf, strobe wen_clk_meas_ctrl
-    wire        clk_meas_ctrl_abort;               // CLK_MEAS_CTRL.ABORT [17:17] wf, strobe wen_clk_meas_ctrl
-    wire [23:0] clk_meas_n_n;                      // CLK_MEAS_N.N [23:0] rw
-    wire [31:0] clk_meas_count_count;              // CLK_MEAS_COUNT.COUNT [31:0] ro, drive it in your logic
-    wire        clk_meas_status_done_set;          // CLK_MEAS_STATUS.DONE [0:0] w1c source set: set, drive it in your logic
-    wire        clk_meas_status_done;              // CLK_MEAS_STATUS.DONE [0:0] w1c status
-    wire        clk_meas_status_busy;              // CLK_MEAS_STATUS.BUSY [1:1] ro, drive it in your logic
-    wire [7:0]  clkout_src;                        // CLKOUT.SRC [7:0] rw
-    wire [7:0]  clkout_div;                        // CLKOUT.DIV [15:8] rw
-    wire        clkout_en;                         // CLKOUT.EN [16:16] rw
-    wire        clkout_switching;                  // CLKOUT.SWITCHING [17:17] ro, drive it in your logic
+    wire        reset_psme0;                         // RESET.PSME0 [0:0] rw
+    wire        reset_psme0_reset;                   // RESET.PSME0 [0:0] rw source reset: set, drive it in your logic
+    wire        reset_psml0;                         // RESET.PSML0 [1:1] rw
+    wire        reset_psml0_reset;                   // RESET.PSML0 [1:1] rw source reset: set, drive it in your logic
+    wire        reset_psmshr0;                       // RESET.PSMSHR0 [2:2] rw
+    wire        reset_psmshr0_reset;                 // RESET.PSMSHR0 [2:2] rw source reset: set, drive it in your logic
+    wire        reset_uart0;                         // RESET.UART0 [3:3] rw
+    wire        reset_uart0_reset;                   // RESET.UART0 [3:3] rw source reset: set, drive it in your logic
+    wire        reset_spi0;                          // RESET.SPI0 [4:4] rw
+    wire        reset_spi0_reset;                    // RESET.SPI0 [4:4] rw source reset: set, drive it in your logic
+    wire        reset_timer0;                        // RESET.TIMER0 [5:5] rw
+    wire        reset_timer0_reset;                  // RESET.TIMER0 [5:5] rw source reset: set, drive it in your logic
+    wire        reset_dma0;                          // RESET.DMA0 [6:6] rw
+    wire        reset_dma0_reset;                    // RESET.DMA0 [6:6] rw source reset: set, drive it in your logic
+    wire        reset_core0;                         // RESET.CORE0 [7:7] rw
+    wire        reset_core0_boot;                    // RESET.CORE0 [7:7] rw source boot: clear, drive it in your logic
+    wire        reset_core0_reset;                   // RESET.CORE0 [7:7] rw source reset: clear, drive it in your logic
+    wire        reset_core1;                         // RESET.CORE1 [8:8] rw
+    wire        reset_core1_boot;                    // RESET.CORE1 [8:8] rw source boot: clear, drive it in your logic
+    wire        reset_core1_reset;                   // RESET.CORE1 [8:8] rw source reset: clear, drive it in your logic
+    wire        reset_adc0;                          // RESET.ADC0 [9:9] rw
+    wire        reset_adc0_reset;                    // RESET.ADC0 [9:9] rw source reset: set, drive it in your logic
+    wire        reset_xip;                           // RESET.XIP [10:10] rw
+    wire        reset_xip_boot;                      // RESET.XIP [10:10] rw source boot: clear, drive it in your logic
+    wire        reset_xip_reset;                     // RESET.XIP [10:10] rw source reset: clear, drive it in your logic
+    wire        reset_mlacc0;                        // RESET.MLACC0 [11:11] rw
+    wire        reset_mlacc0_reset;                  // RESET.MLACC0 [11:11] rw source reset: set, drive it in your logic
+    wire        reset_uart1;                         // RESET.UART1 [12:12] rw
+    wire        reset_uart1_reset;                   // RESET.UART1 [12:12] rw source reset: set, drive it in your logic
+    wire        reset_spi1;                          // RESET.SPI1 [13:13] rw
+    wire        reset_spi1_reset;                    // RESET.SPI1 [13:13] rw source reset: set, drive it in your logic
+    wire        reset_i2c0;                          // RESET.I2C0 [14:14] rw
+    wire        reset_i2c0_reset;                    // RESET.I2C0 [14:14] rw source reset: set, drive it in your logic
+    wire        reset_done_psme0;                    // RESET_DONE.PSME0 [0:0] ro, drive it in your logic
+    wire        reset_done_psml0;                    // RESET_DONE.PSML0 [1:1] ro, drive it in your logic
+    wire        reset_done_psmshr0;                  // RESET_DONE.PSMSHR0 [2:2] ro, drive it in your logic
+    wire        reset_done_uart0;                    // RESET_DONE.UART0 [3:3] ro, drive it in your logic
+    wire        reset_done_spi0;                     // RESET_DONE.SPI0 [4:4] ro, drive it in your logic
+    wire        reset_done_timer0;                   // RESET_DONE.TIMER0 [5:5] ro, drive it in your logic
+    wire        reset_done_dma0;                     // RESET_DONE.DMA0 [6:6] ro, drive it in your logic
+    wire        reset_done_core0;                    // RESET_DONE.CORE0 [7:7] ro, drive it in your logic
+    wire        reset_done_core1;                    // RESET_DONE.CORE1 [8:8] ro, drive it in your logic
+    wire        reset_done_adc0;                     // RESET_DONE.ADC0 [9:9] ro, drive it in your logic
+    wire        reset_done_xip;                      // RESET_DONE.XIP [10:10] ro, drive it in your logic
+    wire        reset_done_mlacc0;                   // RESET_DONE.MLACC0 [11:11] ro, drive it in your logic
+    wire        reset_done_uart1;                    // RESET_DONE.UART1 [12:12] ro, drive it in your logic
+    wire        reset_done_spi1;                     // RESET_DONE.SPI1 [13:13] ro, drive it in your logic
+    wire        reset_done_i2c0;                     // RESET_DONE.I2C0 [14:14] ro, drive it in your logic
+    wire        reason_por_n_set;                    // REASON.POR_N [0:0] w1c source set: set, drive it in your logic
+    wire        reason_por_n;                        // REASON.POR_N [0:0] w1c status
+    wire        reason_resetb_set;                   // REASON.RESETB [1:1] w1c source set: set, drive it in your logic
+    wire        reason_resetb;                       // REASON.RESETB [1:1] w1c status
+    wire        reason_watchdog_req_set;             // REASON.WATCHDOG_REQ [2:2] w1c source set: set, drive it in your logic
+    wire        reason_watchdog_req;                 // REASON.WATCHDOG_REQ [2:2] w1c status
+    wire        reason_ndmreset_set;                 // REASON.NDMRESET [3:3] w1c source set: set, drive it in your logic
+    wire        reason_ndmreset;                     // REASON.NDMRESET [3:3] w1c status
+    wire        reason_hart_reset_req_0_set;         // REASON.HART_RESET_REQ_0 [4:4] w1c source set: set, drive it in your logic
+    wire        reason_hart_reset_req_0;             // REASON.HART_RESET_REQ_0 [4:4] w1c status
+    wire        reason_hart_reset_req_1_set;         // REASON.HART_RESET_REQ_1 [5:5] w1c source set: set, drive it in your logic
+    wire        reason_hart_reset_req_1;             // REASON.HART_RESET_REQ_1 [5:5] w1c status
+    wire        reason_dmihardreset_req_set;         // REASON.DMIHARDRESET_REQ [6:6] w1c source set: set, drive it in your logic
+    wire        reason_dmihardreset_req;             // REASON.DMIHARDRESET_REQ [6:6] w1c status
+    wire        reason_chip_reset_set;               // REASON.CHIP_RESET [7:7] w1c source set: set, drive it in your logic
+    wire        reason_chip_reset;                   // REASON.CHIP_RESET [7:7] w1c status
+    wire        chip_reset_trigger;                  // CHIP_RESET.TRIGGER [0:0] wf, strobe wen_chip_reset
+    wire        clk_clk_ctrl_src;                    // CLK_CLK_CTRL.SRC [0:0] rw
+    wire        clk_clk_ctrl_src_taken;              // CLK_CLK_CTRL.SRC [0:0] rw source taken: load, drive it in your logic
+    wire        clk_clk_ctrl_src_taken_next;         // CLK_CLK_CTRL.SRC [0:0] rw source taken value, drive it in your logic
+    wire        clk_clk_ctrl_src_reset;              // CLK_CLK_CTRL.SRC [0:0] rw source reset: load, drive it in your logic
+    wire        clk_clk_ctrl_src_reset_next;         // CLK_CLK_CTRL.SRC [0:0] rw source reset value, drive it in your logic
+    wire        clk_clk_ctrl_boot;                   // CLK_CLK_CTRL.BOOT [1:1] ro, drive it in your logic
+    wire [2:0]  clk_clk_ctrl_div;                    // CLK_CLK_CTRL.DIV [4:2] ro, drive it in your logic
+    wire [1:0]  clk_clk_selected_selected;           // CLK_CLK_SELECTED.SELECTED [1:0] ro, drive it in your logic
+    wire [1:0]  clk_clk_available_available;         // CLK_CLK_AVAILABLE.AVAILABLE [1:0] ro, drive it in your logic
+    wire [1:0]  clk_clk_lost_lost_set;               // CLK_CLK_LOST.LOST [1:0] w1c source set: set, drive it in your logic
+    wire [1:0]  clk_clk_lost_lost;                   // CLK_CLK_LOST.LOST [1:0] w1c status
+    wire [1:0]  clk_clk_ready_ready_set;             // CLK_CLK_READY.READY [1:0] w1c source set: set, drive it in your logic
+    wire [1:0]  clk_clk_ready_ready;                 // CLK_CLK_READY.READY [1:0] w1c status
+    wire        clk_clk_range_clk_pin_rosc_set;      // CLK_CLK_RANGE.CLK_PIN_ROSC [0:0] w1c source set: set, drive it in your logic
+    wire        clk_clk_range_clk_pin_rosc;          // CLK_CLK_RANGE.CLK_PIN_ROSC [0:0] w1c status
+    wire [13:0] clk_clk_range_lo_clk_pin_rosc_lo;    // CLK_CLK_RANGE_LO_CLK_PIN_ROSC.LO [13:0] rw
+    wire [13:0] clk_clk_range_hi_clk_pin_rosc_hi;    // CLK_CLK_RANGE_HI_CLK_PIN_ROSC.HI [13:0] rw
+    wire [2:0]  clk_clk_div_div_clk_pin;             // CLK_CLK_DIV.DIV_CLK_PIN [2:0] rw
+    wire        clk_clk_div_div_clk_pin_reset;       // CLK_CLK_DIV.DIV_CLK_PIN [2:0] rw source reset: load, drive it in your logic
+    wire [2:0]  clk_clk_div_div_clk_pin_reset_next;  // CLK_CLK_DIV.DIV_CLK_PIN [2:0] rw source reset value, drive it in your logic
+    wire [2:0]  clk_clk_div_div_rosc;                // CLK_CLK_DIV.DIV_ROSC [5:3] rw
+    wire        clk_clk_div_div_rosc_reset;          // CLK_CLK_DIV.DIV_ROSC [5:3] rw source reset: load, drive it in your logic
+    wire [2:0]  clk_clk_div_div_rosc_reset_next;     // CLK_CLK_DIV.DIV_ROSC [5:3] rw source reset value, drive it in your logic
+    wire [11:0] cycles_clk_pin_cycles;               // CYCLES_CLK_PIN.CYCLES [11:0] rw
+    wire [11:0] cycles_rosc_cycles;                  // CYCLES_ROSC.CYCLES [11:0] rw
+    wire [7:0]  clk_meas_ctrl_src;                   // CLK_MEAS_CTRL.SRC [7:0] rw
+    wire [7:0]  clk_meas_ctrl_ref;                   // CLK_MEAS_CTRL.REF [15:8] rw
+    wire        clk_meas_ctrl_start;                 // CLK_MEAS_CTRL.START [16:16] wf, strobe wen_clk_meas_ctrl
+    wire        clk_meas_ctrl_abort;                 // CLK_MEAS_CTRL.ABORT [17:17] wf, strobe wen_clk_meas_ctrl
+    wire [23:0] clk_meas_n_n;                        // CLK_MEAS_N.N [23:0] rw
+    wire [31:0] clk_meas_count_count;                // CLK_MEAS_COUNT.COUNT [31:0] ro, drive it in your logic
+    wire        clk_meas_status_done_set;            // CLK_MEAS_STATUS.DONE [0:0] w1c source set: set, drive it in your logic
+    wire        clk_meas_status_done;                // CLK_MEAS_STATUS.DONE [0:0] w1c status
+    wire        clk_meas_status_busy;                // CLK_MEAS_STATUS.BUSY [1:1] ro, drive it in your logic
+    wire [7:0]  clkout_src;                          // CLKOUT.SRC [7:0] rw
+    wire [7:0]  clkout_div;                          // CLKOUT.DIV [15:8] rw
+    wire        clkout_en;                           // CLKOUT.EN [16:16] rw
+    wire        clkout_switching;                    // CLKOUT.SWITCHING [17:17] ro, drive it in your logic
 
     // Field flops
     reg         reg_reset_psme0;
@@ -206,6 +223,9 @@ module reset_clock_controller #(
     reg         reg_reset_adc0;
     reg         reg_reset_xip;
     reg         reg_reset_mlacc0;
+    reg         reg_reset_uart1;
+    reg         reg_reset_spi1;
+    reg         reg_reset_i2c0;
     reg         reg_reason_por_n;
     reg         reg_reason_resetb;
     reg         reg_reason_watchdog_req;
@@ -215,12 +235,13 @@ module reset_clock_controller #(
     reg         reg_reason_dmihardreset_req;
     reg         reg_reason_chip_reset;
     reg         reg_clk_clk_ctrl_src;
-    reg  [2:0]  reg_clk_clk_ctrl_div;
     reg  [1:0]  reg_clk_clk_lost_lost;
     reg  [1:0]  reg_clk_clk_ready_ready;
     reg         reg_clk_clk_range_clk_pin_rosc;
     reg  [13:0] reg_clk_clk_range_lo_clk_pin_rosc_lo;
     reg  [13:0] reg_clk_clk_range_hi_clk_pin_rosc_hi;
+    reg  [2:0]  reg_clk_clk_div_div_clk_pin;
+    reg  [2:0]  reg_clk_clk_div_div_rosc;
     reg  [11:0] reg_cycles_clk_pin_cycles;
     reg  [11:0] reg_cycles_rosc_cycles;
     reg  [7:0]  reg_clk_meas_ctrl_src;
@@ -303,7 +324,7 @@ module reset_clock_controller #(
     wire sw_act;     // a reset_software source is active: asserts the peripherals at once
     wire sw_seen;    // the same, seen on clk: loads the RESET bits
     wire sw_hold;    // a reset_software source asserted the peripherals; held until the RESET bits are loaded
-    reg  sw_seen_d;  // sw_seen one clk later: the RESET bits are loaded
+    reg  sw_seen_d;  // sw_seen (or the taken run of a pulse source) one clk later: the RESET bits are loaded
 
     // Sequencer
     reg        seq_run;         // 1: walking a release list, 0: idle
@@ -364,11 +385,15 @@ module reset_clock_controller #(
     wire        en1_clk_1;      // want_clk_1 on the falling edge of rosc, first flop
     wire        en_clk_1;       // enable of the gate of rosc, second flop
     wire        gclk_clk_1;     // rosc through its gate
-    wire        mclk_clk;       // the muxed clock of clk, the OR of its gated clocks: the domain's clock is this through the gate of the divider
-    reg  [2:0]  dnt_clk;        // the period of the divider of clk in muxed clock pulses, taken from DIV at the wrap of the count
-    reg  [2:0]  dcnt_clk;       // muxed clock pulses of clk since the period began: the gate is open for the pulse that starts at 0
+    wire        mclk_clk;       // the muxed clock of clk, the OR of its gated clocks: the domain clock is this through the gate of the divider
+    wire [2:0]  dlv_clk;        // the divider of the source of clk that is enabled, on the muxed clock: the AND-OR of the field of each source with its enable (adr/clock-failover/divider-belongs-to-the-source)
+    reg         dran_clk;       // a pulse of the muxed clock of clk has come since the divider was restarted (the reset, or a gap with no source enabled): low until the first pulse of a source
+    wire        dfirst_clk;     // the pulse of the muxed clock of clk that comes now is the first of the source: the period is the divider of the source, not the one taken before
+    reg  [2:0]  dnt_clk;        // the period of the divider of clk in muxed clock pulses, taken from the divider of the source that runs at the first pulse and at every wrap of the count
+    reg  [2:0]  dcnt_clk;       // muxed clock pulses of clk since the period began: the gate is open for the pulse that starts at 0; held at 0 while no source is enabled
     wire        dwrap_clk;      // the pulse of the muxed clock of clk now ending is the last of the period
-    reg         den_clk;        // enable of the gate of the divider of clk, a flop on the falling edge of the muxed clock: the next pulse passes when the count is 0
+    reg         dhold_clk;      // the gate of the divider of clk is held shut: a flop on the falling edge of the muxed clock, high while the count is not 0, clear while no source is enabled
+    wire        den_clk;        // enable of the gate of the divider of clk: the next pulse passes when the count is 0, and the first pulse of a source always passes
     reg         w0_dirty_clk;   // clk_pin_rosc: firmware wrote LO or HI since the last request: another round is due
     reg         w0_req_clk;     // clk_pin_rosc: request on clk: high from the start of a round until the acknowledge is seen
     reg  [1:0]  w0_acks_clk;    // clk_pin_rosc: the acknowledge through two flops on clk
@@ -390,7 +415,7 @@ module reset_clock_controller #(
     reg  [10:0] scnt_clk_0_1;   // clk_pin judged by rosc: flips counted, up to 1024
     reg         pflag_clk_0_1;  // clk_pin judged by rosc: the count is full, the source is present
     reg         larm_clk_0_1;   // clk_pin judged by rosc: a flip was seen and the source has not been marked lost since
-    reg  [9:0]  lcnt_clk_0_1;   // clk_pin judged by rosc: cycles of rosc since the last flip, up to 820
+    reg  [10:0] lcnt_clk_0_1;   // clk_pin judged by rosc: cycles of rosc since the last flip, up to 1024
     /* verilator lint_off SYNCASYNCNET */  // lflag_clk_0_1: an asynchronous clear and data on a clock by design (adr/clock-failover/lost-clears-the-enable-asynchronously)
     reg         lflag_clk_0_1;  // clk_pin judged by rosc: the source is lost: a live verdict, set after cycles without a flip and gone with the next flip
     /* verilator lint_on SYNCASYNCNET */
@@ -542,7 +567,8 @@ module reset_clock_controller #(
     // refuse, then stall, then land: a write that answers ERROR changes nothing in its register (no field, no strobe), and a refused write never waits
     assign bus_refused = bus_miss
           | ((psel & penable &  pwrite) && ((bus_addr == 12'h100)) && ((clk_clk_available_available & (2'd1 << bus_wdata[0])) == 2'd0))
-          | ((psel & penable &  pwrite) && ((bus_addr == 12'h100)) && (bus_wdata[4:2] == 3'h0 || bus_wdata[4:2] == 3'h5 || bus_wdata[4:2] == 3'h6 || bus_wdata[4:2] == 3'h7));
+          | ((psel & penable &  pwrite) && ((bus_addr == 12'h120)) && (bus_wdata[2:0] == 3'h0 || bus_wdata[2:0] == 3'h5 || bus_wdata[2:0] == 3'h6 || bus_wdata[2:0] == 3'h7))
+          | ((psel & penable &  pwrite) && ((bus_addr == 12'h120)) && (bus_wdata[5:3] == 3'h0 || bus_wdata[5:3] == 3'h5 || bus_wdata[5:3] == 3'h6 || bus_wdata[5:3] == 3'h7));
     assign prdata  = bus_rdata;
     // an offset no register is at: the stage answers ERROR
     assign bus_miss = (bus_rd | (psel & penable &  pwrite))
@@ -564,7 +590,8 @@ module reset_clock_controller #(
                || bus_addr == 12'h12C
                || bus_addr == 12'h130
                || bus_addr == 12'h134
-               || bus_addr == 12'h138);
+               || bus_addr == 12'h138
+               || bus_addr == 12'h13C);
     assign pready  = 1'b1;   // no wait states
     assign pslverr = bus_refused;   // ERROR: a refused write (bus_refused: an offset no register is at, a narrow write, an alias verb with a 1 for a field with no flop, a gate then: error or an error line of the register), which changes nothing
 
@@ -579,12 +606,13 @@ module reset_clock_controller #(
     assign wen_clk_clk_range = bus_wr && (bus_addr == 12'h114);
     assign wen_clk_clk_range_lo_clk_pin_rosc = bus_wr && (bus_addr == 12'h118);
     assign wen_clk_clk_range_hi_clk_pin_rosc = bus_wr && (bus_addr == 12'h11C);
-    assign wen_cycles_clk_pin = bus_wr && (bus_addr == 12'h120);
-    assign wen_cycles_rosc = bus_wr && (bus_addr == 12'h124);
-    assign wen_clk_meas_ctrl = bus_wr && (bus_addr == 12'h128);
-    assign wen_clk_meas_n = bus_wr && (bus_addr == 12'h12C);
-    assign wen_clk_meas_status = bus_wr && (bus_addr == 12'h134);
-    assign wen_clkout = bus_wr && (bus_addr == 12'h138);
+    assign wen_clk_clk_div = bus_wr && (bus_addr == 12'h120);
+    assign wen_cycles_clk_pin = bus_wr && (bus_addr == 12'h124);
+    assign wen_cycles_rosc = bus_wr && (bus_addr == 12'h128);
+    assign wen_clk_meas_ctrl = bus_wr && (bus_addr == 12'h12C);
+    assign wen_clk_meas_n = bus_wr && (bus_addr == 12'h130);
+    assign wen_clk_meas_status = bus_wr && (bus_addr == 12'h138);
+    assign wen_clkout = bus_wr && (bus_addr == 12'h13C);
 
     // Field flops: reset, hardware, bus writes
     // rw and wo fields, and the ro fields only hardware writes: reset, hardware tiers, writes from the bus, alias effects
@@ -602,11 +630,15 @@ module reset_clock_controller #(
             reg_reset_adc0 <= 1'b1;
             reg_reset_xip <= 1'b0;
             reg_reset_mlacc0 <= 1'b1;
+            reg_reset_uart1 <= 1'b1;
+            reg_reset_spi1 <= 1'b1;
+            reg_reset_i2c0 <= 1'b1;
             reg_clk_clk_ctrl_src <= 1'b0;
-            reg_clk_clk_ctrl_div <= 3'h2;
             reg_clk_clk_range_lo_clk_pin_rosc_lo <= 14'h0013;
-            reg_clk_clk_range_hi_clk_pin_rosc_hi <= 14'h0335;
-            reg_cycles_clk_pin_cycles <= 12'h320;
+            reg_clk_clk_range_hi_clk_pin_rosc_hi <= 14'h0401;
+            reg_clk_clk_div_div_clk_pin <= 3'h1;
+            reg_clk_clk_div_div_rosc <= 3'h2;
+            reg_cycles_clk_pin_cycles <= 12'h140;
             reg_cycles_rosc_cycles <= 12'h100;
             reg_clk_meas_ctrl_src <= 8'h00;
             reg_clk_meas_ctrl_ref <= 8'h00;
@@ -627,6 +659,9 @@ module reset_clock_controller #(
             if (reset_adc0_reset) reg_reset_adc0 <= 1'b1;
             if (reset_xip_boot) reg_reset_xip <= 1'b0;
             if (reset_mlacc0_reset) reg_reset_mlacc0 <= 1'b1;
+            if (reset_uart1_reset) reg_reset_uart1 <= 1'b1;
+            if (reset_spi1_reset) reg_reset_spi1 <= 1'b1;
+            if (reset_i2c0_reset) reg_reset_i2c0 <= 1'b1;
             if (clk_clk_ctrl_src_taken) reg_clk_clk_ctrl_src <= clk_clk_ctrl_src_taken_next;
             if (wen_reset) reg_reset_psme0 <= bus_wdata[0:0];
             if (wen_reset) reg_reset_psml0 <= bus_wdata[1:1];
@@ -640,10 +675,14 @@ module reset_clock_controller #(
             if (wen_reset) reg_reset_adc0 <= bus_wdata[9:9];
             if (wen_reset) reg_reset_xip <= bus_wdata[10:10];
             if (wen_reset) reg_reset_mlacc0 <= bus_wdata[11:11];
+            if (wen_reset) reg_reset_uart1 <= bus_wdata[12:12];
+            if (wen_reset) reg_reset_spi1 <= bus_wdata[13:13];
+            if (wen_reset) reg_reset_i2c0 <= bus_wdata[14:14];
             if (wen_clk_clk_ctrl) reg_clk_clk_ctrl_src <= bus_wdata[0:0];
-            if (wen_clk_clk_ctrl) reg_clk_clk_ctrl_div <= bus_wdata[4:2];
             if (wen_clk_clk_range_lo_clk_pin_rosc) reg_clk_clk_range_lo_clk_pin_rosc_lo <= bus_wdata[13:0];
             if (wen_clk_clk_range_hi_clk_pin_rosc) reg_clk_clk_range_hi_clk_pin_rosc_hi <= bus_wdata[13:0];
+            if (wen_clk_clk_div) reg_clk_clk_div_div_clk_pin <= bus_wdata[2:0];
+            if (wen_clk_clk_div) reg_clk_clk_div_div_rosc <= bus_wdata[5:3];
             if (wen_cycles_clk_pin) reg_cycles_clk_pin_cycles <= bus_wdata[11:0];
             if (wen_cycles_rosc) reg_cycles_rosc_cycles <= bus_wdata[11:0];
             if (wen_clk_meas_ctrl) reg_clk_meas_ctrl_src <= bus_wdata[7:0];
@@ -656,7 +695,8 @@ module reset_clock_controller #(
             if (reset_core1_reset) reg_reset_core1 <= 1'b0;
             if (reset_xip_reset) reg_reset_xip <= 1'b0;
             if (clk_clk_ctrl_src_reset) reg_clk_clk_ctrl_src <= clk_clk_ctrl_src_reset_next;
-            if (clk_clk_ctrl_div_reset) reg_clk_clk_ctrl_div <= clk_clk_ctrl_div_reset_next;
+            if (clk_clk_div_div_clk_pin_reset) reg_clk_clk_div_div_clk_pin <= clk_clk_div_div_clk_pin_reset_next;
+            if (clk_clk_div_div_rosc_reset) reg_clk_clk_div_div_rosc <= clk_clk_div_div_rosc_reset_next;
         end
     end
 
@@ -704,6 +744,9 @@ module reset_clock_controller #(
     assign reset_adc0 = reg_reset_adc0;
     assign reset_xip = reg_reset_xip;
     assign reset_mlacc0 = reg_reset_mlacc0;
+    assign reset_uart1 = reg_reset_uart1;
+    assign reset_spi1 = reg_reset_spi1;
+    assign reset_i2c0 = reg_reset_i2c0;
     assign reason_por_n = reg_reason_por_n;
     assign reason_resetb = reg_reason_resetb;
     assign reason_watchdog_req = reg_reason_watchdog_req;
@@ -713,12 +756,13 @@ module reset_clock_controller #(
     assign reason_dmihardreset_req = reg_reason_dmihardreset_req;
     assign reason_chip_reset = reg_reason_chip_reset;
     assign clk_clk_ctrl_src = reg_clk_clk_ctrl_src;
-    assign clk_clk_ctrl_div = reg_clk_clk_ctrl_div;
     assign clk_clk_lost_lost = reg_clk_clk_lost_lost;
     assign clk_clk_ready_ready = reg_clk_clk_ready_ready;
     assign clk_clk_range_clk_pin_rosc = reg_clk_clk_range_clk_pin_rosc;
     assign clk_clk_range_lo_clk_pin_rosc_lo = reg_clk_clk_range_lo_clk_pin_rosc_lo;
     assign clk_clk_range_hi_clk_pin_rosc_hi = reg_clk_clk_range_hi_clk_pin_rosc_hi;
+    assign clk_clk_div_div_clk_pin = reg_clk_clk_div_div_clk_pin;
+    assign clk_clk_div_div_rosc = reg_clk_clk_div_div_rosc;
     assign cycles_clk_pin_cycles = reg_cycles_clk_pin_cycles;
     assign cycles_rosc_cycles = reg_cycles_rosc_cycles;
     assign clk_meas_ctrl_src = reg_clk_meas_ctrl_src;
@@ -751,6 +795,9 @@ module reset_clock_controller #(
                     bus_rdata[9:9] = reset_adc0;
                     bus_rdata[10:10] = reset_xip;
                     bus_rdata[11:11] = reset_mlacc0;
+                    bus_rdata[12:12] = reset_uart1;
+                    bus_rdata[13:13] = reset_spi1;
+                    bus_rdata[14:14] = reset_i2c0;
                 end
                 12'h004: begin
                     bus_rdata[0:0] = reset_done_psme0;
@@ -765,6 +812,9 @@ module reset_clock_controller #(
                     bus_rdata[9:9] = reset_done_adc0;
                     bus_rdata[10:10] = reset_done_xip;
                     bus_rdata[11:11] = reset_done_mlacc0;
+                    bus_rdata[12:12] = reset_done_uart1;
+                    bus_rdata[13:13] = reset_done_spi1;
+                    bus_rdata[14:14] = reset_done_i2c0;
                 end
                 12'h008: begin
                     bus_rdata[0:0] = reason_por_n;
@@ -806,26 +856,30 @@ module reset_clock_controller #(
                     bus_rdata[13:0] = clk_clk_range_hi_clk_pin_rosc_hi;
                 end
                 12'h120: begin
-                    bus_rdata[11:0] = cycles_clk_pin_cycles;
+                    bus_rdata[2:0] = clk_clk_div_div_clk_pin;
+                    bus_rdata[5:3] = clk_clk_div_div_rosc;
                 end
                 12'h124: begin
-                    bus_rdata[11:0] = cycles_rosc_cycles;
+                    bus_rdata[11:0] = cycles_clk_pin_cycles;
                 end
                 12'h128: begin
+                    bus_rdata[11:0] = cycles_rosc_cycles;
+                end
+                12'h12C: begin
                     bus_rdata[7:0] = clk_meas_ctrl_src;
                     bus_rdata[15:8] = clk_meas_ctrl_ref;
                 end
-                12'h12C: begin
+                12'h130: begin
                     bus_rdata[23:0] = clk_meas_n_n;
                 end
-                12'h130: begin
+                12'h134: begin
                     bus_rdata[31:0] = clk_meas_count_count;
                 end
-                12'h134: begin
+                12'h138: begin
                     bus_rdata[0:0] = clk_meas_status_done;
                     bus_rdata[1:1] = clk_meas_status_busy;
                 end
-                12'h138: begin
+                12'h13C: begin
                     bus_rdata[7:0] = clkout_src;
                     bus_rdata[15:8] = clkout_div;
                     bus_rdata[16:16] = clkout_en;
@@ -1285,7 +1339,7 @@ module reset_clock_controller #(
     // sw_hold: set at once by a source, cleared one clk after the RESET bits loaded (the set wins): a hand flop, the set and the reset are its two asynchronous controls
     always_ff @(posedge clk or negedge rcc_rst_n) begin
         if (!rcc_rst_n) sw_seen_d <= 1'b0;
-        else             sw_seen_d <= sw_seen;
+        else             sw_seen_d <= sw_seen || taken_watchdog_req;
     end
     hwp_async_dffsr u_async_ff_sw_hold (.clk(clk), .d(sw_hold & ~sw_seen_d), .s(sw_act), .r(rcc_rst_h), .q(sw_hold));
 
@@ -1305,6 +1359,9 @@ module reset_clock_controller #(
     assign reset_xip_boot = 1'b0;
     assign reset_xip_reset = sw_seen;
     assign reset_mlacc0_reset = sw_seen;
+    assign reset_uart1_reset = sw_seen;
+    assign reset_spi1_reset = sw_seen;
+    assign reset_i2c0_reset = sw_seen;
 
     // Clock mux: the source chosen by SRC, out-of-range values ignored
     // clk: the level of the pad strap_clk, latched while the power-on reset is held (rcc_arst_n, the raw por: it needs no clock, which a dead boot source would not give) and closed at its release
@@ -1387,25 +1444,39 @@ module reset_clock_controller #(
     );
     assign mclk_clk = |{gclk_clk_1, gclk_clk_0};
 
-    // Clock divider: DIV as a field, a counter on the muxed clock and the enable of the gate that passes one pulse in DIV
-    // clk: DIV of CLK_CLK_CTRL; a write outside 1..4 is answered with ERROR by the register zone and changes nothing; a reset_software source forces 2
-    assign clk_clk_ctrl_div_reset = sw_seen;
-    assign clk_clk_ctrl_div_reset_next = 3'd2;
-    assign dwrap_clk = ({1'b0, dcnt_clk} + 4'd1) >= {1'b0, dnt_clk};  // the pulse now ending is the last of the period
-    always_ff @(posedge mclk_clk or negedge rcc_rst_n) begin
-        if (!rcc_rst_n) begin
+    // Clock divider: a DIV field per source, the one that runs, a counter on the muxed clock restarted by the gap of a switch and the enable of the gate that passes one pulse in DIV
+    // clk: DIV_<SOURCE> of CLK_CLK_DIV, one per source; a write outside 1..4 is answered with ERROR by the register zone and changes nothing; a reset_software source forces every field to its own reset value
+    assign clk_clk_div_div_clk_pin_reset = sw_seen;
+    assign clk_clk_div_div_clk_pin_reset_next = 3'd1;  // clk_pin
+    assign clk_clk_div_div_rosc_reset = sw_seen;
+    assign clk_clk_div_div_rosc_reset_next = 3'd2;  // rosc
+    assign clk_clk_ctrl_div = (|clk_clk_selected_selected) ? (({3{clk_clk_selected_selected[0]}} & clk_clk_div_div_clk_pin) | ({3{clk_clk_selected_selected[1]}} & clk_clk_div_div_rosc)) : ((sel_clk == 1'd0) ? clk_clk_div_div_clk_pin : clk_clk_div_div_rosc);  // CLK_CLK_CTRL.DIV: the divider of the source that runs, read only
+    assign dlv_clk = ({3{en_clk_0}} & clk_clk_div_div_clk_pin) | ({3{en_clk_1}} & clk_clk_div_div_rosc);  // the divider of the source whose gate is enabled
+    // the restart: the reset, and a gap with no source enabled, clear the count, the flag and the hold of the gate (hand cells: one enable changes at a time)
+    wire drst_n_clk;
+    wire async_drst_n_clk_0;
+    hwp_async_or2 u_async_drst_n_clk_0 (.a(en_clk_0), .b(en_clk_1), .y(async_drst_n_clk_0));
+    hwp_async_and2 u_async_drst_n_clk_1 (.a(rcc_rst_n), .b(async_drst_n_clk_0), .y(drst_n_clk));
+    assign dfirst_clk = !dran_clk;  // the first pulse of the muxed clock after a restart takes its period from the divider of the source now enabled
+    assign dwrap_clk = ({1'b0, dcnt_clk} + 4'd1) >= {1'b0, dfirst_clk ? dlv_clk : dnt_clk};  // the pulse now ending is the last of the period
+    always_ff @(posedge mclk_clk or negedge drst_n_clk) begin
+        if (!drst_n_clk) begin
             dcnt_clk <= 3'd0;
-            dnt_clk <= 3'd2;
-        end else if (dwrap_clk) begin
-            dcnt_clk <= 3'd0;
-            dnt_clk <= clk_clk_ctrl_div;  // DIV is taken at the wrap only: a change starts at a period boundary
-        end else dcnt_clk <= dcnt_clk + 3'd1;
+            dnt_clk <= 3'd1;
+            dran_clk <= 1'b0;
+        end else begin
+            dran_clk <= 1'b1;
+            if (dwrap_clk) dcnt_clk <= 3'd0;
+            else dcnt_clk <= dcnt_clk + 3'd1;
+            if (dfirst_clk || dwrap_clk) dnt_clk <= dlv_clk;  // the divider of the source that runs is taken at the first pulse and at the wrap only: a change of its field starts at a period boundary
+        end
     end
-    // the enable of the gate: a flop on the falling edge, so it changes only while the muxed clock is low; high while the count is 0, the next pulse passes
-    always_ff @(negedge mclk_clk or negedge rcc_rst_n) begin
-        if (!rcc_rst_n) den_clk <= 1'b1;
-        else den_clk <= (dcnt_clk == 3'd0);
+    // the enable of the gate: the inverse of a flop on the falling edge, so it changes only while the muxed clock is low; high while the count is 0, the next pulse passes; the restart opens it for the first pulse of a source
+    always_ff @(negedge mclk_clk or negedge drst_n_clk) begin
+        if (!drst_n_clk) dhold_clk <= 1'b0;
+        else dhold_clk <= (dcnt_clk != 3'd0);
     end
+    assign den_clk = !dhold_clk;
 
     // Clock mux: SELECTED, the enables seen on clk through two flops
     // stat1_clk, stat2_clk: reset to the one-hot of the pick: hand flops per bit
@@ -1473,7 +1544,7 @@ module reset_clock_controller #(
     always_ff @(negedge rosc or negedge rcc_rst_n) begin
         if (!rcc_rst_n) begin
             larm_clk_0_1 <= 1'b0;
-            lcnt_clk_0_1 <= 10'd0;
+            lcnt_clk_0_1 <= 11'd0;
             lflag_clk_0_1 <= 1'b0;
             lpend_clk_0_1 <= 1'b0;
             ldirt_clk_0_1 <= 1'b0;
@@ -1481,24 +1552,24 @@ module reset_clock_controller #(
         end else begin
             if (tsync_clk_0_1[1] != tsync_clk_0_1[2]) begin
                 larm_clk_0_1 <= 1'b1;
-                lcnt_clk_0_1 <= 10'd0;
+                lcnt_clk_0_1 <= 11'd0;
                 lflag_clk_0_1 <= 1'b0;  // the source runs again: the verdict goes by itself
             end else if (larm_clk_0_1) begin
-                if (lcnt_clk_0_1 == 10'd819) begin
+                if (lcnt_clk_0_1 == 11'd1023) begin
                     larm_clk_0_1 <= 1'b0;
-                    lcnt_clk_0_1 <= 10'd0;
+                    lcnt_clk_0_1 <= 11'd0;
                     lflag_clk_0_1 <= 1'b1;
-                end else lcnt_clk_0_1 <= lcnt_clk_0_1 + 10'd1;
+                end else lcnt_clk_0_1 <= lcnt_clk_0_1 + 11'd1;
             end
             // the event of LOST: a four-phase request and acknowledge with clk, a verdict is recorded in the edge it rises (pend, or dirty while a round is under way)
             lack_clk_0_1 <= {lack_clk_0_1[0], ltsn_clk_0_1[2]};
             if (lpend_clk_0_1) begin
                 if (lack_clk_0_1[1]) lpend_clk_0_1 <= 1'b0;  // clk has seen the request
-                if ((!(tsync_clk_0_1[1] != tsync_clk_0_1[2]) && larm_clk_0_1 && lcnt_clk_0_1 == 10'd819)) ldirt_clk_0_1 <= 1'b1;
-            end else if (!lack_clk_0_1[1] && (ldirt_clk_0_1 || (!(tsync_clk_0_1[1] != tsync_clk_0_1[2]) && larm_clk_0_1 && lcnt_clk_0_1 == 10'd819))) begin  // idle, and clk has dropped the acknowledge: a round
+                if ((!(tsync_clk_0_1[1] != tsync_clk_0_1[2]) && larm_clk_0_1 && lcnt_clk_0_1 == 11'd1023)) ldirt_clk_0_1 <= 1'b1;
+            end else if (!lack_clk_0_1[1] && (ldirt_clk_0_1 || (!(tsync_clk_0_1[1] != tsync_clk_0_1[2]) && larm_clk_0_1 && lcnt_clk_0_1 == 11'd1023))) begin  // idle, and clk has dropped the acknowledge: a round
                 lpend_clk_0_1 <= 1'b1;
                 ldirt_clk_0_1 <= 1'b0;
-            end else if ((!(tsync_clk_0_1[1] != tsync_clk_0_1[2]) && larm_clk_0_1 && lcnt_clk_0_1 == 10'd819)) ldirt_clk_0_1 <= 1'b1;
+            end else if ((!(tsync_clk_0_1[1] != tsync_clk_0_1[2]) && larm_clk_0_1 && lcnt_clk_0_1 == 11'd1023)) ldirt_clk_0_1 <= 1'b1;
         end
     end
     always_ff @(negedge clk_pin or negedge rcc_rst_n) begin
@@ -1569,7 +1640,7 @@ module reset_clock_controller #(
     end
 
     // Range window: a count of the judged source's flips per window of the judge's cycles, bounds from registers, M bad windows in a row set a bit of RANGE
-    // clk_pin_rosc: clk_pin and rosc (rosc judged by clk_pin), window 4096 cycles of clk_pin, flips of bit 3 of its prescaler, band 19..821 at reset
+    // clk_pin_rosc: clk_pin and rosc (rosc judged by clk_pin), window 4096 cycles of clk_pin, flips of bit 3 of its prescaler, band 19..1025 at reset
     // LO and HI cross to the judge by a four-phase request and acknowledge: a write sets dirty; req rises when dirty is set and the last round is over (ack seen low), clearing dirty; req falls when ack is seen high.
     // A write during a round leaves dirty set, so another round follows and the judge always ends with the last pair.
     always_ff @(posedge clk or negedge rcc_rst_n) begin
@@ -1594,7 +1665,7 @@ module reset_clock_controller #(
             w0_rsy_clk <= 3'b000;
             w0_ack_clk <= 1'b0;
             w0_lo_clk <= 14'd19;
-            w0_hi_clk <= 14'd821;
+            w0_hi_clk <= 14'd1025;
             w0_cyc_clk <= 13'd0;
             w0_fl_clk <= 13'd0;
             w0_row_clk <= 5'd0;
@@ -1946,6 +2017,30 @@ module reset_clock_controller #(
     end
     assign rst_n_mlacc0 = sync_mlacc0[1];
     assign rst_n_mlacc0_fence = sync_mlacc0_fence;
+    wire held_uart1;
+    hwp_async_or2 u_async_held_uart1_0 (.a(reset_uart1), .b(sw_hold), .y(held_uart1));
+    reg  [1:0] sync_uart1;
+    always_ff @(posedge clk or posedge held_uart1) begin
+        if (held_uart1) sync_uart1 <= 2'b00;
+        else            sync_uart1 <= {sync_uart1[0], 1'b1};
+    end
+    assign rst_n_uart1 = sync_uart1[1];
+    wire held_spi1;
+    hwp_async_or2 u_async_held_spi1_0 (.a(reset_spi1), .b(sw_hold), .y(held_spi1));
+    reg  [1:0] sync_spi1;
+    always_ff @(posedge clk or posedge held_spi1) begin
+        if (held_spi1) sync_spi1 <= 2'b00;
+        else           sync_spi1 <= {sync_spi1[0], 1'b1};
+    end
+    assign rst_n_spi1 = sync_spi1[1];
+    wire held_i2c0;
+    hwp_async_or2 u_async_held_i2c0_0 (.a(reset_i2c0), .b(sw_hold), .y(held_i2c0));
+    reg  [1:0] sync_i2c0;
+    always_ff @(posedge clk or posedge held_i2c0) begin
+        if (held_i2c0) sync_i2c0 <= 2'b00;
+        else           sync_i2c0 <= {sync_i2c0[0], 1'b1};
+    end
+    assign rst_n_i2c0 = sync_i2c0[1];
 
     // RESET_DONE reads the released state
     assign reset_done_psme0 = rst_n_psme0;
@@ -1960,6 +2055,9 @@ module reset_clock_controller #(
     assign reset_done_adc0 = rst_n_adc0;
     assign reset_done_xip = rst_n_xip;
     assign reset_done_mlacc0 = rst_n_mlacc0;
+    assign reset_done_uart1 = rst_n_uart1;
+    assign reset_done_spi1 = rst_n_spi1;
+    assign reset_done_i2c0 = rst_n_i2c0;
 
     // Which source runs next: the first candidate in priority order, when idle
     assign go_por_n = !seq_run && (req_por_n && !sact_por_n);

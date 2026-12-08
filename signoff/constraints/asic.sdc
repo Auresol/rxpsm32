@@ -8,9 +8,26 @@
 set_units -time ns -capacitance pF
 
 # Clocks: one per source that enters on a frame port, named after the source
-create_clock -name clk_pin -period 20.000 [get_ports {gpio_in[38]}]
-create_clock -name tck_pin -period 100.000 [get_ports {gpio_in[15]}]
+create_clock -name clk_pin -period 50.000 [get_ports {gpio_in[38]}]
+create_clock -name tck_pin -period 100.000 [get_ports {gpio_in[32]}]
 # source rosc (rc) enters on no port of the frame wrapper: its clock is not created here
+
+# Clock muxes whose inputs carry the same clock: a generated clock on each gate output, the inputs physically exclusive
+# a mux whose inputs carry one master (a clock gate per input and an OR, one gate open at a time): a generated clock of the master on the output pin of each such gate's cell,
+# the inputs physically exclusive, so that a launch through one input is never timed against a capture through another
+if {[llength [get_pins {u_chip.rcc0.u_co_gate_0.u_and/X}]] == 0} { error {exclusive clock rcc0_u_co_gate_0_clk_pin: pin u_chip.rcc0.u_co_gate_0.u_and/X not found in the netlist (the generated clock cannot be made)} }
+create_generated_clock -name rcc0_u_co_gate_0_clk_pin -source [get_ports {gpio_in[38]}] -divide_by 1 -add -master_clock clk_pin [get_pins {u_chip.rcc0.u_co_gate_0.u_and/X}]
+if {[llength [get_pins {u_chip.rcc0.u_co_gate_1.u_and/X}]] == 0} { error {exclusive clock rcc0_u_co_gate_1_tck_pin: pin u_chip.rcc0.u_co_gate_1.u_and/X not found in the netlist (the generated clock cannot be made)} }
+create_generated_clock -name rcc0_u_co_gate_1_tck_pin -source [get_ports {gpio_in[32]}] -divide_by 1 -add -master_clock tck_pin [get_pins {u_chip.rcc0.u_co_gate_1.u_and/X}]
+if {[llength [get_pins {u_chip.rcc0.u_co_gate_3.u_and/X}]] == 0} { error {exclusive clock rcc0_u_co_gate_3_clk_pin: pin u_chip.rcc0.u_co_gate_3.u_and/X not found in the netlist (the generated clock cannot be made)} }
+create_generated_clock -name rcc0_u_co_gate_3_clk_pin -source [get_ports {gpio_in[38]}] -divide_by 1 -add -master_clock clk_pin [get_pins {u_chip.rcc0.u_co_gate_3.u_and/X}]
+if {[llength [get_pins {u_chip.rcc0.u_co_gate_4.u_and/X}]] == 0} { error {exclusive clock rcc0_u_co_gate_4_tck_pin: pin u_chip.rcc0.u_co_gate_4.u_and/X not found in the netlist (the generated clock cannot be made)} }
+create_generated_clock -name rcc0_u_co_gate_4_tck_pin -source [get_ports {gpio_in[32]}] -divide_by 1 -add -master_clock tck_pin [get_pins {u_chip.rcc0.u_co_gate_4.u_and/X}]
+set_clock_groups -physically_exclusive \
+    -group [get_clocks rcc0_u_co_gate_0_clk_pin] \
+    -group [get_clocks rcc0_u_co_gate_1_tck_pin] \
+    -group [get_clocks rcc0_u_co_gate_3_clk_pin] \
+    -group [get_clocks rcc0_u_co_gate_4_tck_pin]
 
 # Clock uncertainty and transition (LibreLane's variables; the flow propagates the clocks after CTS)
 set_clock_uncertainty $::env(CLOCK_UNCERTAINTY_CONSTRAINT) [all_clocks]
@@ -21,10 +38,10 @@ create_generated_clock -name xip_flash_sck -source [get_ports {gpio_in[38]}] -di
 
 # Input delays: what the device and the pad add before a timed input reaches the chip
 # dtm0 (jtag generic-probe, case C); reference edge: falling edge of tck_pin (ours is rise)
-set_input_delay -clock tck_pin -clock_fall -max 13.750 [get_ports {gpio_in[16]}]
-set_input_delay -clock tck_pin -clock_fall -min 0.870 [get_ports {gpio_in[16]}]
-set_input_delay -clock tck_pin -clock_fall -max 13.750 [get_ports {gpio_in[17]}]
-set_input_delay -clock tck_pin -clock_fall -min 0.870 [get_ports {gpio_in[17]}]
+set_input_delay -clock tck_pin -clock_fall -max 13.750 [get_ports {gpio_in[33]}]
+set_input_delay -clock tck_pin -clock_fall -min 0.870 [get_ports {gpio_in[33]}]
+set_input_delay -clock tck_pin -clock_fall -max 13.750 [get_ports {gpio_in[34]}]
+set_input_delay -clock tck_pin -clock_fall -min 0.870 [get_ports {gpio_in[34]}]
 # xip (flash W25Q32JV, case B); reference edge: falling edge of xip_flash_sck (ours is rise)
 set_input_delay -clock xip_flash_sck -clock_fall -max 17.780 [get_ports {gpio_in[36]}]
 set_input_delay -clock xip_flash_sck -clock_fall -min 5.460 [get_ports {gpio_in[36]}]
@@ -37,8 +54,8 @@ set_input_delay -clock xip_flash_sck -clock_fall -min 5.460 [get_ports {gpio_in[
 
 # Output delays: what the device needs after a timed output leaves the chip (a negative min is its hold)
 # dtm0 (jtag generic-probe, case C); reference edge: rising edge of tck_pin (ours is fall)
-set_output_delay -clock tck_pin -max 14.030 [get_ports {gpio_out[18]}]
-set_output_delay -clock tck_pin -min -1.910 [get_ports {gpio_out[18]}]
+set_output_delay -clock tck_pin -max 14.030 [get_ports {gpio_out[35]}]
+set_output_delay -clock tck_pin -min -1.910 [get_ports {gpio_out[35]}]
 # xip (flash W25Q32JV, case B); reference edge: rising edge of xip_flash_sck (ours is fall)
 set_output_delay -clock xip_flash_sck -max 11.530 [get_ports {gpio_out[36]}]
 set_output_delay -clock xip_flash_sck -min 0.090 [get_ports {gpio_out[36]}]
@@ -89,9 +106,9 @@ set_false_path -from [get_ports {porb_h porb_l por_l resetb_h resetb_l}]
 # pad data inputs no timed signal uses (software GPIO, unused pads): asynchronous
 set_false_path -from [get_ports {
     gpio_in[0] gpio_in[1] gpio_in[2] gpio_in[3] gpio_in[4] gpio_in[5] gpio_in[6] gpio_in[7]
-    gpio_in[8] gpio_in[9] gpio_in[10] gpio_in[11] gpio_in[12] gpio_in[13] gpio_in[14] gpio_in[18]
-    gpio_in[19] gpio_in[20] gpio_in[21] gpio_in[22] gpio_in[23] gpio_in[24] gpio_in[25] gpio_in[26]
-    gpio_in[27] gpio_in[28] gpio_in[29] gpio_in[30] gpio_in[31] gpio_in[32] gpio_in[33] gpio_in[34]
+    gpio_in[8] gpio_in[9] gpio_in[10] gpio_in[11] gpio_in[12] gpio_in[13] gpio_in[14] gpio_in[15]
+    gpio_in[16] gpio_in[17] gpio_in[18] gpio_in[19] gpio_in[20] gpio_in[21] gpio_in[22] gpio_in[23]
+    gpio_in[24] gpio_in[25] gpio_in[26] gpio_in[27] gpio_in[28] gpio_in[29] gpio_in[30] gpio_in[31]
     gpio_in[35] gpio_in[39] gpio_in[40] gpio_in[43] gpio_in_h[*]
 }]
 # static inputs (chip id, loopbacks): constant after power-up
@@ -102,9 +119,9 @@ set_false_path -from [get_ports {mask_rev[*] gpio_loopback_one[*] gpio_loopback_
 set_false_path -to [get_ports {
     gpio_out[0] gpio_out[1] gpio_out[2] gpio_out[3] gpio_out[4] gpio_out[5] gpio_out[6] gpio_out[7]
     gpio_out[8] gpio_out[9] gpio_out[10] gpio_out[11] gpio_out[12] gpio_out[13] gpio_out[14]
-    gpio_out[15] gpio_out[16] gpio_out[17] gpio_out[19] gpio_out[20] gpio_out[21] gpio_out[22]
-    gpio_out[23] gpio_out[24] gpio_out[25] gpio_out[26] gpio_out[27] gpio_out[28] gpio_out[29]
-    gpio_out[30] gpio_out[31] gpio_out[32] gpio_out[33] gpio_out[34] gpio_out[35] gpio_out[38]
+    gpio_out[15] gpio_out[16] gpio_out[17] gpio_out[18] gpio_out[19] gpio_out[20] gpio_out[21]
+    gpio_out[22] gpio_out[23] gpio_out[24] gpio_out[25] gpio_out[26] gpio_out[27] gpio_out[28]
+    gpio_out[29] gpio_out[30] gpio_out[31] gpio_out[32] gpio_out[33] gpio_out[34] gpio_out[38]
     gpio_out[43]
 }]
 # pad output enables: static or software-driven, not timed
@@ -120,6 +137,6 @@ set_false_path -to [get_ports {
 
 # The source clocks are asynchronous to each other; a generated clock stays with its master (clocks.xdc names the sources only: Vivado has no generated clock to name)
 set_clock_groups -asynchronous \
-    -group [get_clocks {clk_pin xip_flash_sck}] \
-    -group [get_clocks tck_pin] \
+    -group [get_clocks {clk_pin rcc0_u_co_gate_0_clk_pin rcc0_u_co_gate_3_clk_pin xip_flash_sck}] \
+    -group [get_clocks {tck_pin rcc0_u_co_gate_1_tck_pin rcc0_u_co_gate_4_tck_pin}] \
     -group [get_clocks rosc]

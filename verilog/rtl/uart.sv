@@ -896,12 +896,15 @@ end
 
 reg [8:0] rt_ticks;
 reg       rt_latch;
+// Once per idle period (req-uart-9, owner 2026-12-04): a timeout or an RTIC write disarms the count; only a character that
+// arrives after it (rx_done) arms it again. A character arriving while RT is set neither clears RT nor changes anything else.
+reg       rt_armed;
 
 wire rx_line_idle = (rx_state == RX_IDLE) && rx_in;
 `ifdef FAULT_UART_9_READ_RESTARTS_RT
-wire rt_count     = !rx_empty && rx_line_idle && !rt_latch && !ren_uartdr;   // req-uart-9: a read restarts the count
+wire rt_count     = !rx_empty && rx_line_idle && !rt_latch && rt_armed && !ren_uartdr;   // req-uart-9: a read restarts the count
 `else
-wire rt_count     = !rx_empty && rx_line_idle && !rt_latch;
+wire rt_count     = !rx_empty && rx_line_idle && !rt_latch && rt_armed;
 `endif
 wire rt_fire      = rt_count && baud_tick && (rt_ticks == 9'd511);
 wire rt_drained   = ren_uartdr && (rx_level == 4'd1);   // this read empties the RX FIFO
@@ -914,6 +917,15 @@ always @(posedge clk or negedge rst_n) begin
         rt_ticks <= 9'h0;
     else if (baud_tick)
         rt_ticks <= rt_ticks + 9'd1;
+end
+
+always @(posedge clk or negedge rst_n) begin
+    if (!rst_n)
+        rt_armed <= 1'b0;
+    else if (rx_done)
+        rt_armed <= 1'b1;
+    else if (rt_fire || rt_icr)
+        rt_armed <= 1'b0;
 end
 
 always @(posedge clk or negedge rst_n) begin

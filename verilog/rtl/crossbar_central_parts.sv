@@ -231,7 +231,10 @@ module sba0_mem_port_completer (
     output wire [31:0] s_hwdata,
     input  wire [31:0] s_hrdata,
     input  wire s_hready,
-    input  wire s_hresp
+    input  wire s_hresp,
+
+    // drop (illegal: fence): high in the cycle the master drops or changes a transfer that waits for ready; the transfer is not finished
+    output wire drop
 );
 
     // Signals shared by the parts below
@@ -260,11 +263,11 @@ module sba0_mem_port_completer (
             dpw_r <= 1'b0;
             req_r <= 38'b0;
         end else begin
-            if (!held_r) req_r <= req_m;  // the request of the cycle in which the transfer is first shown
+            if (!held_r | dropped) req_r <= req_m;  // the request of the cycle in which the transfer is first shown, or the master's new one after a drop
             if (s_hready | s_hresp) held_r <= 1'b0;  // accepted, or the first cycle of an ERROR: the master may cancel its next transfer
             else if (s_htrans[1]) held_r <= 1'b1;
-            if (s_hready) aband_r <= 1'b0;
-            else if (dropped) aband_r <= 1'b1;
+            else if (dropped) held_r <= 1'b0;  // dropped to IDLE: nothing is held
+            aband_r <= 1'b0;  // illegal: fence finishes nothing it dropped: nothing is swallowed
             if (s_hready) dpab_r <= held_r & aband_r;  // the abandoned transfer accepted now is the data phase of the next cycle
             if (s_hready) own_r <= s_htrans[1];  // the address phase accepted now is the data phase of the next cycle
             dpw_r <= own_r & ~s_hready;
@@ -274,10 +277,12 @@ module sba0_mem_port_completer (
     // Protocol completer: the copy of the request while held, IDLE while an abandoned transfer finishes, ready low to the master
     // the downstream side sees IDLE while an abandoned transfer finishes: its data phase, or the address phase of one an ERROR cancelled
     assign idle = dpab_r | (aband_r & ~held_r);
-    assign s_haddr = held_r ? req_r[37:6] : m_haddr;
-    assign s_hwrite = held_r ? req_r[5] : m_hwrite;
-    assign s_htrans = idle ? 2'b0 : (held_r ? req_r[4:3] : m_htrans);
-    assign s_hsize = held_r ? req_r[2:0] : m_hsize;
+    assign s_haddr = (held_r & ~dropped) ? req_r[37:6] : m_haddr;
+    assign s_hwrite = (held_r & ~dropped) ? req_r[5] : m_hwrite;
+    assign s_htrans = idle ? 2'b0 : ((held_r & ~dropped) ? req_r[4:3] : m_htrans);
+    assign s_hsize = (held_r & ~dropped) ? req_r[2:0] : m_hsize;
+    // illegal: fence: the master lets go of a transfer that waits for ready: the next stage is told in the cycle it happens
+    assign drop = dropped;
     assign swallow = aband_r | dpab_r;
     assign m_hrdata = s_hrdata;
     assign m_hready = swallow ? 1'b0 : s_hready;

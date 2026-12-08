@@ -56,7 +56,7 @@ module psm_l_sched (
     output logic        pending_v,
     output logic        overrun,      // sticky
     output logic        adc_trig,     // pulse (registered)
-    output logic        missed_trip,  // pulse (registered)
+    output wire         missed_trip,  // pulse (combinational): the boundary tick at which the count reaches K = the event clock (req-psml-33: the latches read set the clock after)
     output logic        missed_flag,  // sticky: a boundary without an applied update while missed_en
     output logic [7:0]  missed_cnt
 );
@@ -137,13 +137,14 @@ module psm_l_sched (
     // At each boundary with no update applied the count goes up; at K the
     // trip pulses once and the count holds; an applied commit, restart,
     // disable or K = 0 clear it.
+    assign missed_trip = ~(restart | ~en | ~missed_en | (missed_k == 8'd0) | take)
+                     & boundary & (missed_cnt != missed_k) & (missed_cnt + 8'd1 == missed_k);
+
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             missed_cnt  <= 8'd0;
-            missed_trip <= 1'b0;
             missed_flag <= 1'b0;
         end else begin
-            missed_trip <= 1'b0;
             // the sticky flag: set wins over a W1C of the same clock
             if (boundary & ~take & missed_en)
                 missed_flag <= 1'b1;
@@ -153,8 +154,6 @@ module psm_l_sched (
                 missed_cnt <= 8'd0;
             else if (boundary && missed_cnt != missed_k) begin
                 missed_cnt <= missed_cnt + 8'd1;
-                if (missed_cnt + 8'd1 == missed_k)
-                    missed_trip <= 1'b1;
             end
         end
     end

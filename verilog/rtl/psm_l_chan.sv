@@ -122,14 +122,22 @@ module psm_l_chan #(
             wire [7:0] d     = dt[8*p +: 8];
             logic       prev;
             logic [7:0] dcnt;
-            wire        same = (ref_l == prev);
+            // req-psml-24 (owner 2026-12-04): the start of driving counts as a change. A pair taken over from reset or from the
+            // safe state (a latch force of either channel just released: the first clock with no force) holds both outputs 0
+            // for D ticks, the tick of that clock counted, like a change of ref. D 0 holds nothing. Reset counts as forced.
+            wire        pforce = force_sync[2*p] | force_sync[2*p+1];
+            logic       pforce_q;
+            wire        takeover = ~pforce & pforce_q;
+            wire        same = (ref_l == prev) & ~takeover;
             // dcnt: ticks seen since the last change of ref (saturating at d)
             always_ff @(posedge clk or negedge rst_n) begin
                 if (!rst_n) begin
                     prev <= 1'b0;
                     dcnt <= 8'd0;
+                    pforce_q <= 1'b1;
                 end else begin
                     prev <= ref_l;
+                    pforce_q <= pforce;
                     if (!same)
                         dcnt <= ptick ? 8'd1 : 8'd0;
                     else if (ptick && dcnt < d)

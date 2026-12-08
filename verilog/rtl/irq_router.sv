@@ -2,7 +2,10 @@
 module irq_router (
     // Interrupt sources: one input per source bit, the bit of an irq_out: port
     input  wire uart0_uart_irq,  // uart0.uart_irq: 0 uart0
+    input  wire uart1_uart_irq,  // uart1.uart_irq: 1 uart1
     input  wire spi0_spi_irq,  // spi0.spi_irq: 2 spi0
+    input  wire spi1_spi_irq,  // spi1.spi_irq: 3 spi1
+    input  wire i2c0_i2c_irq,  // i2c0.i2c_irq: 4 i2c0
     input  wire dma0_dma_irq_0,  // dma0.dma_irq[0]: 5 DMA0_0
     input  wire psme0_irq0,  // psme0.irq0: 6 PSME0_IRQ0
     input  wire psml0_irq0,  // psml0.irq0: 7 PSML0_IRQ0
@@ -85,9 +88,10 @@ module irq_router (
     // The interrupt vector of each core: the OR of the sources of the line that has the bit's number
     // core0.irq
     assign core0_irq[0] = uart0_uart_irq;  // 0 uart0
-    assign core0_irq[1] = 1'h0;
+    assign core0_irq[1] = uart1_uart_irq;  // 1 uart1
     assign core0_irq[2] = spi0_spi_irq;  // 2 spi0
-    assign core0_irq[4:3] = 2'h0;
+    assign core0_irq[3] = spi1_spi_irq;  // 3 spi1
+    assign core0_irq[4] = i2c0_i2c_irq;  // 4 i2c0
     assign core0_irq[5] = dma0_dma_irq_0;  // 5 DMA0_0
     assign core0_irq[6] = psme0_irq0;  // 6 PSME0_IRQ0
     assign core0_irq[7] = psml0_irq0;  // 7 PSML0_IRQ0
@@ -164,9 +168,10 @@ module irq_router (
     assign core0_irq[80] = rcc0_ready_clk_1;  // 80 CLK_READY_ROSC
     // core1.irq
     assign core1_irq[0] = uart0_uart_irq;  // 0 uart0
-    assign core1_irq[1] = 1'h0;
+    assign core1_irq[1] = uart1_uart_irq;  // 1 uart1
     assign core1_irq[2] = spi0_spi_irq;  // 2 spi0
-    assign core1_irq[4:3] = 2'h0;
+    assign core1_irq[3] = spi1_spi_irq;  // 3 spi1
+    assign core1_irq[4] = i2c0_i2c_irq;  // 4 i2c0
     assign core1_irq[5] = dma0_dma_irq_0;  // 5 DMA0_0
     assign core1_irq[6] = psme0_irq0;  // 6 PSME0_IRQ0
     assign core1_irq[7] = psml0_irq0;  // 7 PSML0_IRQ0

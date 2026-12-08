@@ -1,8 +1,8 @@
 // hw-proj: GENERATE HEADER BEGIN
 module gpio #(
     parameter int PINS = 44,
-    parameter int FN_OUT = 43,
-    parameter int FN_IN = 9
+    parameter int FN_OUT = 50,
+    parameter int FN_IN = 14
 ) (
     // Port list: hw-proj rewrites it on every run from the YAML (edit the spec, not this list)
     // APB slave interface (APB4 byte strobes: psel per slave from the bridge; no pprot) bus interface
@@ -94,6 +94,8 @@ module gpio #(
     wire wen_insel_uart0_rx;   // write enable of INSEL_UART0_RX
     wire wen_insel_uart0_cts;  // write enable of INSEL_UART0_CTS
     wire wen_insel_spi0_miso;  // write enable of INSEL_SPI0_MISO
+    wire wen_insel_uart1_rx;   // write enable of INSEL_UART1_RX
+    wire wen_insel_spi1_miso;  // write enable of INSEL_SPI1_MISO
     wire wen_intr0;            // write enable of INTR0
     wire wen_intr1;            // write enable of INTR1
     wire wen_intr2;            // write enable of INTR2
@@ -526,6 +528,8 @@ module gpio #(
     wire [1:0] insel_uart0_rx_insel;     // INSEL_UART0_RX.INSEL [1:0] rw
     wire [1:0] insel_uart0_cts_insel;    // INSEL_UART0_CTS.INSEL [1:0] rw
     wire       insel_spi0_miso_insel;    // INSEL_SPI0_MISO.INSEL [0:0] rw
+    wire       insel_uart1_rx_insel;     // INSEL_UART1_RX.INSEL [0:0] rw
+    wire       insel_spi1_miso_insel;    // INSEL_SPI1_MISO.INSEL [0:0] rw
     wire       intr0_p0_level_low;       // INTR0.P0_LEVEL_LOW [0:0] ro, drive it in your logic
     wire       intr0_p0_level_high;      // INTR0.P0_LEVEL_HIGH [1:1] ro, drive it in your logic
     wire       intr0_p0_edge_low_set;    // INTR0.P0_EDGE_LOW [2:2] w1c source set: set, drive it in your logic
@@ -1356,6 +1360,8 @@ module gpio #(
     reg  [1:0] reg_insel_uart0_rx_insel;
     reg  [1:0] reg_insel_uart0_cts_insel;
     reg        reg_insel_spi0_miso_insel;
+    reg        reg_insel_uart1_rx_insel;
+    reg        reg_insel_spi1_miso_insel;
     reg        reg_intr0_p0_edge_low;
     reg        reg_intr0_p0_edge_high;
     reg        reg_intr0_p1_edge_low;
@@ -1642,19 +1648,31 @@ module gpio #(
     localparam int FN_RCC0_CLKOUT = 5;  // rcc0.clkout, bit of fn_out/fn_oe
     localparam int FN_PSMX0_PAD_BASE = 6;  // psmx0.pad, first bit of fn_out/fn_oe
     localparam int FN_PSMX0_PAD_W = 30;  // psmx0.pad, number of bits
-    localparam int FN_FIXED_DTM0_TMS = 3;  // dtm0.tms, bit of fn_in
-    localparam int FN_FIXED_DTM0_TDI = 4;  // dtm0.tdi, bit of fn_in
-    localparam int FN_FIXED_DTM0_TDO = 36;  // dtm0.tdo, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_IO2_OUT = 37;  // xip.flash_io2_out, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_IO2_IN = 5;  // xip.flash_io2_in, bit of fn_in
-    localparam int FN_FIXED_XIP_FLASH_IO3_OUT = 38;  // xip.flash_io3_out, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_IO3_IN = 6;  // xip.flash_io3_in, bit of fn_in
-    localparam int FN_FIXED_XIP_FLASH_CS_N = 39;  // xip.flash_cs_n, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_SCK = 40;  // xip.flash_sck, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_IO0_OUT = 41;  // xip.flash_io0_out, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_IO0_IN = 7;  // xip.flash_io0_in, bit of fn_in
-    localparam int FN_FIXED_XIP_FLASH_IO1_OUT = 42;  // xip.flash_io1_out, bit of fn_out/fn_oe
-    localparam int FN_FIXED_XIP_FLASH_IO1_IN = 8;  // xip.flash_io1_in, bit of fn_in
+    localparam int FN_UART1_TX = 36;  // uart1.tx, bit of fn_out/fn_oe
+    localparam int FN_UART1_RX = 3;  // uart1.rx, bit of fn_in
+    localparam int FN_UART1_CTS = 4;  // uart1.cts, bit of fn_in
+    localparam int FN_UART1_RTS = 37;  // uart1.rts, bit of fn_out/fn_oe
+    localparam int FN_SPI1_SCLK = 38;  // spi1.sclk, bit of fn_out/fn_oe
+    localparam int FN_SPI1_MOSI = 39;  // spi1.mosi, bit of fn_out/fn_oe
+    localparam int FN_SPI1_MISO = 5;  // spi1.miso, bit of fn_in
+    localparam int FN_SPI1_CS_N = 40;  // spi1.cs_n, bit of fn_out/fn_oe
+    localparam int FN_I2C0_SCL_OUT = 41;  // i2c0.scl, bit of fn_out/fn_oe
+    localparam int FN_I2C0_SCL_IN = 6;  // i2c0.scl, bit of fn_in
+    localparam int FN_I2C0_SDA_OUT = 42;  // i2c0.sda, bit of fn_out/fn_oe
+    localparam int FN_I2C0_SDA_IN = 7;  // i2c0.sda, bit of fn_in
+    localparam int FN_FIXED_DTM0_TMS = 8;  // dtm0.tms, bit of fn_in
+    localparam int FN_FIXED_DTM0_TDI = 9;  // dtm0.tdi, bit of fn_in
+    localparam int FN_FIXED_DTM0_TDO = 43;  // dtm0.tdo, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_IO2_OUT = 44;  // xip.flash_io2_out, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_IO2_IN = 10;  // xip.flash_io2_in, bit of fn_in
+    localparam int FN_FIXED_XIP_FLASH_IO3_OUT = 45;  // xip.flash_io3_out, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_IO3_IN = 11;  // xip.flash_io3_in, bit of fn_in
+    localparam int FN_FIXED_XIP_FLASH_CS_N = 46;  // xip.flash_cs_n, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_SCK = 47;  // xip.flash_sck, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_IO0_OUT = 48;  // xip.flash_io0_out, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_IO0_IN = 12;  // xip.flash_io0_in, bit of fn_in
+    localparam int FN_FIXED_XIP_FLASH_IO1_OUT = 49;  // xip.flash_io1_out, bit of fn_out/fn_oe
+    localparam int FN_FIXED_XIP_FLASH_IO1_IN = 13;  // xip.flash_io1_in, bit of fn_in
 
     // A wire per function slot
     wire uart0_tx = fn_out[FN_UART0_TX];
@@ -1668,6 +1686,18 @@ module gpio #(
     wire rcc0_clkout = fn_out[FN_RCC0_CLKOUT];
     wire [FN_PSMX0_PAD_W-1:0] psmx0_pad = fn_out[FN_PSMX0_PAD_BASE +: FN_PSMX0_PAD_W];
     wire [FN_PSMX0_PAD_W-1:0] psmx0_pad_oe = fn_oe[FN_PSMX0_PAD_BASE +: FN_PSMX0_PAD_W];
+    wire uart1_tx = fn_out[FN_UART1_TX];
+    wire uart1_rx;
+    wire uart1_cts;
+    wire uart1_rts = fn_out[FN_UART1_RTS];
+    wire spi1_sclk = fn_out[FN_SPI1_SCLK];
+    wire spi1_mosi = fn_out[FN_SPI1_MOSI];
+    wire spi1_miso;
+    wire spi1_cs_n = fn_out[FN_SPI1_CS_N];
+    wire i2c0_scl_oe = fn_oe[FN_I2C0_SCL_OUT];
+    wire i2c0_scl_in;
+    wire i2c0_sda_oe = fn_oe[FN_I2C0_SDA_OUT];
+    wire i2c0_sda_in;
     wire dtm0_tms;
     wire dtm0_tdi;
     wire dtm0_tdo = fn_out[FN_FIXED_DTM0_TDO];
@@ -1829,6 +1859,8 @@ module gpio #(
                || bus_addr == 12'h148
                || bus_addr == 12'h14C
                || bus_addr == 12'h150
+               || bus_addr == 12'h154
+               || bus_addr == 12'h158
                || bus_addr == 12'h200
                || bus_addr == 12'h204
                || bus_addr == 12'h208
@@ -1892,6 +1924,8 @@ module gpio #(
     assign wen_insel_uart0_rx = bus_wr && (bus_addr == 12'h148);
     assign wen_insel_uart0_cts = bus_wr && (bus_addr == 12'h14C);
     assign wen_insel_spi0_miso = bus_wr && (bus_addr == 12'h150);
+    assign wen_insel_uart1_rx = bus_wr && (bus_addr == 12'h154);
+    assign wen_insel_spi1_miso = bus_wr && (bus_addr == 12'h158);
     assign wen_intr0 = bus_wr && (bus_addr == 12'h200);
     assign wen_intr1 = bus_wr && (bus_addr == 12'h204);
     assign wen_intr2 = bus_wr && (bus_addr == 12'h208);
@@ -2287,6 +2321,8 @@ module gpio #(
             reg_insel_uart0_rx_insel <= 2'h1;
             reg_insel_uart0_cts_insel <= 2'h1;
             reg_insel_spi0_miso_insel <= 1'b0;
+            reg_insel_uart1_rx_insel <= 1'b0;
+            reg_insel_spi1_miso_insel <= 1'b0;
             reg_inte0_p0_level_low <= 1'b0;
             reg_inte0_p0_level_high <= 1'b0;
             reg_inte0_p0_edge_low <= 1'b0;
@@ -2786,6 +2822,8 @@ module gpio #(
             if (wen_insel_uart0_rx) reg_insel_uart0_rx_insel <= bus_wdata[1:0];
             if (wen_insel_uart0_cts) reg_insel_uart0_cts_insel <= bus_wdata[1:0];
             if (wen_insel_spi0_miso) reg_insel_spi0_miso_insel <= bus_wdata[0:0];
+            if (wen_insel_uart1_rx) reg_insel_uart1_rx_insel <= bus_wdata[0:0];
+            if (wen_insel_spi1_miso) reg_insel_spi1_miso_insel <= bus_wdata[0:0];
             if (wen_inte0) reg_inte0_p0_level_low <= bus_wdata[0:0];
             if (wen_inte0) reg_inte0_p0_level_high <= bus_wdata[1:1];
             if (wen_inte0) reg_inte0_p0_edge_low <= bus_wdata[2:2];
@@ -3625,6 +3663,8 @@ module gpio #(
     assign insel_uart0_rx_insel = reg_insel_uart0_rx_insel;
     assign insel_uart0_cts_insel = reg_insel_uart0_cts_insel;
     assign insel_spi0_miso_insel = reg_insel_spi0_miso_insel;
+    assign insel_uart1_rx_insel = reg_insel_uart1_rx_insel;
+    assign insel_spi1_miso_insel = reg_insel_spi1_miso_insel;
     assign intr0_p0_edge_low = reg_intr0_p0_edge_low;
     assign intr0_p0_edge_high = reg_intr0_p0_edge_high;
     assign intr0_p1_edge_low = reg_intr0_p1_edge_low;
@@ -4753,6 +4793,12 @@ module gpio #(
                 end
                 12'h150: begin
                     bus_rdata[0:0] = insel_spi0_miso_insel;
+                end
+                12'h154: begin
+                    bus_rdata[0:0] = insel_uart1_rx_insel;
+                end
+                12'h158: begin
+                    bus_rdata[0:0] = insel_spi1_miso_insel;
                 end
                 12'h200: begin
                     bus_rdata[0:0] = intr0_p0_level_low;
@@ -6351,18 +6397,22 @@ module gpio #(
     assign pad_oe[9] = (ctrl9_oeover[1] ? ctrl9_oeover[0] : (pad_oe_pre_9 ^ ctrl9_oeover[0]));
     assign pad_out_pre_10 = (ctrl10_funcsel == 3'd0) ? out0_p10 :
                             (ctrl10_funcsel == 3'd4) ? psmx0_pad[10] :
+                            (ctrl10_funcsel == 3'd6) ? spi1_sclk :
                             1'b0;
     assign pad_out[10] = (ctrl10_outover[1] ? ctrl10_outover[0] : (pad_out_pre_10 ^ ctrl10_outover[0]));
     assign pad_oe_pre_10 = (ctrl10_funcsel == 3'd0) ? oe0_p10 :
                            (ctrl10_funcsel == 3'd4) ? psmx0_pad_oe[10] :
+                           (ctrl10_funcsel == 3'd6) ? 1'b1 :
                            1'b0;
     assign pad_oe[10] = (ctrl10_oeover[1] ? ctrl10_oeover[0] : (pad_oe_pre_10 ^ ctrl10_oeover[0]));
     assign pad_out_pre_11 = (ctrl11_funcsel == 3'd0) ? out0_p11 :
                             (ctrl11_funcsel == 3'd4) ? psmx0_pad[11] :
+                            (ctrl11_funcsel == 3'd6) ? spi1_mosi :
                             1'b0;
     assign pad_out[11] = (ctrl11_outover[1] ? ctrl11_outover[0] : (pad_out_pre_11 ^ ctrl11_outover[0]));
     assign pad_oe_pre_11 = (ctrl11_funcsel == 3'd0) ? oe0_p11 :
                            (ctrl11_funcsel == 3'd4) ? psmx0_pad_oe[11] :
+                           (ctrl11_funcsel == 3'd6) ? 1'b1 :
                            1'b0;
     assign pad_oe[11] = (ctrl11_oeover[1] ? ctrl11_oeover[0] : (pad_oe_pre_11 ^ ctrl11_oeover[0]));
     assign pad_out_pre_12 = (ctrl12_funcsel == 3'd0) ? out0_p12 :
@@ -6375,10 +6425,12 @@ module gpio #(
     assign pad_oe[12] = (ctrl12_oeover[1] ? ctrl12_oeover[0] : (pad_oe_pre_12 ^ ctrl12_oeover[0]));
     assign pad_out_pre_13 = (ctrl13_funcsel == 3'd0) ? out0_p13 :
                             (ctrl13_funcsel == 3'd4) ? psmx0_pad[13] :
+                            (ctrl13_funcsel == 3'd6) ? spi1_cs_n :
                             1'b0;
     assign pad_out[13] = (ctrl13_outover[1] ? ctrl13_outover[0] : (pad_out_pre_13 ^ ctrl13_outover[0]));
     assign pad_oe_pre_13 = (ctrl13_funcsel == 3'd0) ? oe0_p13 :
                            (ctrl13_funcsel == 3'd4) ? psmx0_pad_oe[13] :
+                           (ctrl13_funcsel == 3'd6) ? 1'b1 :
                            1'b0;
     assign pad_oe[13] = (ctrl13_oeover[1] ? ctrl13_oeover[0] : (pad_oe_pre_13 ^ ctrl13_oeover[0]));
     assign pad_out_pre_14 = (ctrl14_funcsel == 3'd0) ? out0_p14 :
@@ -6423,18 +6475,22 @@ module gpio #(
     assign pad_oe[18] = (ctrl18_oeover[1] ? ctrl18_oeover[0] : (pad_oe_pre_18 ^ ctrl18_oeover[0]));
     assign pad_out_pre_19 = (ctrl19_funcsel == 3'd0) ? out0_p19 :
                             (ctrl19_funcsel == 3'd4) ? psmx0_pad[19] :
+                            (ctrl19_funcsel == 3'd7) ? 1'b0 :
                             1'b0;
     assign pad_out[19] = (ctrl19_outover[1] ? ctrl19_outover[0] : (pad_out_pre_19 ^ ctrl19_outover[0]));
     assign pad_oe_pre_19 = (ctrl19_funcsel == 3'd0) ? oe0_p19 :
                            (ctrl19_funcsel == 3'd4) ? psmx0_pad_oe[19] :
+                           (ctrl19_funcsel == 3'd7) ? i2c0_sda_oe :
                            1'b0;
     assign pad_oe[19] = (ctrl19_oeover[1] ? ctrl19_oeover[0] : (pad_oe_pre_19 ^ ctrl19_oeover[0]));
     assign pad_out_pre_20 = (ctrl20_funcsel == 3'd0) ? out0_p20 :
                             (ctrl20_funcsel == 3'd4) ? psmx0_pad[20] :
+                            (ctrl20_funcsel == 3'd7) ? 1'b0 :
                             1'b0;
     assign pad_out[20] = (ctrl20_outover[1] ? ctrl20_outover[0] : (pad_out_pre_20 ^ ctrl20_outover[0]));
     assign pad_oe_pre_20 = (ctrl20_funcsel == 3'd0) ? oe0_p20 :
                            (ctrl20_funcsel == 3'd4) ? psmx0_pad_oe[20] :
+                           (ctrl20_funcsel == 3'd7) ? i2c0_scl_oe :
                            1'b0;
     assign pad_oe[20] = (ctrl20_oeover[1] ? ctrl20_oeover[0] : (pad_oe_pre_20 ^ ctrl20_oeover[0]));
     assign pad_out_pre_21 = (ctrl21_funcsel == 3'd0) ? out0_p21 :
@@ -6470,11 +6526,13 @@ module gpio #(
     assign pad_out_pre_25 = (ctrl25_funcsel == 3'd0) ? out0_p25 :
                             (ctrl25_funcsel == 3'd1) ? uart0_tx :
                             (ctrl25_funcsel == 3'd4) ? psmx0_pad[23] :
+                            (ctrl25_funcsel == 3'd5) ? uart1_tx :
                             1'b0;
     assign pad_out[25] = (ctrl25_outover[1] ? ctrl25_outover[0] : (pad_out_pre_25 ^ ctrl25_outover[0]));
     assign pad_oe_pre_25 = (ctrl25_funcsel == 3'd0) ? oe0_p25 :
                            (ctrl25_funcsel == 3'd1) ? 1'b1 :
                            (ctrl25_funcsel == 3'd4) ? psmx0_pad_oe[23] :
+                           (ctrl25_funcsel == 3'd5) ? 1'b1 :
                            1'b0;
     assign pad_oe[25] = (ctrl25_oeover[1] ? ctrl25_oeover[0] : (pad_oe_pre_25 ^ ctrl25_oeover[0]));
     assign pad_out_pre_26 = (ctrl26_funcsel == 3'd0) ? out0_p26 :
@@ -6574,6 +6632,20 @@ module gpio #(
     assign spi0_miso = (insel_spi0_miso_insel == 1'd1) ? pad_in_ov[29] :
                        1'b0;
     assign fn_in[FN_SPI0_MISO] = spi0_miso;
+    assign uart1_rx = (insel_uart1_rx_insel == 1'd1) ? (sync_ready ? pad_in_sync_ov[26] : 1'b1) :
+                      1'b1;
+    assign fn_in[FN_UART1_RX] = uart1_rx;
+    assign uart1_cts = 1'b0;
+    assign fn_in[FN_UART1_CTS] = uart1_cts;
+    assign spi1_miso = (insel_spi1_miso_insel == 1'd1) ? pad_in_ov[12] :
+                       1'b0;
+    assign fn_in[FN_SPI1_MISO] = spi1_miso;
+    assign i2c0_scl_in = (ctrl20_funcsel == 3'd7) ? (sync_ready ? pad_in_sync_ov[20] : 1'b1) :
+                         1'b1;
+    assign fn_in[FN_I2C0_SCL_IN] = i2c0_scl_in;
+    assign i2c0_sda_in = (ctrl19_funcsel == 3'd7) ? (sync_ready ? pad_in_sync_ov[19] : 1'b1) :
+                         1'b1;
+    assign fn_in[FN_I2C0_SDA_IN] = i2c0_sda_in;
     assign dtm0_tms = pad_in[33];
     assign fn_in[FN_FIXED_DTM0_TMS] = dtm0_tms;
     assign dtm0_tdi = pad_in[34];
