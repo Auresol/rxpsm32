@@ -1350,7 +1350,8 @@ module mlacc #(
     wire        hit_new   = (state == S_ENV) ? env_hit : hit_q;
     wire [73:0] dec_new   = {mask_new, cls_new, conf_new, hit_new};
     reg  [73:0] dec_prev;
-    wire        chg       = end_done && (dec_new != dec_prev);
+    reg         dec_have;   // req-ml-14: a decision is recorded (set by the first DONE run, cleared only by reset; FLUSH keeps it)
+    wire        chg       = end_done && dec_have && (dec_new != dec_prev);
 
     reg  [7:0]  class_q;
     reg  [31:0] score_q, margin_q;
@@ -1358,13 +1359,13 @@ module mlacc #(
     reg         conf_q, chg_evt_q;
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            class_q <= 8'h00; score_q <= 32'h0; margin_q <= 32'h0; conf_q <= 1'b0; mask_q <= 64'h0; dec_prev <= 74'd0;
+            class_q <= 8'h00; score_q <= 32'h0; margin_q <= 32'h0; conf_q <= 1'b0; mask_q <= 64'h0; dec_prev <= 74'd0; dec_have <= 1'b0;
             chg_evt_q <= 1'b0;
         end else begin
             chg_evt_q <= chg;
             if (end_done) begin
                 class_q <= cls_new; score_q <= score_new; margin_q <= marg_new; conf_q <= conf_new; mask_q <= mask_new;
-                dec_prev <= dec_new;
+                dec_prev <= dec_new; dec_have <= 1'b1;
             end
         end
     end
@@ -1465,7 +1466,7 @@ module mlacc #(
     wire [6:0]  d_pw    = (d_prec == 2'd2) ? {d_k16, 2'b00} : {1'b0, d_k16, 1'b0};   // plane words per row: bits * K / 32
     wire [6:0]  d_rw    = {6'd0, d_bias} + (d_tern ? {2'd0, d_k16} : d_pw);          // words per row
     wire [15:0] d_words = {7'd0, d_n} * {9'd0, d_rw};
-    wire        d_bad   = (nl > 3'd4) || (d_k == 9'd0) || (d_k[3:0] != 4'd0) || (d_n == 9'd0) || (d_prec == 2'd3)
+    wire        d_bad   = (nl > 3'd4) || (d_waddr[1:0] != 2'b00) || (d_k == 9'd0) || (d_k[3:0] != 4'd0) || (d_n == 9'd0) || (d_prec == 2'd3)
                        || ({1'b0, d_k} > src_sz)
                        || (lyr_last ? ({d_n, 2'b00} > {1'b0, dst_sz}) : ({1'b0, d_n} > dst_sz));
 
@@ -1479,10 +1480,13 @@ module mlacc #(
     reg         d_pend;         // a read is in its data phase
     reg         a_hold;         // an address phase was driven while HREADY was low: it must stay
     reg         f_err;          // a read was answered ERROR
+    reg         e_first;        // the last clock was the first cycle of an ERROR response (HRESP 1, HREADY 0)
     wire        bus_err  = d_pend && m_hresp;
     wire        bus_idle = !d_pend && !a_hold;
     wire        f_space  = ({1'b0, fq_lvl} + {3'd0, d_pend}) < 4'(FD);
-    wire        f_issue  = (a_hold && !bus_err) || (f_en && in_net && f_left != 16'd0 && f_space && !bus_err && !f_err);
+    // a held address phase stays through the first ERROR cycle and is withdrawn (IDLE) only in the second, the one
+    // AHB-Lite allows (BUG-0286: it followed the live HRESP and dropped in the first)
+    wire        f_issue  = (a_hold && !e_first) || (f_en && in_net && f_left != 16'd0 && f_space && !bus_err && !f_err);
     wire        f_push   = m_hready && d_pend && !m_hresp && f_en && in_net;
     wire        seq_pop;
     wire [31:0] fq_head  = fq[fq_rd];
@@ -1545,7 +1549,7 @@ module mlacc #(
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             nst <= N_START; lyr <= 2'd0; f_en <= 1'b0; f_left <= 16'd0; f_addr <= 32'h0; d_pend <= 1'b0;
-            a_hold <= 1'b0; f_err <= 1'b0; fq_rd <= 2'd0; fq_wr <= 2'd0; fq_lvl <= 3'd0;
+            a_hold <= 1'b0; f_err <= 1'b0; e_first <= 1'b0; fq_rd <= 2'd0; fq_wr <= 2'd0; fq_lvl <= 3'd0;
             r_cnt <= 9'd0; out_n <= 9'd0; c_cnt <= 5'd0; p_cnt <= 4'd0; half <= 1'b0; bias_ok <= 1'b0; bias_q <= 32'h0;
             for (fi = 0; fi < FD; fi = fi + 1) fq[fi] <= 32'h0;
         end else begin
@@ -1560,6 +1564,7 @@ module mlacc #(
             end else begin
                 a_hold <= f_issue;
             end
+            e_first <= bus_err && !m_hready;
             if (bus_err && f_en && in_net) f_err <= 1'b1;
 
             // the FIFO

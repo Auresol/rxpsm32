@@ -95,7 +95,9 @@ module pad_adapter #(
     assign gpio_inp_dis     = ~pad_ie | 44'(ANALOG_PADS);   // an analog pad's input buffer off: no current from a mid-level
     assign gpio_vtrip_sel   = pad_ttl;      // 1 = LVTTL trip point, 0 = CMOS
     assign gpio_slow_sel    = pad_slow;
-    assign pad_in           = gpio_in;      // 1.8 V side; gpio_in_h (3.3 V) unread
+    // Dedicated analog pads have their digital receivers disabled.
+    // Keep the unused digital GPIO input low when the receiver floats.
+    assign pad_in           = gpio_in & ~ANALOG_PADS;
 
     // Ties, as the frame template: analog_en MUST be 0 (1 joins the pad to the
     // analog bus; two such pads short).

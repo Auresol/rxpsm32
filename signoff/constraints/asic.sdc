@@ -8,16 +8,20 @@
 set_units -time ns -capacitance pF
 
 # Clocks: one per source that enters on a frame port, named after the source
-create_clock -name clk_pin -period 20.000 [get_ports {gpio_in[38]}]
+create_clock -name clk_pin -period 50.000 [get_ports {gpio_in[38]}]
 create_clock -name tck_pin -period 100.000 [get_ports {gpio_in[32]}]
 # source rosc (rc) enters on no port of the frame wrapper: its clock is not created here
 
 # Clock muxes whose inputs carry the same clock: a generated clock on each gate output, the inputs physically exclusive
 # a mux whose inputs carry one master (a clock gate per input and an OR, one gate open at a time): a generated clock of the master on the output pin of each such gate's cell,
 # the inputs physically exclusive, so that a launch through one input is never timed against a capture through another
+if {[llength [get_pins {u_chip.rcc0.u_co_gate_0.u_and/X}]] == 0} { error {exclusive clock rcc0_u_co_gate_0_clk_pin: pin u_chip.rcc0.u_co_gate_0.u_and/X not found in the netlist (the generated clock cannot be made)} }
 create_generated_clock -name rcc0_u_co_gate_0_clk_pin -source [get_ports {gpio_in[38]}] -divide_by 1 -add -master_clock clk_pin [get_pins {u_chip.rcc0.u_co_gate_0.u_and/X}]
+if {[llength [get_pins {u_chip.rcc0.u_co_gate_1.u_and/X}]] == 0} { error {exclusive clock rcc0_u_co_gate_1_tck_pin: pin u_chip.rcc0.u_co_gate_1.u_and/X not found in the netlist (the generated clock cannot be made)} }
 create_generated_clock -name rcc0_u_co_gate_1_tck_pin -source [get_ports {gpio_in[32]}] -divide_by 1 -add -master_clock tck_pin [get_pins {u_chip.rcc0.u_co_gate_1.u_and/X}]
+if {[llength [get_pins {u_chip.rcc0.u_co_gate_3.u_and/X}]] == 0} { error {exclusive clock rcc0_u_co_gate_3_clk_pin: pin u_chip.rcc0.u_co_gate_3.u_and/X not found in the netlist (the generated clock cannot be made)} }
 create_generated_clock -name rcc0_u_co_gate_3_clk_pin -source [get_ports {gpio_in[38]}] -divide_by 1 -add -master_clock clk_pin [get_pins {u_chip.rcc0.u_co_gate_3.u_and/X}]
+if {[llength [get_pins {u_chip.rcc0.u_co_gate_4.u_and/X}]] == 0} { error {exclusive clock rcc0_u_co_gate_4_tck_pin: pin u_chip.rcc0.u_co_gate_4.u_and/X not found in the netlist (the generated clock cannot be made)} }
 create_generated_clock -name rcc0_u_co_gate_4_tck_pin -source [get_ports {gpio_in[32]}] -divide_by 1 -add -master_clock tck_pin [get_pins {u_chip.rcc0.u_co_gate_4.u_and/X}]
 set_clock_groups -physically_exclusive \
     -group [get_clocks rcc0_u_co_gate_0_clk_pin] \

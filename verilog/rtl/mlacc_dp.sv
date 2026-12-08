@@ -83,7 +83,7 @@ module mlacc_dp (
         end else begin
             s1_valid <= in_valid;
             if (in_valid) begin
-                s1_first <= in_first; s1_dbl <= in_dbl; s1_last <= in_last; s1_relu <= rq_relu; s1_shift <= rq_shift;
+                s1_first <= in_first; s1_dbl <= in_dbl & in_plane; s1_last <= in_last; s1_relu <= rq_relu; s1_shift <= rq_shift;
                 s1_nz <= dec_nz; s1_neg <= dec_neg & dec_nz; s1_act <= in_act; s1_bias <= in_bias;
             end
         end

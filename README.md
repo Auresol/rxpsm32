@@ -5,21 +5,22 @@ and an execute-in-place interface for external SPI flash. It targets SkyWater sk
 OpenFrame harness (`openframe_project_wrapper`). This repository contains the shuttle layout, the powered
 gate-level netlist, the hard macros and the LVS configuration.
 
-Branch `main` holds the Base VarA design. Branch `v1.1` holds the newer design intended for submission.
+This is the submission design (branches `main` and `v1.1`). Branch `base-vara` holds the previous design (Base VarA).
 
-## Design (Base VarA)
+## Design
 
 - Two Hazard3 RISC-V cores, 64 KiB of SRAM (eight SRAM22 2048x32 macros) and an SRAM22 1024x32 XIP cache for
   external SPI flash.
-- Programmable state machines (PSM-L and PSM-E).
-- Peripherals including a 12-bit SAR ADC and a 16 MHz RC oscillator.
+- Programmable state machines (PSM-L and PSM-E v2) with the `psmx0` pad crossbar: any PSM pin on any routable pad.
+- Peripherals including two UARTs, two SPI controllers and an I2C controller, a 12-bit SAR ADC and a 16 MHz RC
+  oscillator.
 
 ## Files
 
 | Path | What | SHA-256 |
 |---|---|---|
-| `gds/openframe_project_wrapper.gds` | wrapper layout (raw GDS, Git LFS) | `893fa90e2aa9eb2f93dec665cdd32bddb82387616aba6b9ebefa45f6e83b6f6e` |
-| `verilog/gl/openframe_project_wrapper.v` | powered gate-level netlist (Git LFS) | `994981aaef4c70c8e31ecf1627fb0038d3dbed7d7f96f4c032d30535be64bd32` |
+| `gds/openframe_project_wrapper.gds` | wrapper layout (raw GDS, Git LFS) | `82e34f523980cffa9f139685d4320fe5eb965eabc6eb35774b1b979bfc565fb3` |
+| `verilog/gl/openframe_project_wrapper.v` | powered gate-level netlist (Git LFS) | `3efab992f953d6d035240cfd36b5cf627c8160061b72d442c84cec2dc1b2e5f0` |
 | `lvs/openframe_project_wrapper/lvs_config.json` | LVS and OEB configuration | |
 | `.cf/project.json` | ChipFoundry project file (type openframe) | |
 
@@ -29,17 +30,23 @@ upstream schematic netlist, the ADC against a netlist extracted from `gds/adc_to
 schematic). The SRAM22 macros are compared as black boxes through port-only models
 (`lvs/openframe_project_wrapper/sram/`); their full transistor netlists are in `spi/lvs/`.
 
-## Board clock
+## Clock and timing
 
-Use a **20 MHz external clock** on GPIO 38 for bring-up and leave the clock-select strap on GPIO 43 open. The reset
-divider is `/2`, so the CPU starts at 10 MHz. Build firmware for the actual board clock so clock-derived settings
-match. Final timing qualification is pending.
+The chip boots from the external clock pin (`clk_pin`, GPIO 38) at divide by 1 (`CLK_CLK_DIV` resets to 1 for the pin
+and to 2 for the RC oscillator).
+
+- **10 MHz `clk_pin`:** setup timing is met at every corner (slow corner +12.5 ns).
+- **20 MHz `clk_pin`:** only typical and fast silicon meet setup (slow corner -13.9 ns on the PSM-E fetch path and the
+  `rcc_ff2` power-up release; typical +0.22 ns on that release).
+- The reported hold failures are the `gpio_in[38]` clock-pad synchroniser and the clock-out counter, both SDC
+  artefacts.
 
 ## SRAM22 FEOL markers (ChipFoundry precheck 1.4.0)
 
-KLayout FEOL reports two `lvtn.ENC.2` markers, both inside SRAM22: one in each of the two SRAM22 `tapped_dff` cells
-(`tapped_dff` and `tapped_dff$1` in the wrapper GDS), at (-1.66, 5.2) / (-1.3, 5.22) um in cell coordinates. The same
-deck reports the same single marker on each SRAM22 GDS in `gds/` on its own. There are no other FEOL markers.
+KLayout FEOL reports two `lvtn.ENC.2` markers, both inside SRAM22: one in the `tapped_dff` cell of
+`sram22_2048x32m8w8` and one in that of `sram22_1024x32m8w8` (named `GF_tapped_dff` and `UN_tapped_dff` in the
+wrapper GDS), at (-1.66, 5.2) / (-1.3, 5.22) um in cell coordinates. The same deck reports the same single marker on
+each SRAM22 GDS in `gds/` on its own. There are no other FEOL markers.
 
 ## Hard macros
 

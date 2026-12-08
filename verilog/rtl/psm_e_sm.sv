@@ -21,10 +21,16 @@
 // SM's SMn_ENABLE and sets its sticky ILLEGAL flag; the PC stays on the word.
 // EMIT is registered: the emit outputs are high for one clock, the clock after the emit executes (a waiting SM sees
 // it pending two clocks after the emit).
-// `mac rd, ra, rb` (adr peripherals/psm-e-mac-r8) is the one two-tick instruction: its first tick multiplies the low
-// bytes of ra and rb (signed) into the product register mac_p and stalls; the second adds the sign-extended product to
-// rd and completes. A bus-forced word during the stall makes the program's mac start over (the forced word may be a
-// mac itself and overwrite mac_p).
+// Version psm-e-v2 (ISA v2, adr peripherals/psm-e-isa-v2): r0-r7 in every register field, 5-bit location codes (r4-r7 =
+// 13-16), compare jumps on opcode 20, timed pin / gpio / jmppin / irq waits (opcode 21), 32-bit timed-wait deadline,
+// alu sra, alui rd = rd op imm10 (signed), mac with byte lanes and dot4.
+// `mac rd, ra.bA, rb.bB` takes two ticks: the first multiplies the two int8 lanes into the product register mac_p and
+// stalls; the second adds the sign-extended product to rd and completes. `dot4 rd, ra, rb` takes six: one lane product
+// per tick into mac_p (ticks 1-4), a running 18-bit sum in mac_s (ticks 2-5), the add to rd on tick 6; the 8 x 8
+// multiplier, the 18-bit add and the 32-bit add are never in series. A bus-forced word during the stall makes the
+// program's mac / dot4 start over (the forced word may be one itself and overwrite mac_p / mac_s).
+// Fix A: a bus write to the store word at this SM's PC (store_hit) clears the program's stall, so the new word runs
+// from its first tick and inherits no stall state of the old one.
 
 `default_nettype none
 
@@ -54,6 +60,9 @@ module psm_e_sm #(
     // Forced instruction (SMn_INSTR write)
     input  wire         force_vld,
     input  wire [31:0]  force_word,
+
+    // Fix A: the bus writes the store word at this SM's PC in this clock
+    input  wire         store_hit,
 
     // TX FIFO as the SM sees it (joins applied by the block)
     output logic        tx_pop,
@@ -126,9 +135,10 @@ module psm_e_sm #(
 // ============================================================================
 // Location codes (value set loc of the isa table) and register indices
 // ============================================================================
-localparam logic [3:0] LOC_PINS = 4'd0, LOC_X = 4'd1, LOC_Y = 4'd2, LOC_NULL = 4'd3, LOC_PINDIRS = 4'd4,
-                       LOC_PC = 4'd5, LOC_ISR = 4'd6, LOC_OSR = 4'd7, LOC_R2 = 4'd8, LOC_R3 = 4'd9,
-                       LOC_STATUS = 4'd10, LOC_TIMESTAMP = 4'd11, LOC_EXEC = 4'd12;
+localparam logic [4:0] LOC_PINS = 5'd0, LOC_X = 5'd1, LOC_Y = 5'd2, LOC_NULL = 5'd3, LOC_PINDIRS = 5'd4,
+                       LOC_PC = 5'd5, LOC_ISR = 5'd6, LOC_OSR = 5'd7, LOC_R2 = 5'd8, LOC_R3 = 5'd9,
+                       LOC_STATUS = 5'd10, LOC_TIMESTAMP = 5'd11, LOC_EXEC = 5'd12,
+                       LOC_R4 = 5'd13, LOC_R5 = 5'd14, LOC_R6 = 5'd15, LOC_R7 = 5'd16;
 
 // ============================================================================
 // Configuration fields (PIO register layout kept where it applies; see todo/psm/psm_e_rtl_notes.md)
@@ -174,8 +184,11 @@ wire unused_cfg = |{execctrl[31:30], execctrl[16:6], shiftctrl[31:30], shiftctrl
 logic [6:0]  pc;                // driven by the generated zone
 logic [31:0] instr;             // the word executed this clock (decoded by the generated zone)
 
-logic [31:0] rf [8];            // X, Y, R2, R3, R4-R7 (R4-R7: alu, mac, movi, movhi only)
-logic [15:0] mac_p;             // mac: the product of the first tick, int8 x int8
+logic [31:0] rf [8];            // X, Y, R2 to R7 (the reg value set: x 0, y 1, r2 2 .. r7 7)
+logic [15:0] mac_p;             // mac / dot4: the last lane product, int8 x int8
+logic [17:0] mac_s;             // dot4: the running sum of the lane products
+logic [7:0][31:0] rf_packed;    // rf as one packed vector, for src_value (BUG-0324)
+logic [2:0]  mac_step;          // dot4: the tick being run (1..5) while stalled
 logic [31:0] isr, osr;
 logic [5:0]  isc, osc;          // shift counters (osc 32 = OSR empty)
 logic [4:0]  delay_cnt;
@@ -184,7 +197,7 @@ logic        force_exec;        // forced_word is the current instruction
 logic        force_cpu;         // ... from SMn_INSTR (runs on the next clock); 0 = from out/mov exec (next tick)
 logic [31:0] forced_word;
 logic        prog_stalled;      // the program's stall, kept while a bus-forced word runs (req-pio-26)
-logic [15:0] tcnt;              // timed wait: ticks left
+logic [31:0] tcnt;              // timed wait: ticks left (32-bit deadline)
 logic [7:0]  last_match;        // LAST_MATCH
 logic        timeout_flag;      // the last WAIT ANY/ALL expired
 logic [7:0]  sticky_mask;       // OUT_STICKY: the latest out/set/mov pins write
@@ -195,7 +208,7 @@ logic [7:0]  sticky_data;
 // SM_RESTART's irq-wait skip and DBG_STATE.STALL read it). A disabled, unstalled SM decodes 0 (illegal, never
 // executed: `go` needs enable or a forced word), so no state of a stopped SM takes a value from the store.
 wire [31:0] prog_word = (enable || stalled || prog_stalled) ? fetch_data : 32'd0;
-wire        prog_is_mac = (prog_word[31:27] == 5'd19);   // the program's word is a mac (opcode 19)
+wire        prog_is_mac = (prog_word[31:27] == 5'd19);   // the program's word is a mac or dot4 (opcode 19)
 
 assign fetch_addr = pc;
 assign instr      = force_exec ? forced_word : prog_word;
@@ -215,12 +228,14 @@ assign instr      = force_exec ? forced_word : prog_word;
     logic [4:0] f_delay;
     logic [6:0] f_addr;
     logic [3:0] f_jsel;
-    logic [1:0] f_ra;
-    logic [1:0] f_rb;
+    logic [2:0] f_ra;
     logic [2:0] f_ev_k;
+    logic [2:0] f_csel;
+    logic [2:0] f_cra;
+    logic [2:0] f_crb;
     logic f_bit_pol;
     logic [4:0] f_bit_n;
-    logic [1:0] f_bit_ra;
+    logic [2:0] f_bit_ra;
     logic f_wait_pol;
     logic [1:0] f_wait_src;
     logic [4:0] f_wait_index;
@@ -231,27 +246,27 @@ assign instr      = force_exec ? forced_word : prog_word;
     logic [7:0] f_ev_mask;
     logic f_ev_all;
     logic [6:0] f_t_target;
-    logic [1:0] f_t_reg;
     logic f_t_all;
-    logic [3:0] f_in_src;
-    logic [3:0] f_out_dest;
+    logic [2:0] f_t_reg;
+    logic [4:0] f_in_src;
+    logic [4:0] f_out_dest;
     logic [4:0] f_bit_count;
     logic f_if_full;
     logic f_if_empty;
     logic f_block;
-    logic [3:0] f_mov_dest;
+    logic [4:0] f_mov_src;
     logic [1:0] f_mov_op;
-    logic [3:0] f_mov_src;
+    logic [4:0] f_mov_dest;
     logic f_mov_mb;
-    logic [2:0] f_mbox_k;
+    logic [4:0] f_mb_src;
+    logic [4:0] f_mb_dest;
     logic f_mb_dir;
-    logic [3:0] f_mb_src;
-    logic [3:0] f_mb_dest;
+    logic [2:0] f_mbox_k;
     logic f_rx_dir;
     logic f_rx_by_imm;
     logic [2:0] f_rx_index;
-    logic [3:0] f_set_dest;
-    logic [11:0] f_set_data;
+    logic [4:0] f_set_dest;
+    logic [10:0] f_set_data;
     logic [15:0] f_imm16;
     logic [2:0] f_imm_rd;
     logic [3:0] f_emit_mask;
@@ -260,27 +275,49 @@ assign instr      = force_exec ? forced_word : prog_word;
     logic [2:0] f_alu_ra;
     logic [2:0] f_alu_rb;
     logic [2:0] f_alui_op;
-    logic [1:0] f_alui_rd;
-    logic [1:0] f_alui_ra;
-    logic [8:0] f_imm9;
+    logic [2:0] f_alui_rd;
+    logic signed [9:0] f_imm10;
+    logic f_mac_mode;
+    logic [1:0] f_lane_a;
+    logic [1:0] f_lane_b;
     /* verilator lint_on UNUSEDSIGNAL */
 
     // Named field values
     /* verilator lint_off UNUSEDPARAM */
-    localparam logic [1:0] PSME_RA_X = 2'd0;
-    localparam logic [1:0] PSME_RA_Y = 2'd1;
-    localparam logic [1:0] PSME_RA_R2 = 2'd2;
-    localparam logic [1:0] PSME_RA_R3 = 2'd3;
-    localparam logic [1:0] PSME_RB_X = 2'd0;
-    localparam logic [1:0] PSME_RB_Y = 2'd1;
-    localparam logic [1:0] PSME_RB_R2 = 2'd2;
-    localparam logic [1:0] PSME_RB_R3 = 2'd3;
+    localparam logic [2:0] PSME_RA_X = 3'd0;
+    localparam logic [2:0] PSME_RA_Y = 3'd1;
+    localparam logic [2:0] PSME_RA_R2 = 3'd2;
+    localparam logic [2:0] PSME_RA_R3 = 3'd3;
+    localparam logic [2:0] PSME_RA_R4 = 3'd4;
+    localparam logic [2:0] PSME_RA_R5 = 3'd5;
+    localparam logic [2:0] PSME_RA_R6 = 3'd6;
+    localparam logic [2:0] PSME_RA_R7 = 3'd7;
+    localparam logic [2:0] PSME_CRA_X = 3'd0;
+    localparam logic [2:0] PSME_CRA_Y = 3'd1;
+    localparam logic [2:0] PSME_CRA_R2 = 3'd2;
+    localparam logic [2:0] PSME_CRA_R3 = 3'd3;
+    localparam logic [2:0] PSME_CRA_R4 = 3'd4;
+    localparam logic [2:0] PSME_CRA_R5 = 3'd5;
+    localparam logic [2:0] PSME_CRA_R6 = 3'd6;
+    localparam logic [2:0] PSME_CRA_R7 = 3'd7;
+    localparam logic [2:0] PSME_CRB_X = 3'd0;
+    localparam logic [2:0] PSME_CRB_Y = 3'd1;
+    localparam logic [2:0] PSME_CRB_R2 = 3'd2;
+    localparam logic [2:0] PSME_CRB_R3 = 3'd3;
+    localparam logic [2:0] PSME_CRB_R4 = 3'd4;
+    localparam logic [2:0] PSME_CRB_R5 = 3'd5;
+    localparam logic [2:0] PSME_CRB_R6 = 3'd6;
+    localparam logic [2:0] PSME_CRB_R7 = 3'd7;
     localparam logic PSME_BIT_POL_CLEAR = 1'd0;
     localparam logic PSME_BIT_POL_SET = 1'd1;
-    localparam logic [1:0] PSME_BIT_RA_X = 2'd0;
-    localparam logic [1:0] PSME_BIT_RA_Y = 2'd1;
-    localparam logic [1:0] PSME_BIT_RA_R2 = 2'd2;
-    localparam logic [1:0] PSME_BIT_RA_R3 = 2'd3;
+    localparam logic [2:0] PSME_BIT_RA_X = 3'd0;
+    localparam logic [2:0] PSME_BIT_RA_Y = 3'd1;
+    localparam logic [2:0] PSME_BIT_RA_R2 = 3'd2;
+    localparam logic [2:0] PSME_BIT_RA_R3 = 3'd3;
+    localparam logic [2:0] PSME_BIT_RA_R4 = 3'd4;
+    localparam logic [2:0] PSME_BIT_RA_R5 = 3'd5;
+    localparam logic [2:0] PSME_BIT_RA_R6 = 3'd6;
+    localparam logic [2:0] PSME_BIT_RA_R7 = 3'd7;
     localparam logic PSME_WAIT_POL_LOW = 1'd0;
     localparam logic PSME_WAIT_POL_HIGH = 1'd1;
     localparam logic PSME_IRQ_CLEAR_SET = 1'd0;
@@ -291,91 +328,123 @@ assign instr      = force_exec ? forced_word : prog_word;
     localparam logic [1:0] PSME_IRQ_REL_REL = 2'd2;
     localparam logic PSME_EV_ALL_ANY = 1'd0;
     localparam logic PSME_EV_ALL_ALL = 1'd1;
-    localparam logic [1:0] PSME_T_REG_X = 2'd0;
-    localparam logic [1:0] PSME_T_REG_Y = 2'd1;
-    localparam logic [1:0] PSME_T_REG_R2 = 2'd2;
-    localparam logic [1:0] PSME_T_REG_R3 = 2'd3;
     localparam logic PSME_T_ALL_ANY = 1'd0;
     localparam logic PSME_T_ALL_ALL = 1'd1;
-    localparam logic [3:0] PSME_IN_SRC_PINS = 4'd0;
-    localparam logic [3:0] PSME_IN_SRC_X = 4'd1;
-    localparam logic [3:0] PSME_IN_SRC_Y = 4'd2;
-    localparam logic [3:0] PSME_IN_SRC_NULL = 4'd3;
-    localparam logic [3:0] PSME_IN_SRC_ISR = 4'd6;
-    localparam logic [3:0] PSME_IN_SRC_OSR = 4'd7;
-    localparam logic [3:0] PSME_IN_SRC_R2 = 4'd8;
-    localparam logic [3:0] PSME_IN_SRC_R3 = 4'd9;
-    localparam logic [3:0] PSME_IN_SRC_STATUS = 4'd10;
-    localparam logic [3:0] PSME_IN_SRC_TIMESTAMP = 4'd11;
-    localparam logic [3:0] PSME_OUT_DEST_PINS = 4'd0;
-    localparam logic [3:0] PSME_OUT_DEST_X = 4'd1;
-    localparam logic [3:0] PSME_OUT_DEST_Y = 4'd2;
-    localparam logic [3:0] PSME_OUT_DEST_NULL = 4'd3;
-    localparam logic [3:0] PSME_OUT_DEST_PINDIRS = 4'd4;
-    localparam logic [3:0] PSME_OUT_DEST_PC = 4'd5;
-    localparam logic [3:0] PSME_OUT_DEST_ISR = 4'd6;
-    localparam logic [3:0] PSME_OUT_DEST_R2 = 4'd8;
-    localparam logic [3:0] PSME_OUT_DEST_R3 = 4'd9;
-    localparam logic [3:0] PSME_OUT_DEST_EXEC = 4'd12;
+    localparam logic [2:0] PSME_T_REG_X = 3'd0;
+    localparam logic [2:0] PSME_T_REG_Y = 3'd1;
+    localparam logic [2:0] PSME_T_REG_R2 = 3'd2;
+    localparam logic [2:0] PSME_T_REG_R3 = 3'd3;
+    localparam logic [2:0] PSME_T_REG_R4 = 3'd4;
+    localparam logic [2:0] PSME_T_REG_R5 = 3'd5;
+    localparam logic [2:0] PSME_T_REG_R6 = 3'd6;
+    localparam logic [2:0] PSME_T_REG_R7 = 3'd7;
+    localparam logic [4:0] PSME_IN_SRC_PINS = 5'd0;
+    localparam logic [4:0] PSME_IN_SRC_X = 5'd1;
+    localparam logic [4:0] PSME_IN_SRC_Y = 5'd2;
+    localparam logic [4:0] PSME_IN_SRC_NULL = 5'd3;
+    localparam logic [4:0] PSME_IN_SRC_ISR = 5'd6;
+    localparam logic [4:0] PSME_IN_SRC_OSR = 5'd7;
+    localparam logic [4:0] PSME_IN_SRC_R2 = 5'd8;
+    localparam logic [4:0] PSME_IN_SRC_R3 = 5'd9;
+    localparam logic [4:0] PSME_IN_SRC_STATUS = 5'd10;
+    localparam logic [4:0] PSME_IN_SRC_TIMESTAMP = 5'd11;
+    localparam logic [4:0] PSME_IN_SRC_R4 = 5'd13;
+    localparam logic [4:0] PSME_IN_SRC_R5 = 5'd14;
+    localparam logic [4:0] PSME_IN_SRC_R6 = 5'd15;
+    localparam logic [4:0] PSME_IN_SRC_R7 = 5'd16;
+    localparam logic [4:0] PSME_OUT_DEST_PINS = 5'd0;
+    localparam logic [4:0] PSME_OUT_DEST_X = 5'd1;
+    localparam logic [4:0] PSME_OUT_DEST_Y = 5'd2;
+    localparam logic [4:0] PSME_OUT_DEST_NULL = 5'd3;
+    localparam logic [4:0] PSME_OUT_DEST_PINDIRS = 5'd4;
+    localparam logic [4:0] PSME_OUT_DEST_PC = 5'd5;
+    localparam logic [4:0] PSME_OUT_DEST_ISR = 5'd6;
+    localparam logic [4:0] PSME_OUT_DEST_R2 = 5'd8;
+    localparam logic [4:0] PSME_OUT_DEST_R3 = 5'd9;
+    localparam logic [4:0] PSME_OUT_DEST_EXEC = 5'd12;
+    localparam logic [4:0] PSME_OUT_DEST_R4 = 5'd13;
+    localparam logic [4:0] PSME_OUT_DEST_R5 = 5'd14;
+    localparam logic [4:0] PSME_OUT_DEST_R6 = 5'd15;
+    localparam logic [4:0] PSME_OUT_DEST_R7 = 5'd16;
     localparam logic PSME_IF_FULL_PLAIN = 1'd0;
     localparam logic PSME_IF_FULL_IFFULL = 1'd1;
     localparam logic PSME_IF_EMPTY_PLAIN = 1'd0;
     localparam logic PSME_IF_EMPTY_IFEMPTY = 1'd1;
     localparam logic PSME_BLOCK_NOBLOCK = 1'd0;
     localparam logic PSME_BLOCK_BLOCK = 1'd1;
-    localparam logic [3:0] PSME_MOV_DEST_PINS = 4'd0;
-    localparam logic [3:0] PSME_MOV_DEST_X = 4'd1;
-    localparam logic [3:0] PSME_MOV_DEST_Y = 4'd2;
-    localparam logic [3:0] PSME_MOV_DEST_PINDIRS = 4'd4;
-    localparam logic [3:0] PSME_MOV_DEST_PC = 4'd5;
-    localparam logic [3:0] PSME_MOV_DEST_ISR = 4'd6;
-    localparam logic [3:0] PSME_MOV_DEST_OSR = 4'd7;
-    localparam logic [3:0] PSME_MOV_DEST_R2 = 4'd8;
-    localparam logic [3:0] PSME_MOV_DEST_R3 = 4'd9;
-    localparam logic [3:0] PSME_MOV_DEST_EXEC = 4'd12;
+    localparam logic [4:0] PSME_MOV_SRC_PINS = 5'd0;
+    localparam logic [4:0] PSME_MOV_SRC_X = 5'd1;
+    localparam logic [4:0] PSME_MOV_SRC_Y = 5'd2;
+    localparam logic [4:0] PSME_MOV_SRC_NULL = 5'd3;
+    localparam logic [4:0] PSME_MOV_SRC_ISR = 5'd6;
+    localparam logic [4:0] PSME_MOV_SRC_OSR = 5'd7;
+    localparam logic [4:0] PSME_MOV_SRC_R2 = 5'd8;
+    localparam logic [4:0] PSME_MOV_SRC_R3 = 5'd9;
+    localparam logic [4:0] PSME_MOV_SRC_STATUS = 5'd10;
+    localparam logic [4:0] PSME_MOV_SRC_TIMESTAMP = 5'd11;
+    localparam logic [4:0] PSME_MOV_SRC_R4 = 5'd13;
+    localparam logic [4:0] PSME_MOV_SRC_R5 = 5'd14;
+    localparam logic [4:0] PSME_MOV_SRC_R6 = 5'd15;
+    localparam logic [4:0] PSME_MOV_SRC_R7 = 5'd16;
     localparam logic [1:0] PSME_MOV_OP_NONE = 2'd0;
     localparam logic [1:0] PSME_MOV_OP_INVERT = 2'd1;
     localparam logic [1:0] PSME_MOV_OP_REVERSE = 2'd2;
     localparam logic [1:0] PSME_MOV_OP_INCREMENT = 2'd3;
-    localparam logic [3:0] PSME_MOV_SRC_PINS = 4'd0;
-    localparam logic [3:0] PSME_MOV_SRC_X = 4'd1;
-    localparam logic [3:0] PSME_MOV_SRC_Y = 4'd2;
-    localparam logic [3:0] PSME_MOV_SRC_NULL = 4'd3;
-    localparam logic [3:0] PSME_MOV_SRC_ISR = 4'd6;
-    localparam logic [3:0] PSME_MOV_SRC_OSR = 4'd7;
-    localparam logic [3:0] PSME_MOV_SRC_R2 = 4'd8;
-    localparam logic [3:0] PSME_MOV_SRC_R3 = 4'd9;
-    localparam logic [3:0] PSME_MOV_SRC_STATUS = 4'd10;
-    localparam logic [3:0] PSME_MOV_SRC_TIMESTAMP = 4'd11;
-    localparam logic [3:0] PSME_MB_SRC_PINS = 4'd0;
-    localparam logic [3:0] PSME_MB_SRC_X = 4'd1;
-    localparam logic [3:0] PSME_MB_SRC_Y = 4'd2;
-    localparam logic [3:0] PSME_MB_SRC_NULL = 4'd3;
-    localparam logic [3:0] PSME_MB_SRC_ISR = 4'd6;
-    localparam logic [3:0] PSME_MB_SRC_OSR = 4'd7;
-    localparam logic [3:0] PSME_MB_SRC_R2 = 4'd8;
-    localparam logic [3:0] PSME_MB_SRC_R3 = 4'd9;
-    localparam logic [3:0] PSME_MB_SRC_STATUS = 4'd10;
-    localparam logic [3:0] PSME_MB_SRC_TIMESTAMP = 4'd11;
-    localparam logic [3:0] PSME_MB_DEST_PINS = 4'd0;
-    localparam logic [3:0] PSME_MB_DEST_X = 4'd1;
-    localparam logic [3:0] PSME_MB_DEST_Y = 4'd2;
-    localparam logic [3:0] PSME_MB_DEST_PINDIRS = 4'd4;
-    localparam logic [3:0] PSME_MB_DEST_PC = 4'd5;
-    localparam logic [3:0] PSME_MB_DEST_ISR = 4'd6;
-    localparam logic [3:0] PSME_MB_DEST_OSR = 4'd7;
-    localparam logic [3:0] PSME_MB_DEST_R2 = 4'd8;
-    localparam logic [3:0] PSME_MB_DEST_R3 = 4'd9;
-    localparam logic [3:0] PSME_MB_DEST_EXEC = 4'd12;
-    localparam logic [3:0] PSME_SET_DEST_PINS = 4'd0;
-    localparam logic [3:0] PSME_SET_DEST_X = 4'd1;
-    localparam logic [3:0] PSME_SET_DEST_Y = 4'd2;
-    localparam logic [3:0] PSME_SET_DEST_PINDIRS = 4'd4;
-    localparam logic [3:0] PSME_SET_DEST_PC = 4'd5;
-    localparam logic [3:0] PSME_SET_DEST_ISR = 4'd6;
-    localparam logic [3:0] PSME_SET_DEST_OSR = 4'd7;
-    localparam logic [3:0] PSME_SET_DEST_R2 = 4'd8;
-    localparam logic [3:0] PSME_SET_DEST_R3 = 4'd9;
+    localparam logic [4:0] PSME_MOV_DEST_PINS = 5'd0;
+    localparam logic [4:0] PSME_MOV_DEST_X = 5'd1;
+    localparam logic [4:0] PSME_MOV_DEST_Y = 5'd2;
+    localparam logic [4:0] PSME_MOV_DEST_PINDIRS = 5'd4;
+    localparam logic [4:0] PSME_MOV_DEST_PC = 5'd5;
+    localparam logic [4:0] PSME_MOV_DEST_ISR = 5'd6;
+    localparam logic [4:0] PSME_MOV_DEST_OSR = 5'd7;
+    localparam logic [4:0] PSME_MOV_DEST_R2 = 5'd8;
+    localparam logic [4:0] PSME_MOV_DEST_R3 = 5'd9;
+    localparam logic [4:0] PSME_MOV_DEST_EXEC = 5'd12;
+    localparam logic [4:0] PSME_MOV_DEST_R4 = 5'd13;
+    localparam logic [4:0] PSME_MOV_DEST_R5 = 5'd14;
+    localparam logic [4:0] PSME_MOV_DEST_R6 = 5'd15;
+    localparam logic [4:0] PSME_MOV_DEST_R7 = 5'd16;
+    localparam logic [4:0] PSME_MB_SRC_PINS = 5'd0;
+    localparam logic [4:0] PSME_MB_SRC_X = 5'd1;
+    localparam logic [4:0] PSME_MB_SRC_Y = 5'd2;
+    localparam logic [4:0] PSME_MB_SRC_NULL = 5'd3;
+    localparam logic [4:0] PSME_MB_SRC_ISR = 5'd6;
+    localparam logic [4:0] PSME_MB_SRC_OSR = 5'd7;
+    localparam logic [4:0] PSME_MB_SRC_R2 = 5'd8;
+    localparam logic [4:0] PSME_MB_SRC_R3 = 5'd9;
+    localparam logic [4:0] PSME_MB_SRC_STATUS = 5'd10;
+    localparam logic [4:0] PSME_MB_SRC_TIMESTAMP = 5'd11;
+    localparam logic [4:0] PSME_MB_SRC_R4 = 5'd13;
+    localparam logic [4:0] PSME_MB_SRC_R5 = 5'd14;
+    localparam logic [4:0] PSME_MB_SRC_R6 = 5'd15;
+    localparam logic [4:0] PSME_MB_SRC_R7 = 5'd16;
+    localparam logic [4:0] PSME_MB_DEST_PINS = 5'd0;
+    localparam logic [4:0] PSME_MB_DEST_X = 5'd1;
+    localparam logic [4:0] PSME_MB_DEST_Y = 5'd2;
+    localparam logic [4:0] PSME_MB_DEST_PINDIRS = 5'd4;
+    localparam logic [4:0] PSME_MB_DEST_PC = 5'd5;
+    localparam logic [4:0] PSME_MB_DEST_ISR = 5'd6;
+    localparam logic [4:0] PSME_MB_DEST_OSR = 5'd7;
+    localparam logic [4:0] PSME_MB_DEST_R2 = 5'd8;
+    localparam logic [4:0] PSME_MB_DEST_R3 = 5'd9;
+    localparam logic [4:0] PSME_MB_DEST_EXEC = 5'd12;
+    localparam logic [4:0] PSME_MB_DEST_R4 = 5'd13;
+    localparam logic [4:0] PSME_MB_DEST_R5 = 5'd14;
+    localparam logic [4:0] PSME_MB_DEST_R6 = 5'd15;
+    localparam logic [4:0] PSME_MB_DEST_R7 = 5'd16;
+    localparam logic [4:0] PSME_SET_DEST_PINS = 5'd0;
+    localparam logic [4:0] PSME_SET_DEST_X = 5'd1;
+    localparam logic [4:0] PSME_SET_DEST_Y = 5'd2;
+    localparam logic [4:0] PSME_SET_DEST_PINDIRS = 5'd4;
+    localparam logic [4:0] PSME_SET_DEST_PC = 5'd5;
+    localparam logic [4:0] PSME_SET_DEST_ISR = 5'd6;
+    localparam logic [4:0] PSME_SET_DEST_OSR = 5'd7;
+    localparam logic [4:0] PSME_SET_DEST_R2 = 5'd8;
+    localparam logic [4:0] PSME_SET_DEST_R3 = 5'd9;
+    localparam logic [4:0] PSME_SET_DEST_R4 = 5'd13;
+    localparam logic [4:0] PSME_SET_DEST_R5 = 5'd14;
+    localparam logic [4:0] PSME_SET_DEST_R6 = 5'd15;
+    localparam logic [4:0] PSME_SET_DEST_R7 = 5'd16;
     localparam logic [2:0] PSME_IMM_RD_X = 3'd0;
     localparam logic [2:0] PSME_IMM_RD_Y = 3'd1;
     localparam logic [2:0] PSME_IMM_RD_R2 = 3'd2;
@@ -391,6 +460,7 @@ assign instr      = force_exec ? forced_word : prog_word;
     localparam logic [2:0] PSME_ALU_OP_SHR = 3'd4;
     localparam logic [2:0] PSME_ALU_OP_ADD = 3'd5;
     localparam logic [2:0] PSME_ALU_OP_SUB = 3'd6;
+    localparam logic [2:0] PSME_ALU_OP_SRA = 3'd7;
     localparam logic [2:0] PSME_ALU_RD_X = 3'd0;
     localparam logic [2:0] PSME_ALU_RD_Y = 3'd1;
     localparam logic [2:0] PSME_ALU_RD_R2 = 3'd2;
@@ -422,14 +492,23 @@ assign instr      = force_exec ? forced_word : prog_word;
     localparam logic [2:0] PSME_ALUI_OP_SHR = 3'd4;
     localparam logic [2:0] PSME_ALUI_OP_ADD = 3'd5;
     localparam logic [2:0] PSME_ALUI_OP_SUB = 3'd6;
-    localparam logic [1:0] PSME_ALUI_RD_X = 2'd0;
-    localparam logic [1:0] PSME_ALUI_RD_Y = 2'd1;
-    localparam logic [1:0] PSME_ALUI_RD_R2 = 2'd2;
-    localparam logic [1:0] PSME_ALUI_RD_R3 = 2'd3;
-    localparam logic [1:0] PSME_ALUI_RA_X = 2'd0;
-    localparam logic [1:0] PSME_ALUI_RA_Y = 2'd1;
-    localparam logic [1:0] PSME_ALUI_RA_R2 = 2'd2;
-    localparam logic [1:0] PSME_ALUI_RA_R3 = 2'd3;
+    localparam logic [2:0] PSME_ALUI_OP_SRA = 3'd7;
+    localparam logic [2:0] PSME_ALUI_RD_X = 3'd0;
+    localparam logic [2:0] PSME_ALUI_RD_Y = 3'd1;
+    localparam logic [2:0] PSME_ALUI_RD_R2 = 3'd2;
+    localparam logic [2:0] PSME_ALUI_RD_R3 = 3'd3;
+    localparam logic [2:0] PSME_ALUI_RD_R4 = 3'd4;
+    localparam logic [2:0] PSME_ALUI_RD_R5 = 3'd5;
+    localparam logic [2:0] PSME_ALUI_RD_R6 = 3'd6;
+    localparam logic [2:0] PSME_ALUI_RD_R7 = 3'd7;
+    localparam logic [1:0] PSME_LANE_A_B0 = 2'd0;
+    localparam logic [1:0] PSME_LANE_A_B1 = 2'd1;
+    localparam logic [1:0] PSME_LANE_A_B2 = 2'd2;
+    localparam logic [1:0] PSME_LANE_A_B3 = 2'd3;
+    localparam logic [1:0] PSME_LANE_B_B0 = 2'd0;
+    localparam logic [1:0] PSME_LANE_B_B1 = 2'd1;
+    localparam logic [1:0] PSME_LANE_B_B2 = 2'd2;
+    localparam logic [1:0] PSME_LANE_B_B3 = 2'd3;
     /* verilator lint_on UNUSEDPARAM */
 
     // Decoded instruction flags
@@ -455,6 +534,10 @@ assign instr      = force_exec ? forced_word : prog_word;
     logic is_wait_jmppin;
     logic is_wait_ev;
     logic is_wait_evt;
+    logic is_wait_gpio_t;
+    logic is_wait_pin_t;
+    logic is_wait_irq_t;
+    logic is_wait_jmppin_t;
     logic is_in;
     logic is_out;
     logic is_push;
@@ -474,6 +557,7 @@ assign instr      = force_exec ? forced_word : prog_word;
     logic is_alu;
     logic is_alui;
     logic is_mac;
+    logic is_dot4;
     logic is_illegal;
 
     // Field slices of instr
@@ -483,12 +567,14 @@ assign instr      = force_exec ? forced_word : prog_word;
     assign f_delay = instr[20:16];
     assign f_addr = instr[6:0];
     assign f_jsel = instr[10:7];
-    assign f_ra = instr[12:11];
-    assign f_rb = instr[14:13];
+    assign f_ra = instr[13:11];
     assign f_ev_k = instr[15:13];
+    assign f_csel = instr[15:13];
+    assign f_cra = instr[9:7];
+    assign f_crb = instr[12:10];
     assign f_bit_pol = instr[7];
     assign f_bit_n = instr[12:8];
-    assign f_bit_ra = instr[14:13];
+    assign f_bit_ra = instr[15:13];
     assign f_wait_pol = instr[7];
     assign f_wait_src = instr[6:5];
     assign f_wait_index = instr[4:0];
@@ -499,27 +585,27 @@ assign instr      = force_exec ? forced_word : prog_word;
     assign f_ev_mask = instr[7:0];
     assign f_ev_all = instr[8];
     assign f_t_target = instr[14:8];
-    assign f_t_reg = instr[16:15];
-    assign f_t_all = instr[17];
-    assign f_in_src = instr[8:5];
-    assign f_out_dest = instr[8:5];
+    assign f_t_all = instr[15];
+    assign f_t_reg = instr[18:16];
+    assign f_in_src = instr[9:5];
+    assign f_out_dest = instr[9:5];
     assign f_bit_count = instr[4:0];
     assign f_if_full = instr[1];
     assign f_if_empty = instr[1];
     assign f_block = instr[0];
-    assign f_mov_dest = instr[9:6];
-    assign f_mov_op = instr[5:4];
-    assign f_mov_src = instr[3:0];
-    assign f_mov_mb = instr[10];
-    assign f_mbox_k = instr[13:11];
-    assign f_mb_dir = instr[14];
-    assign f_mb_src = instr[3:0];
-    assign f_mb_dest = instr[9:6];
+    assign f_mov_src = instr[4:0];
+    assign f_mov_op = instr[6:5];
+    assign f_mov_dest = instr[11:7];
+    assign f_mov_mb = instr[12];
+    assign f_mb_src = instr[4:0];
+    assign f_mb_dest = instr[11:7];
+    assign f_mb_dir = instr[5];
+    assign f_mbox_k = instr[15:13];
     assign f_rx_dir = instr[4];
     assign f_rx_by_imm = instr[3];
     assign f_rx_index = instr[2:0];
-    assign f_set_dest = instr[15:12];
-    assign f_set_data = instr[11:0];
+    assign f_set_dest = instr[15:11];
+    assign f_set_data = instr[10:0];
     assign f_imm16 = instr[15:0];
     assign f_imm_rd = instr[18:16];
     assign f_emit_mask = instr[3:0];
@@ -528,9 +614,11 @@ assign instr      = force_exec ? forced_word : prog_word;
     assign f_alu_ra = instr[5:3];
     assign f_alu_rb = instr[2:0];
     assign f_alui_op = instr[15:13];
-    assign f_alui_rd = instr[12:11];
-    assign f_alui_ra = instr[10:9];
-    assign f_imm9 = instr[8:0];
+    assign f_alui_rd = instr[12:10];
+    assign f_imm10 = instr[9:0];
+    assign f_mac_mode = instr[9];
+    assign f_lane_a = instr[11:10];
+    assign f_lane_b = instr[13:12];
 
     // Decode: opcode match and legal fields
     assign is_jmp = ((instr & 32'hf800ff80) == 32'h8000000)
@@ -539,22 +627,22 @@ assign instr      = force_exec ? forced_word : prog_word;
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
     assign is_jmp_osre = ((instr & 32'hf800ff80) == 32'h8000100)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_jmp_zero = ((instr & 32'hf800e780) == 32'h8000180)
-        && (f_ra == PSME_RA_X || f_ra == PSME_RA_Y || f_ra == PSME_RA_R2 || f_ra == PSME_RA_R3)
+    assign is_jmp_zero = ((instr & 32'hf800c780) == 32'h8000180)
+        && (f_ra == PSME_RA_X || f_ra == PSME_RA_Y || f_ra == PSME_RA_R2 || f_ra == PSME_RA_R3 || f_ra == PSME_RA_R4 || f_ra == PSME_RA_R5 || f_ra == PSME_RA_R6 || f_ra == PSME_RA_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_jmp_nz = ((instr & 32'hf800e780) == 32'h8000200)
-        && (f_ra == PSME_RA_X || f_ra == PSME_RA_Y || f_ra == PSME_RA_R2 || f_ra == PSME_RA_R3)
+    assign is_jmp_nz = ((instr & 32'hf800c780) == 32'h8000200)
+        && (f_ra == PSME_RA_X || f_ra == PSME_RA_Y || f_ra == PSME_RA_R2 || f_ra == PSME_RA_R3 || f_ra == PSME_RA_R4 || f_ra == PSME_RA_R5 || f_ra == PSME_RA_R6 || f_ra == PSME_RA_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_jmp_dec = ((instr & 32'hf800e780) == 32'h8000280)
-        && (f_ra == PSME_RA_X || f_ra == PSME_RA_Y || f_ra == PSME_RA_R2 || f_ra == PSME_RA_R3)
+    assign is_jmp_dec = ((instr & 32'hf800c780) == 32'h8000280)
+        && (f_ra == PSME_RA_X || f_ra == PSME_RA_Y || f_ra == PSME_RA_R2 || f_ra == PSME_RA_R3 || f_ra == PSME_RA_R4 || f_ra == PSME_RA_R5 || f_ra == PSME_RA_R6 || f_ra == PSME_RA_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_jmp_eq = ((instr & 32'hf8008780) == 32'h8000300)
-        && (f_ra == PSME_RA_X || f_ra == PSME_RA_Y || f_ra == PSME_RA_R2 || f_ra == PSME_RA_R3)
-        && (f_rb == PSME_RB_X || f_rb == PSME_RB_Y || f_rb == PSME_RB_R2 || f_rb == PSME_RB_R3)
+    assign is_jmp_eq = ((instr & 32'hf800e000) == 32'ha0000000)
+        && (f_cra == PSME_CRA_X || f_cra == PSME_CRA_Y || f_cra == PSME_CRA_R2 || f_cra == PSME_CRA_R3 || f_cra == PSME_CRA_R4 || f_cra == PSME_CRA_R5 || f_cra == PSME_CRA_R6 || f_cra == PSME_CRA_R7)
+        && (f_crb == PSME_CRB_X || f_crb == PSME_CRB_Y || f_crb == PSME_CRB_R2 || f_crb == PSME_CRB_R3 || f_crb == PSME_CRB_R4 || f_crb == PSME_CRB_R5 || f_crb == PSME_CRB_R6 || f_crb == PSME_CRB_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_jmp_ne = ((instr & 32'hf8008780) == 32'h8000380)
-        && (f_ra == PSME_RA_X || f_ra == PSME_RA_Y || f_ra == PSME_RA_R2 || f_ra == PSME_RA_R3)
-        && (f_rb == PSME_RB_X || f_rb == PSME_RB_Y || f_rb == PSME_RB_R2 || f_rb == PSME_RB_R3)
+    assign is_jmp_ne = ((instr & 32'hf800e000) == 32'ha0002000)
+        && (f_cra == PSME_CRA_X || f_cra == PSME_CRA_Y || f_cra == PSME_CRA_R2 || f_cra == PSME_CRA_R3 || f_cra == PSME_CRA_R4 || f_cra == PSME_CRA_R5 || f_cra == PSME_CRA_R6 || f_cra == PSME_CRA_R7)
+        && (f_crb == PSME_CRB_X || f_crb == PSME_CRB_Y || f_crb == PSME_CRB_R2 || f_crb == PSME_CRB_R3 || f_crb == PSME_CRB_R4 || f_crb == PSME_CRB_R5 || f_crb == PSME_CRB_R6 || f_crb == PSME_CRB_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
     assign is_jmp_match = ((instr & 32'hf8001f80) == 32'h8000400)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
@@ -562,24 +650,24 @@ assign instr      = force_exec ? forced_word : prog_word;
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
     assign is_jmp_timeout = ((instr & 32'hf800ff80) == 32'h8000500)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_jmp_ltu = ((instr & 32'hf8008780) == 32'h8000580)
-        && (f_ra == PSME_RA_X || f_ra == PSME_RA_Y || f_ra == PSME_RA_R2 || f_ra == PSME_RA_R3)
-        && (f_rb == PSME_RB_X || f_rb == PSME_RB_Y || f_rb == PSME_RB_R2 || f_rb == PSME_RB_R3)
+    assign is_jmp_ltu = ((instr & 32'hf800e000) == 32'ha0004000)
+        && (f_cra == PSME_CRA_X || f_cra == PSME_CRA_Y || f_cra == PSME_CRA_R2 || f_cra == PSME_CRA_R3 || f_cra == PSME_CRA_R4 || f_cra == PSME_CRA_R5 || f_cra == PSME_CRA_R6 || f_cra == PSME_CRA_R7)
+        && (f_crb == PSME_CRB_X || f_crb == PSME_CRB_Y || f_crb == PSME_CRB_R2 || f_crb == PSME_CRB_R3 || f_crb == PSME_CRB_R4 || f_crb == PSME_CRB_R5 || f_crb == PSME_CRB_R6 || f_crb == PSME_CRB_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_jmp_geu = ((instr & 32'hf8008780) == 32'h8000600)
-        && (f_ra == PSME_RA_X || f_ra == PSME_RA_Y || f_ra == PSME_RA_R2 || f_ra == PSME_RA_R3)
-        && (f_rb == PSME_RB_X || f_rb == PSME_RB_Y || f_rb == PSME_RB_R2 || f_rb == PSME_RB_R3)
+    assign is_jmp_geu = ((instr & 32'hf800e000) == 32'ha0006000)
+        && (f_cra == PSME_CRA_X || f_cra == PSME_CRA_Y || f_cra == PSME_CRA_R2 || f_cra == PSME_CRA_R3 || f_cra == PSME_CRA_R4 || f_cra == PSME_CRA_R5 || f_cra == PSME_CRA_R6 || f_cra == PSME_CRA_R7)
+        && (f_crb == PSME_CRB_X || f_crb == PSME_CRB_Y || f_crb == PSME_CRB_R2 || f_crb == PSME_CRB_R3 || f_crb == PSME_CRB_R4 || f_crb == PSME_CRB_R5 || f_crb == PSME_CRB_R6 || f_crb == PSME_CRB_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_jmp_lt = ((instr & 32'hf8008780) == 32'h8000680)
-        && (f_ra == PSME_RA_X || f_ra == PSME_RA_Y || f_ra == PSME_RA_R2 || f_ra == PSME_RA_R3)
-        && (f_rb == PSME_RB_X || f_rb == PSME_RB_Y || f_rb == PSME_RB_R2 || f_rb == PSME_RB_R3)
+    assign is_jmp_lt = ((instr & 32'hf800e000) == 32'ha0008000)
+        && (f_cra == PSME_CRA_X || f_cra == PSME_CRA_Y || f_cra == PSME_CRA_R2 || f_cra == PSME_CRA_R3 || f_cra == PSME_CRA_R4 || f_cra == PSME_CRA_R5 || f_cra == PSME_CRA_R6 || f_cra == PSME_CRA_R7)
+        && (f_crb == PSME_CRB_X || f_crb == PSME_CRB_Y || f_crb == PSME_CRB_R2 || f_crb == PSME_CRB_R3 || f_crb == PSME_CRB_R4 || f_crb == PSME_CRB_R5 || f_crb == PSME_CRB_R6 || f_crb == PSME_CRB_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_jmp_ge = ((instr & 32'hf8008780) == 32'h8000700)
-        && (f_ra == PSME_RA_X || f_ra == PSME_RA_Y || f_ra == PSME_RA_R2 || f_ra == PSME_RA_R3)
-        && (f_rb == PSME_RB_X || f_rb == PSME_RB_Y || f_rb == PSME_RB_R2 || f_rb == PSME_RB_R3)
+    assign is_jmp_ge = ((instr & 32'hf800e000) == 32'ha000a000)
+        && (f_cra == PSME_CRA_X || f_cra == PSME_CRA_Y || f_cra == PSME_CRA_R2 || f_cra == PSME_CRA_R3 || f_cra == PSME_CRA_R4 || f_cra == PSME_CRA_R5 || f_cra == PSME_CRA_R6 || f_cra == PSME_CRA_R7)
+        && (f_crb == PSME_CRB_X || f_crb == PSME_CRB_Y || f_crb == PSME_CRB_R2 || f_crb == PSME_CRB_R3 || f_crb == PSME_CRB_R4 || f_crb == PSME_CRB_R5 || f_crb == PSME_CRB_R6 || f_crb == PSME_CRB_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_jbit = ((instr & 32'hf8008000) == 32'h10000000)
-        && (f_bit_ra == PSME_BIT_RA_X || f_bit_ra == PSME_BIT_RA_Y || f_bit_ra == PSME_BIT_RA_R2 || f_bit_ra == PSME_BIT_RA_R3)
+    assign is_jbit = ((instr & 32'hf8000000) == 32'h10000000)
+        && (f_bit_ra == PSME_BIT_RA_X || f_bit_ra == PSME_BIT_RA_Y || f_bit_ra == PSME_BIT_RA_R2 || f_bit_ra == PSME_BIT_RA_R3 || f_bit_ra == PSME_BIT_RA_R4 || f_bit_ra == PSME_BIT_RA_R5 || f_bit_ra == PSME_BIT_RA_R6 || f_bit_ra == PSME_BIT_RA_R7)
         && (f_bit_pol == PSME_BIT_POL_CLEAR || f_bit_pol == PSME_BIT_POL_SET)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
     assign is_wait_gpio = ((instr & 32'hf800ff60) == 32'h18000000)
@@ -598,15 +686,32 @@ assign instr      = force_exec ? forced_word : prog_word;
     assign is_wait_ev = ((instr & 32'hf800fe00) == 32'h20000000)
         && (f_ev_all == PSME_EV_ALL_ANY || f_ev_all == PSME_EV_ALL_ALL)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_wait_evt = ((instr & 32'hf81c0000) == 32'h28000000)
+    assign is_wait_evt = ((instr & 32'hf8180000) == 32'h28000000)
         && (f_t_all == PSME_T_ALL_ANY || f_t_all == PSME_T_ALL_ALL)
-        && (f_t_reg == PSME_T_REG_X || f_t_reg == PSME_T_REG_Y || f_t_reg == PSME_T_REG_R2 || f_t_reg == PSME_T_REG_R3)
+        && (f_t_reg == PSME_T_REG_X || f_t_reg == PSME_T_REG_Y || f_t_reg == PSME_T_REG_R2 || f_t_reg == PSME_T_REG_R3 || f_t_reg == PSME_T_REG_R4 || f_t_reg == PSME_T_REG_R5 || f_t_reg == PSME_T_REG_R6 || f_t_reg == PSME_T_REG_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_in = ((instr & 32'hf800fe00) == 32'h30000000)
-        && (f_in_src == PSME_IN_SRC_PINS || f_in_src == PSME_IN_SRC_X || f_in_src == PSME_IN_SRC_Y || f_in_src == PSME_IN_SRC_NULL || f_in_src == PSME_IN_SRC_ISR || f_in_src == PSME_IN_SRC_OSR || f_in_src == PSME_IN_SRC_R2 || f_in_src == PSME_IN_SRC_R3 || f_in_src == PSME_IN_SRC_STATUS || f_in_src == PSME_IN_SRC_TIMESTAMP)
+    assign is_wait_gpio_t = ((instr & 32'hf8188060) == 32'ha8000000)
+        && (f_wait_pol == PSME_WAIT_POL_LOW || f_wait_pol == PSME_WAIT_POL_HIGH)
+        && (f_t_reg == PSME_T_REG_X || f_t_reg == PSME_T_REG_Y || f_t_reg == PSME_T_REG_R2 || f_t_reg == PSME_T_REG_R3 || f_t_reg == PSME_T_REG_R4 || f_t_reg == PSME_T_REG_R5 || f_t_reg == PSME_T_REG_R6 || f_t_reg == PSME_T_REG_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_out = ((instr & 32'hf800fe00) == 32'h38000000)
-        && (f_out_dest == PSME_OUT_DEST_PINS || f_out_dest == PSME_OUT_DEST_X || f_out_dest == PSME_OUT_DEST_Y || f_out_dest == PSME_OUT_DEST_NULL || f_out_dest == PSME_OUT_DEST_PINDIRS || f_out_dest == PSME_OUT_DEST_PC || f_out_dest == PSME_OUT_DEST_ISR || f_out_dest == PSME_OUT_DEST_R2 || f_out_dest == PSME_OUT_DEST_R3 || f_out_dest == PSME_OUT_DEST_EXEC)
+    assign is_wait_pin_t = ((instr & 32'hf8188060) == 32'ha8000020)
+        && (f_wait_pol == PSME_WAIT_POL_LOW || f_wait_pol == PSME_WAIT_POL_HIGH)
+        && (f_t_reg == PSME_T_REG_X || f_t_reg == PSME_T_REG_Y || f_t_reg == PSME_T_REG_R2 || f_t_reg == PSME_T_REG_R3 || f_t_reg == PSME_T_REG_R4 || f_t_reg == PSME_T_REG_R5 || f_t_reg == PSME_T_REG_R6 || f_t_reg == PSME_T_REG_R7)
+        && (f_side_en != 1'd0 || (f_side_val == 5'd0));
+    assign is_wait_irq_t = ((instr & 32'hf8188060) == 32'ha8000040)
+        && (f_wait_pol == PSME_WAIT_POL_LOW || f_wait_pol == PSME_WAIT_POL_HIGH)
+        && (f_irq_rel == PSME_IRQ_REL_ABS || f_irq_rel == PSME_IRQ_REL_REL)
+        && (f_t_reg == PSME_T_REG_X || f_t_reg == PSME_T_REG_Y || f_t_reg == PSME_T_REG_R2 || f_t_reg == PSME_T_REG_R3 || f_t_reg == PSME_T_REG_R4 || f_t_reg == PSME_T_REG_R5 || f_t_reg == PSME_T_REG_R6 || f_t_reg == PSME_T_REG_R7)
+        && (f_side_en != 1'd0 || (f_side_val == 5'd0));
+    assign is_wait_jmppin_t = ((instr & 32'hf8188060) == 32'ha8000060)
+        && (f_wait_pol == PSME_WAIT_POL_LOW || f_wait_pol == PSME_WAIT_POL_HIGH)
+        && (f_t_reg == PSME_T_REG_X || f_t_reg == PSME_T_REG_Y || f_t_reg == PSME_T_REG_R2 || f_t_reg == PSME_T_REG_R3 || f_t_reg == PSME_T_REG_R4 || f_t_reg == PSME_T_REG_R5 || f_t_reg == PSME_T_REG_R6 || f_t_reg == PSME_T_REG_R7)
+        && (f_side_en != 1'd0 || (f_side_val == 5'd0));
+    assign is_in = ((instr & 32'hf800fc00) == 32'h30000000)
+        && (f_in_src == PSME_IN_SRC_PINS || f_in_src == PSME_IN_SRC_X || f_in_src == PSME_IN_SRC_Y || f_in_src == PSME_IN_SRC_NULL || f_in_src == PSME_IN_SRC_ISR || f_in_src == PSME_IN_SRC_OSR || f_in_src == PSME_IN_SRC_R2 || f_in_src == PSME_IN_SRC_R3 || f_in_src == PSME_IN_SRC_STATUS || f_in_src == PSME_IN_SRC_TIMESTAMP || f_in_src == PSME_IN_SRC_R4 || f_in_src == PSME_IN_SRC_R5 || f_in_src == PSME_IN_SRC_R6 || f_in_src == PSME_IN_SRC_R7)
+        && (f_side_en != 1'd0 || (f_side_val == 5'd0));
+    assign is_out = ((instr & 32'hf800fc00) == 32'h38000000)
+        && (f_out_dest == PSME_OUT_DEST_PINS || f_out_dest == PSME_OUT_DEST_X || f_out_dest == PSME_OUT_DEST_Y || f_out_dest == PSME_OUT_DEST_NULL || f_out_dest == PSME_OUT_DEST_PINDIRS || f_out_dest == PSME_OUT_DEST_PC || f_out_dest == PSME_OUT_DEST_ISR || f_out_dest == PSME_OUT_DEST_R2 || f_out_dest == PSME_OUT_DEST_R3 || f_out_dest == PSME_OUT_DEST_EXEC || f_out_dest == PSME_OUT_DEST_R4 || f_out_dest == PSME_OUT_DEST_R5 || f_out_dest == PSME_OUT_DEST_R6 || f_out_dest == PSME_OUT_DEST_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
     assign is_push = ((instr & 32'hf800fffc) == 32'h40000000)
         && (f_if_full == PSME_IF_FULL_PLAIN || f_if_full == PSME_IF_FULL_IFFULL)
@@ -616,16 +721,16 @@ assign instr      = force_exec ? forced_word : prog_word;
         && (f_if_empty == PSME_IF_EMPTY_PLAIN || f_if_empty == PSME_IF_EMPTY_IFEMPTY)
         && (f_block == PSME_BLOCK_NOBLOCK || f_block == PSME_BLOCK_BLOCK)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_mov = ((instr & 32'hf800fc00) == 32'h50000000)
-        && (f_mov_dest == PSME_MOV_DEST_PINS || f_mov_dest == PSME_MOV_DEST_X || f_mov_dest == PSME_MOV_DEST_Y || f_mov_dest == PSME_MOV_DEST_PINDIRS || f_mov_dest == PSME_MOV_DEST_PC || f_mov_dest == PSME_MOV_DEST_ISR || f_mov_dest == PSME_MOV_DEST_OSR || f_mov_dest == PSME_MOV_DEST_R2 || f_mov_dest == PSME_MOV_DEST_R3 || f_mov_dest == PSME_MOV_DEST_EXEC)
+    assign is_mov = ((instr & 32'hf800f000) == 32'h50000000)
+        && (f_mov_dest == PSME_MOV_DEST_PINS || f_mov_dest == PSME_MOV_DEST_X || f_mov_dest == PSME_MOV_DEST_Y || f_mov_dest == PSME_MOV_DEST_PINDIRS || f_mov_dest == PSME_MOV_DEST_PC || f_mov_dest == PSME_MOV_DEST_ISR || f_mov_dest == PSME_MOV_DEST_OSR || f_mov_dest == PSME_MOV_DEST_R2 || f_mov_dest == PSME_MOV_DEST_R3 || f_mov_dest == PSME_MOV_DEST_EXEC || f_mov_dest == PSME_MOV_DEST_R4 || f_mov_dest == PSME_MOV_DEST_R5 || f_mov_dest == PSME_MOV_DEST_R6 || f_mov_dest == PSME_MOV_DEST_R7)
         && (f_mov_op == PSME_MOV_OP_NONE || f_mov_op == PSME_MOV_OP_INVERT || f_mov_op == PSME_MOV_OP_REVERSE || f_mov_op == PSME_MOV_OP_INCREMENT)
-        && (f_mov_src == PSME_MOV_SRC_PINS || f_mov_src == PSME_MOV_SRC_X || f_mov_src == PSME_MOV_SRC_Y || f_mov_src == PSME_MOV_SRC_NULL || f_mov_src == PSME_MOV_SRC_ISR || f_mov_src == PSME_MOV_SRC_OSR || f_mov_src == PSME_MOV_SRC_R2 || f_mov_src == PSME_MOV_SRC_R3 || f_mov_src == PSME_MOV_SRC_STATUS || f_mov_src == PSME_MOV_SRC_TIMESTAMP)
+        && (f_mov_src == PSME_MOV_SRC_PINS || f_mov_src == PSME_MOV_SRC_X || f_mov_src == PSME_MOV_SRC_Y || f_mov_src == PSME_MOV_SRC_NULL || f_mov_src == PSME_MOV_SRC_ISR || f_mov_src == PSME_MOV_SRC_OSR || f_mov_src == PSME_MOV_SRC_R2 || f_mov_src == PSME_MOV_SRC_R3 || f_mov_src == PSME_MOV_SRC_STATUS || f_mov_src == PSME_MOV_SRC_TIMESTAMP || f_mov_src == PSME_MOV_SRC_R4 || f_mov_src == PSME_MOV_SRC_R5 || f_mov_src == PSME_MOV_SRC_R6 || f_mov_src == PSME_MOV_SRC_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_mov_to_mbox = ((instr & 32'hf800c7f0) == 32'h50004400)
-        && (f_mb_src == PSME_MB_SRC_PINS || f_mb_src == PSME_MB_SRC_X || f_mb_src == PSME_MB_SRC_Y || f_mb_src == PSME_MB_SRC_NULL || f_mb_src == PSME_MB_SRC_ISR || f_mb_src == PSME_MB_SRC_OSR || f_mb_src == PSME_MB_SRC_R2 || f_mb_src == PSME_MB_SRC_R3 || f_mb_src == PSME_MB_SRC_STATUS || f_mb_src == PSME_MB_SRC_TIMESTAMP)
+    assign is_mov_to_mbox = ((instr & 32'hf8001fe0) == 32'h50001020)
+        && (f_mb_src == PSME_MB_SRC_PINS || f_mb_src == PSME_MB_SRC_X || f_mb_src == PSME_MB_SRC_Y || f_mb_src == PSME_MB_SRC_NULL || f_mb_src == PSME_MB_SRC_ISR || f_mb_src == PSME_MB_SRC_OSR || f_mb_src == PSME_MB_SRC_R2 || f_mb_src == PSME_MB_SRC_R3 || f_mb_src == PSME_MB_SRC_STATUS || f_mb_src == PSME_MB_SRC_TIMESTAMP || f_mb_src == PSME_MB_SRC_R4 || f_mb_src == PSME_MB_SRC_R5 || f_mb_src == PSME_MB_SRC_R6 || f_mb_src == PSME_MB_SRC_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_mov_from_mbox = ((instr & 32'hf800c43f) == 32'h50000400)
-        && (f_mb_dest == PSME_MB_DEST_PINS || f_mb_dest == PSME_MB_DEST_X || f_mb_dest == PSME_MB_DEST_Y || f_mb_dest == PSME_MB_DEST_PINDIRS || f_mb_dest == PSME_MB_DEST_PC || f_mb_dest == PSME_MB_DEST_ISR || f_mb_dest == PSME_MB_DEST_OSR || f_mb_dest == PSME_MB_DEST_R2 || f_mb_dest == PSME_MB_DEST_R3 || f_mb_dest == PSME_MB_DEST_EXEC)
+    assign is_mov_from_mbox = ((instr & 32'hf800107f) == 32'h50001000)
+        && (f_mb_dest == PSME_MB_DEST_PINS || f_mb_dest == PSME_MB_DEST_X || f_mb_dest == PSME_MB_DEST_Y || f_mb_dest == PSME_MB_DEST_PINDIRS || f_mb_dest == PSME_MB_DEST_PC || f_mb_dest == PSME_MB_DEST_ISR || f_mb_dest == PSME_MB_DEST_OSR || f_mb_dest == PSME_MB_DEST_R2 || f_mb_dest == PSME_MB_DEST_R3 || f_mb_dest == PSME_MB_DEST_EXEC || f_mb_dest == PSME_MB_DEST_R4 || f_mb_dest == PSME_MB_DEST_R5 || f_mb_dest == PSME_MB_DEST_R6 || f_mb_dest == PSME_MB_DEST_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
     assign is_mov_rxfifo_y = ((instr & 32'hf800ffff) == 32'h58000000)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
@@ -641,7 +746,7 @@ assign instr      = force_exec ? forced_word : prog_word;
         && (f_irq_rel == PSME_IRQ_REL_ABS || f_irq_rel == PSME_IRQ_REL_REL)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
     assign is_set = ((instr & 32'hf8000000) == 32'h68000000)
-        && (f_set_dest == PSME_SET_DEST_PINS || f_set_dest == PSME_SET_DEST_X || f_set_dest == PSME_SET_DEST_Y || f_set_dest == PSME_SET_DEST_PINDIRS || f_set_dest == PSME_SET_DEST_PC || f_set_dest == PSME_SET_DEST_ISR || f_set_dest == PSME_SET_DEST_OSR || f_set_dest == PSME_SET_DEST_R2 || f_set_dest == PSME_SET_DEST_R3)
+        && (f_set_dest == PSME_SET_DEST_PINS || f_set_dest == PSME_SET_DEST_X || f_set_dest == PSME_SET_DEST_Y || f_set_dest == PSME_SET_DEST_PINDIRS || f_set_dest == PSME_SET_DEST_PC || f_set_dest == PSME_SET_DEST_ISR || f_set_dest == PSME_SET_DEST_OSR || f_set_dest == PSME_SET_DEST_R2 || f_set_dest == PSME_SET_DEST_R3 || f_set_dest == PSME_SET_DEST_R4 || f_set_dest == PSME_SET_DEST_R5 || f_set_dest == PSME_SET_DEST_R6 || f_set_dest == PSME_SET_DEST_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
     assign is_movi = ((instr & 32'hf8180000) == 32'h70000000)
         && (f_imm_rd == PSME_IMM_RD_X || f_imm_rd == PSME_IMM_RD_Y || f_imm_rd == PSME_IMM_RD_R2 || f_imm_rd == PSME_IMM_RD_R3 || f_imm_rd == PSME_IMM_RD_R4 || f_imm_rd == PSME_IMM_RD_R5 || f_imm_rd == PSME_IMM_RD_R6 || f_imm_rd == PSME_IMM_RD_R7)
@@ -652,24 +757,30 @@ assign instr      = force_exec ? forced_word : prog_word;
     assign is_emit = ((instr & 32'hf800fff0) == 32'h80000000)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
     assign is_alu = ((instr & 32'hf800f000) == 32'h88000000)
-        && (f_alu_op == PSME_ALU_OP_AND || f_alu_op == PSME_ALU_OP_OR || f_alu_op == PSME_ALU_OP_XOR || f_alu_op == PSME_ALU_OP_SHL || f_alu_op == PSME_ALU_OP_SHR || f_alu_op == PSME_ALU_OP_ADD || f_alu_op == PSME_ALU_OP_SUB)
+        && (f_alu_op == PSME_ALU_OP_AND || f_alu_op == PSME_ALU_OP_OR || f_alu_op == PSME_ALU_OP_XOR || f_alu_op == PSME_ALU_OP_SHL || f_alu_op == PSME_ALU_OP_SHR || f_alu_op == PSME_ALU_OP_ADD || f_alu_op == PSME_ALU_OP_SUB || f_alu_op == PSME_ALU_OP_SRA)
         && (f_alu_rd == PSME_ALU_RD_X || f_alu_rd == PSME_ALU_RD_Y || f_alu_rd == PSME_ALU_RD_R2 || f_alu_rd == PSME_ALU_RD_R3 || f_alu_rd == PSME_ALU_RD_R4 || f_alu_rd == PSME_ALU_RD_R5 || f_alu_rd == PSME_ALU_RD_R6 || f_alu_rd == PSME_ALU_RD_R7)
         && (f_alu_ra == PSME_ALU_RA_X || f_alu_ra == PSME_ALU_RA_Y || f_alu_ra == PSME_ALU_RA_R2 || f_alu_ra == PSME_ALU_RA_R3 || f_alu_ra == PSME_ALU_RA_R4 || f_alu_ra == PSME_ALU_RA_R5 || f_alu_ra == PSME_ALU_RA_R6 || f_alu_ra == PSME_ALU_RA_R7)
         && (f_alu_rb == PSME_ALU_RB_X || f_alu_rb == PSME_ALU_RB_Y || f_alu_rb == PSME_ALU_RB_R2 || f_alu_rb == PSME_ALU_RB_R3 || f_alu_rb == PSME_ALU_RB_R4 || f_alu_rb == PSME_ALU_RB_R5 || f_alu_rb == PSME_ALU_RB_R6 || f_alu_rb == PSME_ALU_RB_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
     assign is_alui = ((instr & 32'hf8000000) == 32'h90000000)
-        && (f_alui_op == PSME_ALUI_OP_AND || f_alui_op == PSME_ALUI_OP_OR || f_alui_op == PSME_ALUI_OP_XOR || f_alui_op == PSME_ALUI_OP_SHL || f_alui_op == PSME_ALUI_OP_SHR || f_alui_op == PSME_ALUI_OP_ADD || f_alui_op == PSME_ALUI_OP_SUB)
-        && (f_alui_rd == PSME_ALUI_RD_X || f_alui_rd == PSME_ALUI_RD_Y || f_alui_rd == PSME_ALUI_RD_R2 || f_alui_rd == PSME_ALUI_RD_R3)
-        && (f_alui_ra == PSME_ALUI_RA_X || f_alui_ra == PSME_ALUI_RA_Y || f_alui_ra == PSME_ALUI_RA_R2 || f_alui_ra == PSME_ALUI_RA_R3)
+        && (f_alui_op == PSME_ALUI_OP_AND || f_alui_op == PSME_ALUI_OP_OR || f_alui_op == PSME_ALUI_OP_XOR || f_alui_op == PSME_ALUI_OP_SHL || f_alui_op == PSME_ALUI_OP_SHR || f_alui_op == PSME_ALUI_OP_ADD || f_alui_op == PSME_ALUI_OP_SUB || f_alui_op == PSME_ALUI_OP_SRA)
+        && (f_alui_rd == PSME_ALUI_RD_X || f_alui_rd == PSME_ALUI_RD_Y || f_alui_rd == PSME_ALUI_RD_R2 || f_alui_rd == PSME_ALUI_RD_R3 || f_alui_rd == PSME_ALUI_RD_R4 || f_alui_rd == PSME_ALUI_RD_R5 || f_alui_rd == PSME_ALUI_RD_R6 || f_alui_rd == PSME_ALUI_RD_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
-    assign is_mac = ((instr & 32'hf800fe00) == 32'h98000000)
+    assign is_mac = ((instr & 32'hf800c200) == 32'h98000000)
+        && (f_alu_rd == PSME_ALU_RD_X || f_alu_rd == PSME_ALU_RD_Y || f_alu_rd == PSME_ALU_RD_R2 || f_alu_rd == PSME_ALU_RD_R3 || f_alu_rd == PSME_ALU_RD_R4 || f_alu_rd == PSME_ALU_RD_R5 || f_alu_rd == PSME_ALU_RD_R6 || f_alu_rd == PSME_ALU_RD_R7)
+        && (f_alu_ra == PSME_ALU_RA_X || f_alu_ra == PSME_ALU_RA_Y || f_alu_ra == PSME_ALU_RA_R2 || f_alu_ra == PSME_ALU_RA_R3 || f_alu_ra == PSME_ALU_RA_R4 || f_alu_ra == PSME_ALU_RA_R5 || f_alu_ra == PSME_ALU_RA_R6 || f_alu_ra == PSME_ALU_RA_R7)
+        && (f_lane_a == PSME_LANE_A_B0 || f_lane_a == PSME_LANE_A_B1 || f_lane_a == PSME_LANE_A_B2 || f_lane_a == PSME_LANE_A_B3)
+        && (f_alu_rb == PSME_ALU_RB_X || f_alu_rb == PSME_ALU_RB_Y || f_alu_rb == PSME_ALU_RB_R2 || f_alu_rb == PSME_ALU_RB_R3 || f_alu_rb == PSME_ALU_RB_R4 || f_alu_rb == PSME_ALU_RB_R5 || f_alu_rb == PSME_ALU_RB_R6 || f_alu_rb == PSME_ALU_RB_R7)
+        && (f_lane_b == PSME_LANE_B_B0 || f_lane_b == PSME_LANE_B_B1 || f_lane_b == PSME_LANE_B_B2 || f_lane_b == PSME_LANE_B_B3)
+        && (f_side_en != 1'd0 || (f_side_val == 5'd0));
+    assign is_dot4 = ((instr & 32'hf800fe00) == 32'h98000200)
         && (f_alu_rd == PSME_ALU_RD_X || f_alu_rd == PSME_ALU_RD_Y || f_alu_rd == PSME_ALU_RD_R2 || f_alu_rd == PSME_ALU_RD_R3 || f_alu_rd == PSME_ALU_RD_R4 || f_alu_rd == PSME_ALU_RD_R5 || f_alu_rd == PSME_ALU_RD_R6 || f_alu_rd == PSME_ALU_RD_R7)
         && (f_alu_ra == PSME_ALU_RA_X || f_alu_ra == PSME_ALU_RA_Y || f_alu_ra == PSME_ALU_RA_R2 || f_alu_ra == PSME_ALU_RA_R3 || f_alu_ra == PSME_ALU_RA_R4 || f_alu_ra == PSME_ALU_RA_R5 || f_alu_ra == PSME_ALU_RA_R6 || f_alu_ra == PSME_ALU_RA_R7)
         && (f_alu_rb == PSME_ALU_RB_X || f_alu_rb == PSME_ALU_RB_Y || f_alu_rb == PSME_ALU_RB_R2 || f_alu_rb == PSME_ALU_RB_R3 || f_alu_rb == PSME_ALU_RB_R4 || f_alu_rb == PSME_ALU_RB_R5 || f_alu_rb == PSME_ALU_RB_R6 || f_alu_rb == PSME_ALU_RB_R7)
         && (f_side_en != 1'd0 || (f_side_val == 5'd0));
 
     // Illegal: no instruction matched
-    assign is_illegal = ~(is_jmp | is_jmp_pin | is_jmp_osre | is_jmp_zero | is_jmp_nz | is_jmp_dec | is_jmp_eq | is_jmp_ne | is_jmp_match | is_jmp_pending | is_jmp_timeout | is_jmp_ltu | is_jmp_geu | is_jmp_lt | is_jmp_ge | is_jbit | is_wait_gpio | is_wait_pin | is_wait_irq | is_wait_jmppin | is_wait_ev | is_wait_evt | is_in | is_out | is_push | is_pull | is_mov | is_mov_to_mbox | is_mov_from_mbox | is_mov_rxfifo_y | is_mov_rxfifo | is_mov_osr_rxfifo_y | is_mov_osr_rxfifo | is_irq | is_set | is_movi | is_movhi | is_emit | is_alu | is_alui | is_mac);
+    assign is_illegal = ~(is_jmp | is_jmp_pin | is_jmp_osre | is_jmp_zero | is_jmp_nz | is_jmp_dec | is_jmp_eq | is_jmp_ne | is_jmp_match | is_jmp_pending | is_jmp_timeout | is_jmp_ltu | is_jmp_geu | is_jmp_lt | is_jmp_ge | is_jbit | is_wait_gpio | is_wait_pin | is_wait_irq | is_wait_jmppin | is_wait_ev | is_wait_evt | is_wait_gpio_t | is_wait_pin_t | is_wait_irq_t | is_wait_jmppin_t | is_in | is_out | is_push | is_pull | is_mov | is_mov_to_mbox | is_mov_from_mbox | is_mov_rxfifo_y | is_mov_rxfifo | is_mov_osr_rxfifo_y | is_mov_osr_rxfifo | is_irq | is_set | is_movi | is_movhi | is_emit | is_alu | is_alui | is_mac | is_dot4);
 
     // Program counter
     always_ff @(posedge clk or negedge rst_n) begin
@@ -684,7 +795,7 @@ assign instr      = force_exec ? forced_word : prog_word;
     // Exactly one instruction flag or is_illegal is set
 `ifndef SYNTHESIS
     always_comb begin
-        assert ($onehot({is_jmp, is_jmp_pin, is_jmp_osre, is_jmp_zero, is_jmp_nz, is_jmp_dec, is_jmp_eq, is_jmp_ne, is_jmp_match, is_jmp_pending, is_jmp_timeout, is_jmp_ltu, is_jmp_geu, is_jmp_lt, is_jmp_ge, is_jbit, is_wait_gpio, is_wait_pin, is_wait_irq, is_wait_jmppin, is_wait_ev, is_wait_evt, is_in, is_out, is_push, is_pull, is_mov, is_mov_to_mbox, is_mov_from_mbox, is_mov_rxfifo_y, is_mov_rxfifo, is_mov_osr_rxfifo_y, is_mov_osr_rxfifo, is_irq, is_set, is_movi, is_movhi, is_emit, is_alu, is_alui, is_mac, is_illegal})) else $error("isa-scaffold: instr %h decodes to not exactly one flag", instr);
+        assert ($onehot({is_jmp, is_jmp_pin, is_jmp_osre, is_jmp_zero, is_jmp_nz, is_jmp_dec, is_jmp_eq, is_jmp_ne, is_jmp_match, is_jmp_pending, is_jmp_timeout, is_jmp_ltu, is_jmp_geu, is_jmp_lt, is_jmp_ge, is_jbit, is_wait_gpio, is_wait_pin, is_wait_irq, is_wait_jmppin, is_wait_ev, is_wait_evt, is_wait_gpio_t, is_wait_pin_t, is_wait_irq_t, is_wait_jmppin_t, is_in, is_out, is_push, is_pull, is_mov, is_mov_to_mbox, is_mov_from_mbox, is_mov_rxfifo_y, is_mov_rxfifo, is_mov_osr_rxfifo_y, is_mov_osr_rxfifo, is_irq, is_set, is_movi, is_movhi, is_emit, is_alu, is_alui, is_mac, is_dot4, is_illegal})) else $error("isa-scaffold: instr %h decodes to not exactly one flag", instr);
     end
 `endif
 
@@ -711,12 +822,16 @@ function automatic logic [31:0] rev32(input logic [31:0] v);
     for (int i = 0; i < 32; i++) rev32[i] = v[31 - i];
 endfunction
 
-function automatic logic [2:0] reg_of_loc(input logic [3:0] loc);   // x y r2 r3 -> 0..3
+function automatic logic [2:0] reg_of_loc(input logic [4:0] loc);   // x y r2 .. r7 -> 0..7
     case (loc)
         LOC_X:   reg_of_loc = 3'd0;
         LOC_Y:   reg_of_loc = 3'd1;
         LOC_R2:  reg_of_loc = 3'd2;
-        default: reg_of_loc = 3'd3;
+        LOC_R3:  reg_of_loc = 3'd3;
+        LOC_R4:  reg_of_loc = 3'd4;
+        LOC_R5:  reg_of_loc = 3'd5;
+        LOC_R6:  reg_of_loc = 3'd6;
+        default: reg_of_loc = 3'd7;
     endcase
 endfunction
 
@@ -746,23 +861,23 @@ always_comb begin
         status_value = (rx_level < cfg_status_n) ? '1 : '0;
 end
 
-function automatic logic [31:0] src_value(input logic [3:0] loc, input logic [31:0] pv, input logic [31:0] sv,
+function automatic logic [31:0] src_value(input logic [4:0] loc, input logic [31:0] pv, input logic [31:0] sv,
                                           input logic [31:0] ts, input logic [31:0] i_sr, input logic [31:0] o_sr,
-                                          input logic [31:0] x, input logic [31:0] y, input logic [31:0] r2,
-                                          input logic [31:0] r3);
+                                          input logic [7:0][31:0] r);   // packed: Yosys refuses unpacked ports (BUG-0324)
     case (loc)
         LOC_PINS:      src_value = pv;
-        LOC_X:         src_value = x;
-        LOC_Y:         src_value = y;
         LOC_ISR:       src_value = i_sr;
         LOC_OSR:       src_value = o_sr;
-        LOC_R2:        src_value = r2;
-        LOC_R3:        src_value = r3;
         LOC_STATUS:    src_value = sv;
         LOC_TIMESTAMP: src_value = ts;
+        LOC_X, LOC_Y, LOC_R2, LOC_R3, LOC_R4, LOC_R5, LOC_R6, LOC_R7:
+                       src_value = r[reg_of_loc(loc)];
         default:       src_value = 32'd0;    // null
     endcase
 endfunction
+
+always_comb
+    for (int i = 0; i < 8; i++) rf_packed[i] = rf[i];
 
 // ============================================================================
 // When the SM acts
@@ -780,12 +895,14 @@ logic [5:0]  n_isc, n_osc;
 logic [4:0]  n_delay;
 logic        n_stalled, n_force, n_force_cpu, n_prog_stalled;
 logic [31:0] n_fword;
-logic [15:0] n_tcnt;
+logic [31:0] n_tcnt;
 logic [7:0]  n_last;
 logic        n_tmo;
 logic        rf_we;
 logic [2:0]  rf_wi;
 logic [15:0] n_mac_p;
+logic [17:0] n_mac_s;
+logic [2:0]  n_mac_step;
 logic [31:0] rf_wd;
 logic        osr_written;
 
@@ -799,12 +916,12 @@ logic        has_delay;
 
 // destination dispatch (set / mov / out / mailbox read)
 logic        dst_en;
-logic [3:0]  dst;
+logic [4:0]  dst;
 logic [31:0] dst_val;
 logic        dst_is_set, dst_is_out;
 logic [5:0]  dst_n;
 
-logic [3:0]  src_loc;
+logic [4:0]  src_loc;
 logic [31:0] src_v;
 logic [5:0]  shift_n;
 logic [31:0] out_bits;
@@ -824,6 +941,9 @@ logic [31:0] alu_a, alu_b, alu_r;
 logic [2:0]  alu_op;
 logic [15:0] mac_prod;
 logic [31:0] mac_sum;
+logic [17:0] mac_acc;
+logic [1:0]  mac_la, mac_lb;
+logic        tmd;               // a timed pin / gpio / jmppin / irq wait
 
 // pin writes of this clock
 logic [7:0]  side_m, side_d;
@@ -838,7 +958,7 @@ always_comb begin
     n_fword = forced_word;  n_prog_stalled = prog_stalled;  n_tcnt = tcnt;  n_last = last_match;
     n_tmo = timeout_flag;
     rf_we = 1'b0;  rf_wi = 3'd0;  rf_wd = 32'd0;
-    n_mac_p = mac_p;
+    n_mac_p = mac_p;  n_mac_s = mac_s;  n_mac_step = mac_step;
     osr_written = 1'b0;
 
     done = 1'b0;  stall = 1'b0;  ill = 1'b0;
@@ -864,7 +984,7 @@ always_comb begin
 
     // operand helpers
     src_loc = is_in ? f_in_src : (is_mov ? f_mov_src : f_mb_src);
-    src_v   = src_value(src_loc, pins_value, status_value, timestamp, isr, osr, rf[0], rf[1], rf[2], rf[3]);
+    src_v   = src_value(src_loc, pins_value, status_value, timestamp, isr, osr, rf_packed);
     shift_n = (f_bit_count == 5'd0) ? 6'd32 : {1'b0, f_bit_count};
     out_bits = 32'd0;  out_refill = 1'b0;  o_src = osr;  o_cnt = osc;
     new_isr = isr;  new_isc = isc;
@@ -874,8 +994,8 @@ always_comb begin
     ev_hit  = ev_pending & ev_mask;
     ev_sat  = ev_all ? (ev_hit == ev_mask) : (ev_hit != 8'd0);
     alu_op = is_alu ? f_alu_op : f_alui_op;
-    alu_a  = is_alu ? rf[f_alu_ra] : rf[{1'b0, f_alui_ra}];
-    alu_b  = is_alu ? rf[f_alu_rb] : {23'd0, f_imm9};
+    alu_a  = is_alu ? rf[f_alu_ra] : rf[f_alui_rd];                  // alui: rd = rd op imm10
+    alu_b  = is_alu ? rf[f_alu_rb] : {{22{f_imm10[9]}}, f_imm10};     // two's complement
     case (alu_op)
         3'd0:    alu_r = alu_a & alu_b;
         3'd1:    alu_r = alu_a | alu_b;
@@ -884,13 +1004,20 @@ always_comb begin
         3'd4:    alu_r = alu_a >> alu_b[4:0];
         3'd5:    alu_r = alu_a + alu_b;                  // modulo 2^32, no carry kept (req-psme-26)
         3'd6:    alu_r = alu_a - alu_b;                  // ra - rb, modulo 2^32, no borrow kept
-        default: alu_r = 32'd0;                          // 7 is illegal (decode), never executed
+        default: alu_r = 32'($signed(alu_a) >>> alu_b[4:0]);   // 7 sra: arithmetic shift right
     endcase
-    // mac, first tick: int8 x int8, both sign-extended to 16 bits (the product of two int8 values fits in 16 bits:
-    // -128 x -128 = 16384 is the largest, -128 x 127 the smallest)
-    mac_prod = {{8{rf[f_alu_ra][7]}}, rf[f_alu_ra][7:0]} * {{8{rf[f_alu_rb][7]}}, rf[f_alu_rb][7:0]};
-    // mac, second tick: rd + the sign-extended product of the first (modulo 2^32)
-    mac_sum = rf[f_alu_rd] + {{16{mac_p[15]}}, mac_p};
+    // the lane pair of this tick: mac its lane fields; dot4 lane 0 on its first tick, then lane mac_step
+    mac_la = is_dot4 ? (stalled ? mac_step[1:0] : 2'd0) : f_lane_a;
+    mac_lb = is_dot4 ? (stalled ? mac_step[1:0] : 2'd0) : f_lane_b;
+    // int8 x int8, both sign-extended to 16 bits (the product of two int8 values fits in 16 bits: -128 x -128 = 16384
+    // is the largest, -128 x 127 the smallest)
+    mac_prod = {{8{rf[f_alu_ra][{mac_la, 3'd7}]}}, rf[f_alu_ra][{mac_la, 3'd0} +: 8]} *
+               {{8{rf[f_alu_rb][{mac_lb, 3'd7}]}}, rf[f_alu_rb][{mac_lb, 3'd0} +: 8]};
+    // dot4: the running sum plus the last product (4 x 16384 needs 18 bits signed)
+    mac_acc = mac_s + {{2{mac_p[15]}}, mac_p};
+    // the last tick: rd + the product (mac) or the sum (dot4), modulo 2^32
+    mac_sum = rf[f_alu_rd] + (is_dot4 ? {{14{mac_s[17]}}, mac_s} : {{16{mac_p[15]}}, mac_p});
+    tmd = is_wait_gpio_t | is_wait_pin_t | is_wait_irq_t | is_wait_jmppin_t;
 
     if (dly)
         n_delay = delay_cnt - 5'd1;
@@ -905,39 +1032,50 @@ always_comb begin
             if (is_jmp)         take = 1'b1;
             if (is_jmp_pin)     take = pin_in[cfg_jmp_pin[2:0]];
             if (is_jmp_osre)    take = (osc < pull_th);
-            if (is_jmp_zero)    take = (rf[{1'b0, f_ra}] == 32'd0);
-            if (is_jmp_nz)      take = (rf[{1'b0, f_ra}] != 32'd0);
+            if (is_jmp_zero)    take = (rf[f_ra] == 32'd0);
+            if (is_jmp_nz)      take = (rf[f_ra] != 32'd0);
             if (is_jmp_dec) begin
-                take  = (rf[{1'b0, f_ra}] != 32'd0);
-                rf_we = 1'b1;  rf_wi = {1'b0, f_ra};  rf_wd = rf[{1'b0, f_ra}] - 32'd1;   // decrement always
+                take  = (rf[f_ra] != 32'd0);
+                rf_we = 1'b1;  rf_wi = f_ra;  rf_wd = rf[f_ra] - 32'd1;   // decrement always
             end
-            if (is_jmp_eq)      take = (rf[{1'b0, f_ra}] == rf[{1'b0, f_rb}]);
-            if (is_jmp_ne)      take = (rf[{1'b0, f_ra}] != rf[{1'b0, f_rb}]);
+            if (is_jmp_eq)      take = (rf[f_cra] == rf[f_crb]);
+            if (is_jmp_ne)      take = (rf[f_cra] != rf[f_crb]);
             // compare jumps (req-psme-37): one tick, no register written
-            if (is_jmp_ltu)     take = (rf[{1'b0, f_ra}] <  rf[{1'b0, f_rb}]);
-            if (is_jmp_geu)     take = (rf[{1'b0, f_ra}] >= rf[{1'b0, f_rb}]);
-            if (is_jmp_lt)      take = ($signed(rf[{1'b0, f_ra}]) <  $signed(rf[{1'b0, f_rb}]));
-            if (is_jmp_ge)      take = ($signed(rf[{1'b0, f_ra}]) >= $signed(rf[{1'b0, f_rb}]));
+            if (is_jmp_ltu)     take = (rf[f_cra] <  rf[f_crb]);
+            if (is_jmp_geu)     take = (rf[f_cra] >= rf[f_crb]);
+            if (is_jmp_lt)      take = ($signed(rf[f_cra]) <  $signed(rf[f_crb]));
+            if (is_jmp_ge)      take = ($signed(rf[f_cra]) >= $signed(rf[f_crb]));
             if (is_jmp_match)   take = last_match[f_ev_k];
             if (is_jmp_pending) take = ev_pending[f_ev_k];
             if (is_jmp_timeout) take = timeout_flag;
-            if (is_jbit)        take = (rf[{1'b0, f_bit_ra}][f_bit_n] == f_bit_pol);
+            if (is_jbit)        take = (rf[f_bit_ra][f_bit_n] == f_bit_pol);
             pc_wr  = take;
             pc_tgt = f_addr;
             done   = 1'b1;
-        end else if (is_wait_gpio | is_wait_pin | is_wait_irq | is_wait_jmppin) begin
-            // ---------------- wait on a pin or a flag ----------------
+        end else if (is_wait_gpio | is_wait_pin | is_wait_irq | is_wait_jmppin | tmd) begin
+            // ---------------- wait on a pin or a flag, plain or timed (tmd) ----------------
             inum = irq_index(f_irq_rel, f_irq_num);
-            if (is_wait_gpio)   wcond = pin_in[f_wait_index[2:0]];
-            if (is_wait_pin)    wcond = pin_in[cfg_in_base[2:0] + f_wait_index[2:0]];
-            if (is_wait_jmppin) wcond = pin_in[cfg_jmp_pin[2:0] + f_wait_index[2:0]];
-            if (is_wait_irq)    wcond = irq_flags[inum];
+            if (is_wait_gpio | is_wait_gpio_t)     wcond = pin_in[f_wait_index[2:0]];
+            if (is_wait_pin | is_wait_pin_t)       wcond = pin_in[cfg_in_base[2:0] + f_wait_index[2:0]];
+            if (is_wait_jmppin | is_wait_jmppin_t) wcond = pin_in[cfg_jmp_pin[2:0] + f_wait_index[2:0]];
+            if (is_wait_irq | is_wait_irq_t)       wcond = irq_flags[inum];
             if (wcond == f_wait_pol) begin
                 done = 1'b1;
-                if (is_wait_irq && f_wait_pol)
+                if ((is_wait_irq | is_wait_irq_t) && f_wait_pol)
                     irq_clr[inum] = 1'b1;    // wait 1 irq clears the flag it saw
-            end else
+                if (tmd) n_tmo = 1'b0;
+            end else if (tmd && ((!stalled && rf[f_t_reg] == 32'd0) || (stalled && tcnt == 32'd1))) begin
+                // deadline reached: give up, jump to the timeout target (LAST_MATCH untouched)
+                done   = 1'b1;
+                pc_wr  = 1'b1;
+                pc_tgt = f_t_target;
+                n_tmo  = 1'b1;
+            end else begin
                 stall = 1'b1;
+                if (tmd)
+                    n_tcnt = stalled ? (tcnt - 32'd1) : rf[f_t_reg];
+            end
+            if (tmd) has_delay = 1'b0;
         end else if (is_wait_ev | is_wait_evt) begin
             // ---------------- wait any / all, plain or timed ----------------
             if (ev_sat) begin
@@ -946,7 +1084,7 @@ always_comb begin
                 ev_consume_mask = ev_all ? ev_mask : ev_hit;
                 n_last          = ev_all ? ev_mask : ev_hit;
                 n_tmo           = 1'b0;
-            end else if (is_wait_evt && ((!stalled && rf[{1'b0, f_t_reg}][15:0] == 16'd0) || (stalled && tcnt == 16'd1))) begin
+            end else if (is_wait_evt && ((!stalled && rf[f_t_reg] == 32'd0) || (stalled && tcnt == 32'd1))) begin
                 // deadline reached: give up, jump to the timeout target
                 done   = 1'b1;
                 pc_wr  = 1'b1;
@@ -956,7 +1094,7 @@ always_comb begin
             end else begin
                 stall = 1'b1;
                 if (is_wait_evt)
-                    n_tcnt = stalled ? (tcnt - 16'd1) : rf[{1'b0, f_t_reg}][15:0];
+                    n_tcnt = stalled ? (tcnt - 32'd1) : rf[f_t_reg];
             end
             if (is_wait_evt) has_delay = 1'b0;
         end else if (is_in) begin
@@ -1109,7 +1247,7 @@ always_comb begin
             done       = 1'b1;
             dst_en     = 1'b1;
             dst        = f_set_dest;
-            dst_val    = {20'd0, f_set_data};
+            dst_val    = {21'd0, f_set_data};             // 11-bit immediate (ISA v2)
             dst_is_set = 1'b1;
         end else if (is_movi | is_movhi) begin
             // ---------------- movi / movhi (no delay field) ----------------
@@ -1124,13 +1262,32 @@ always_comb begin
         end else if (is_alu | is_alui) begin
             done  = 1'b1;
             rf_we = 1'b1;
-            rf_wi = is_alu ? f_alu_rd : {1'b0, f_alui_rd};
+            rf_wi = is_alu ? f_alu_rd : f_alui_rd;
             rf_wd = alu_r;
         end else if (is_mac) begin
             // ---------------- mac: tick 1 multiplies and stalls, tick 2 accumulates ----------------
             if (!stalled) begin
                 stall   = 1'b1;
                 n_mac_p = mac_prod;
+            end else begin
+                done  = 1'b1;
+                rf_we = 1'b1;
+                rf_wi = f_alu_rd;
+                rf_wd = mac_sum;
+            end
+        end else if (is_dot4) begin
+            // ---------------- dot4: tick 1 lane 0; ticks 2-4 sum + next lane; tick 5 sum; tick 6 rd += sum ----------------
+            if (!stalled) begin
+                stall      = 1'b1;
+                n_mac_p    = mac_prod;               // lane 0
+                n_mac_s    = 18'd0;
+                n_mac_step = 3'd1;
+            end else if (mac_step != 3'd5) begin
+                stall      = 1'b1;
+                n_mac_s    = mac_acc;                // + the lane of the tick before
+                if (mac_step != 3'd4)
+                    n_mac_p = mac_prod;              // lane mac_step (1..3)
+                n_mac_step = mac_step + 3'd1;
             end else begin
                 done  = 1'b1;
                 rf_we = 1'b1;
@@ -1165,7 +1322,7 @@ always_comb begin
                         ins_d = rotl8(dst_val[7:0] & lowmask8(cfg_out_count), cfg_out_base[2:0]);
                     end
                 end
-                LOC_X, LOC_Y, LOC_R2, LOC_R3: begin
+                LOC_X, LOC_Y, LOC_R2, LOC_R3, LOC_R4, LOC_R5, LOC_R6, LOC_R7: begin
                     rf_we = 1'b1;
                     rf_wi = reg_of_loc(dst);
                     rf_wd = dst_val;
@@ -1283,6 +1440,8 @@ always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
         for (int i = 0; i < 8; i++) rf[i] <= 32'd0;
         mac_p        <= 16'd0;
+        mac_s        <= 18'd0;
+        mac_step     <= 3'd0;
         isr          <= 32'd0;
         isc          <= 6'd0;
         osr          <= 32'd0;
@@ -1293,7 +1452,7 @@ always_ff @(posedge clk or negedge rst_n) begin
         force_cpu    <= 1'b0;
         forced_word  <= 32'd0;
         prog_stalled <= 1'b0;
-        tcnt         <= 16'd0;
+        tcnt         <= 32'd0;
         last_match   <= 8'd0;
         timeout_flag <= 1'b0;
         sticky_mask  <= 8'd0;
@@ -1303,6 +1462,8 @@ always_ff @(posedge clk or negedge rst_n) begin
         emit         <= emit_c;
         if (rf_we) rf[rf_wi] <= rf_wd;
         mac_p        <= n_mac_p;
+        mac_s        <= n_mac_s;
+        mac_step     <= n_mac_step;
         isr          <= n_isr;
         isc          <= n_isc;
         osr          <= n_osr;
@@ -1335,7 +1496,7 @@ always_ff @(posedge clk or negedge rst_n) begin
             stalled      <= 1'b0;
             force_exec   <= 1'b0;
             prog_stalled <= 1'b0;
-            tcnt         <= 16'd0;
+            tcnt         <= 32'd0;
         end
 
         // A new SMn_INSTR word: runs on the next clock; it replaces a pending forced word; the program's stall
@@ -1352,6 +1513,14 @@ always_ff @(posedge clk or negedge rst_n) begin
                 prog_stalled <= 1'b0;
             else
                 prog_stalled <= n_force ? n_prog_stalled : n_stalled;
+        end
+
+        // Fix A: the bus wrote the word at the PC: the program's stall is dropped (also one kept under a forced word),
+        // so the new word starts from its first tick; a forced word that stays held keeps its own stall
+        if (store_hit) begin
+            prog_stalled <= 1'b0;
+            if (!n_force)
+                stalled <= 1'b0;
         end
     end
 end
@@ -1381,11 +1550,11 @@ logic [2:0] stall_kind;
 always_comb begin
     stall_kind = 3'd0;
     if (stalled) begin
-        if (is_wait_gpio | is_wait_pin | is_wait_irq | is_wait_jmppin | is_wait_ev | is_wait_evt) stall_kind = 3'd1;
+        if (is_wait_gpio | is_wait_pin | is_wait_irq | is_wait_jmppin | is_wait_ev | is_wait_evt | tmd) stall_kind = 3'd1;
         else if (is_pull | is_out)   stall_kind = 3'd2;
         else if (is_push | is_in)    stall_kind = 3'd3;
         else if (is_irq)             stall_kind = 3'd4;
-        else if (is_mac)             stall_kind = 3'd5;
+        else if (is_mac | is_dot4)   stall_kind = 3'd5;
     end
     dbg_state = {3'd0, delay_cnt, 3'd0, force_exec, 1'b0, stall_kind, 2'd0, osc, 2'd0, isc};
 end

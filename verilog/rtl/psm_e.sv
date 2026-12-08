@@ -184,6 +184,70 @@ module psm_e #(
     wire wen_instr_mem61;      // write enable of INSTR_MEM61
     wire wen_instr_mem62;      // write enable of INSTR_MEM62
     wire wen_instr_mem63;      // write enable of INSTR_MEM63
+    wire wen_instr_mem64;      // write enable of INSTR_MEM64
+    wire wen_instr_mem65;      // write enable of INSTR_MEM65
+    wire wen_instr_mem66;      // write enable of INSTR_MEM66
+    wire wen_instr_mem67;      // write enable of INSTR_MEM67
+    wire wen_instr_mem68;      // write enable of INSTR_MEM68
+    wire wen_instr_mem69;      // write enable of INSTR_MEM69
+    wire wen_instr_mem70;      // write enable of INSTR_MEM70
+    wire wen_instr_mem71;      // write enable of INSTR_MEM71
+    wire wen_instr_mem72;      // write enable of INSTR_MEM72
+    wire wen_instr_mem73;      // write enable of INSTR_MEM73
+    wire wen_instr_mem74;      // write enable of INSTR_MEM74
+    wire wen_instr_mem75;      // write enable of INSTR_MEM75
+    wire wen_instr_mem76;      // write enable of INSTR_MEM76
+    wire wen_instr_mem77;      // write enable of INSTR_MEM77
+    wire wen_instr_mem78;      // write enable of INSTR_MEM78
+    wire wen_instr_mem79;      // write enable of INSTR_MEM79
+    wire wen_instr_mem80;      // write enable of INSTR_MEM80
+    wire wen_instr_mem81;      // write enable of INSTR_MEM81
+    wire wen_instr_mem82;      // write enable of INSTR_MEM82
+    wire wen_instr_mem83;      // write enable of INSTR_MEM83
+    wire wen_instr_mem84;      // write enable of INSTR_MEM84
+    wire wen_instr_mem85;      // write enable of INSTR_MEM85
+    wire wen_instr_mem86;      // write enable of INSTR_MEM86
+    wire wen_instr_mem87;      // write enable of INSTR_MEM87
+    wire wen_instr_mem88;      // write enable of INSTR_MEM88
+    wire wen_instr_mem89;      // write enable of INSTR_MEM89
+    wire wen_instr_mem90;      // write enable of INSTR_MEM90
+    wire wen_instr_mem91;      // write enable of INSTR_MEM91
+    wire wen_instr_mem92;      // write enable of INSTR_MEM92
+    wire wen_instr_mem93;      // write enable of INSTR_MEM93
+    wire wen_instr_mem94;      // write enable of INSTR_MEM94
+    wire wen_instr_mem95;      // write enable of INSTR_MEM95
+    wire wen_instr_mem96;      // write enable of INSTR_MEM96
+    wire wen_instr_mem97;      // write enable of INSTR_MEM97
+    wire wen_instr_mem98;      // write enable of INSTR_MEM98
+    wire wen_instr_mem99;      // write enable of INSTR_MEM99
+    wire wen_instr_mem100;     // write enable of INSTR_MEM100
+    wire wen_instr_mem101;     // write enable of INSTR_MEM101
+    wire wen_instr_mem102;     // write enable of INSTR_MEM102
+    wire wen_instr_mem103;     // write enable of INSTR_MEM103
+    wire wen_instr_mem104;     // write enable of INSTR_MEM104
+    wire wen_instr_mem105;     // write enable of INSTR_MEM105
+    wire wen_instr_mem106;     // write enable of INSTR_MEM106
+    wire wen_instr_mem107;     // write enable of INSTR_MEM107
+    wire wen_instr_mem108;     // write enable of INSTR_MEM108
+    wire wen_instr_mem109;     // write enable of INSTR_MEM109
+    wire wen_instr_mem110;     // write enable of INSTR_MEM110
+    wire wen_instr_mem111;     // write enable of INSTR_MEM111
+    wire wen_instr_mem112;     // write enable of INSTR_MEM112
+    wire wen_instr_mem113;     // write enable of INSTR_MEM113
+    wire wen_instr_mem114;     // write enable of INSTR_MEM114
+    wire wen_instr_mem115;     // write enable of INSTR_MEM115
+    wire wen_instr_mem116;     // write enable of INSTR_MEM116
+    wire wen_instr_mem117;     // write enable of INSTR_MEM117
+    wire wen_instr_mem118;     // write enable of INSTR_MEM118
+    wire wen_instr_mem119;     // write enable of INSTR_MEM119
+    wire wen_instr_mem120;     // write enable of INSTR_MEM120
+    wire wen_instr_mem121;     // write enable of INSTR_MEM121
+    wire wen_instr_mem122;     // write enable of INSTR_MEM122
+    wire wen_instr_mem123;     // write enable of INSTR_MEM123
+    wire wen_instr_mem124;     // write enable of INSTR_MEM124
+    wire wen_instr_mem125;     // write enable of INSTR_MEM125
+    wire wen_instr_mem126;     // write enable of INSTR_MEM126
+    wire wen_instr_mem127;     // write enable of INSTR_MEM127
     wire try_txf0;             // write attempt of TXF0: high for a write the zone refuses too (wen_txf0 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
     wire try_txf1;             // write attempt of TXF1: high for a write the zone refuses too (wen_txf1 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
     wire ren_fdebug;           // read enable of FDEBUG
@@ -336,7 +400,7 @@ module psm_e #(
     wire [63:0]   sm_rxf_putget2_value_rdata;  // SM%s_RXF_PUTGET2.VALUE [31:0] ext (dim=2 array) read data, drive it; read strobe ren_sm0_rxf_putget2 .. ren_sm1_rxf_putget2
     wire [63:0]   sm_rxf_putget3_value;        // SM%s_RXF_PUTGET3.VALUE [31:0] ext (dim=2 array), strobe wen_sm0_rxf_putget3 .. wen_sm1_rxf_putget3
     wire [63:0]   sm_rxf_putget3_value_rdata;  // SM%s_RXF_PUTGET3.VALUE [31:0] ext (dim=2 array) read data, drive it; read strobe ren_sm0_rxf_putget3 .. ren_sm1_rxf_putget3
-    wire [2047:0] instr_mem_instr;             // INSTR_MEM%s.INSTR [31:0] wf (dim=64 array), strobe wen_instr_mem0 .. wen_instr_mem63
+    wire [4095:0] instr_mem_instr;             // INSTR_MEM%s.INSTR [31:0] wf (dim=128 array), strobe wen_instr_mem0 .. wen_instr_mem127
     wire          txf0_full;                   // error line of wen_txf0, drive it in your logic: a write to it while the line is high is answered with ERROR and has no write strobe; drive it from state, the address and the write data, never from a strobe of this zone
     wire          txf1_full;                   // error line of wen_txf1, drive it in your logic: a write to it while the line is high is answered with ERROR and has no write strobe; drive it from state, the address and the write data, never from a strobe of this zone
 
@@ -622,7 +686,71 @@ module psm_e #(
                || bus_addr == 12'h4F0
                || bus_addr == 12'h4F4
                || bus_addr == 12'h4F8
-               || bus_addr == 12'h4FC);
+               || bus_addr == 12'h4FC
+               || bus_addr == 12'h500
+               || bus_addr == 12'h504
+               || bus_addr == 12'h508
+               || bus_addr == 12'h50C
+               || bus_addr == 12'h510
+               || bus_addr == 12'h514
+               || bus_addr == 12'h518
+               || bus_addr == 12'h51C
+               || bus_addr == 12'h520
+               || bus_addr == 12'h524
+               || bus_addr == 12'h528
+               || bus_addr == 12'h52C
+               || bus_addr == 12'h530
+               || bus_addr == 12'h534
+               || bus_addr == 12'h538
+               || bus_addr == 12'h53C
+               || bus_addr == 12'h540
+               || bus_addr == 12'h544
+               || bus_addr == 12'h548
+               || bus_addr == 12'h54C
+               || bus_addr == 12'h550
+               || bus_addr == 12'h554
+               || bus_addr == 12'h558
+               || bus_addr == 12'h55C
+               || bus_addr == 12'h560
+               || bus_addr == 12'h564
+               || bus_addr == 12'h568
+               || bus_addr == 12'h56C
+               || bus_addr == 12'h570
+               || bus_addr == 12'h574
+               || bus_addr == 12'h578
+               || bus_addr == 12'h57C
+               || bus_addr == 12'h580
+               || bus_addr == 12'h584
+               || bus_addr == 12'h588
+               || bus_addr == 12'h58C
+               || bus_addr == 12'h590
+               || bus_addr == 12'h594
+               || bus_addr == 12'h598
+               || bus_addr == 12'h59C
+               || bus_addr == 12'h5A0
+               || bus_addr == 12'h5A4
+               || bus_addr == 12'h5A8
+               || bus_addr == 12'h5AC
+               || bus_addr == 12'h5B0
+               || bus_addr == 12'h5B4
+               || bus_addr == 12'h5B8
+               || bus_addr == 12'h5BC
+               || bus_addr == 12'h5C0
+               || bus_addr == 12'h5C4
+               || bus_addr == 12'h5C8
+               || bus_addr == 12'h5CC
+               || bus_addr == 12'h5D0
+               || bus_addr == 12'h5D4
+               || bus_addr == 12'h5D8
+               || bus_addr == 12'h5DC
+               || bus_addr == 12'h5E0
+               || bus_addr == 12'h5E4
+               || bus_addr == 12'h5E8
+               || bus_addr == 12'h5EC
+               || bus_addr == 12'h5F0
+               || bus_addr == 12'h5F4
+               || bus_addr == 12'h5F8
+               || bus_addr == 12'h5FC);
     assign hready = ~(bus_refused);   // the first cycle of an ERROR is not ready, otherwise no wait states
     assign hresp  = bus_refused | bus_err2_r;   // the two-cycle AHB answer: hresp high in both (first not ready, second ready); ERROR: a refused write (bus_refused: an offset no register is at, a narrow write, an alias verb with a 1 for a field with no flop, a gate then: error or an error line of the register), which changes nothing
 
@@ -729,6 +857,70 @@ module psm_e #(
     assign wen_instr_mem61 = bus_wr && (bus_addr == 12'h4F4);
     assign wen_instr_mem62 = bus_wr && (bus_addr == 12'h4F8);
     assign wen_instr_mem63 = bus_wr && (bus_addr == 12'h4FC);
+    assign wen_instr_mem64 = bus_wr && (bus_addr == 12'h500);
+    assign wen_instr_mem65 = bus_wr && (bus_addr == 12'h504);
+    assign wen_instr_mem66 = bus_wr && (bus_addr == 12'h508);
+    assign wen_instr_mem67 = bus_wr && (bus_addr == 12'h50C);
+    assign wen_instr_mem68 = bus_wr && (bus_addr == 12'h510);
+    assign wen_instr_mem69 = bus_wr && (bus_addr == 12'h514);
+    assign wen_instr_mem70 = bus_wr && (bus_addr == 12'h518);
+    assign wen_instr_mem71 = bus_wr && (bus_addr == 12'h51C);
+    assign wen_instr_mem72 = bus_wr && (bus_addr == 12'h520);
+    assign wen_instr_mem73 = bus_wr && (bus_addr == 12'h524);
+    assign wen_instr_mem74 = bus_wr && (bus_addr == 12'h528);
+    assign wen_instr_mem75 = bus_wr && (bus_addr == 12'h52C);
+    assign wen_instr_mem76 = bus_wr && (bus_addr == 12'h530);
+    assign wen_instr_mem77 = bus_wr && (bus_addr == 12'h534);
+    assign wen_instr_mem78 = bus_wr && (bus_addr == 12'h538);
+    assign wen_instr_mem79 = bus_wr && (bus_addr == 12'h53C);
+    assign wen_instr_mem80 = bus_wr && (bus_addr == 12'h540);
+    assign wen_instr_mem81 = bus_wr && (bus_addr == 12'h544);
+    assign wen_instr_mem82 = bus_wr && (bus_addr == 12'h548);
+    assign wen_instr_mem83 = bus_wr && (bus_addr == 12'h54C);
+    assign wen_instr_mem84 = bus_wr && (bus_addr == 12'h550);
+    assign wen_instr_mem85 = bus_wr && (bus_addr == 12'h554);
+    assign wen_instr_mem86 = bus_wr && (bus_addr == 12'h558);
+    assign wen_instr_mem87 = bus_wr && (bus_addr == 12'h55C);
+    assign wen_instr_mem88 = bus_wr && (bus_addr == 12'h560);
+    assign wen_instr_mem89 = bus_wr && (bus_addr == 12'h564);
+    assign wen_instr_mem90 = bus_wr && (bus_addr == 12'h568);
+    assign wen_instr_mem91 = bus_wr && (bus_addr == 12'h56C);
+    assign wen_instr_mem92 = bus_wr && (bus_addr == 12'h570);
+    assign wen_instr_mem93 = bus_wr && (bus_addr == 12'h574);
+    assign wen_instr_mem94 = bus_wr && (bus_addr == 12'h578);
+    assign wen_instr_mem95 = bus_wr && (bus_addr == 12'h57C);
+    assign wen_instr_mem96 = bus_wr && (bus_addr == 12'h580);
+    assign wen_instr_mem97 = bus_wr && (bus_addr == 12'h584);
+    assign wen_instr_mem98 = bus_wr && (bus_addr == 12'h588);
+    assign wen_instr_mem99 = bus_wr && (bus_addr == 12'h58C);
+    assign wen_instr_mem100 = bus_wr && (bus_addr == 12'h590);
+    assign wen_instr_mem101 = bus_wr && (bus_addr == 12'h594);
+    assign wen_instr_mem102 = bus_wr && (bus_addr == 12'h598);
+    assign wen_instr_mem103 = bus_wr && (bus_addr == 12'h59C);
+    assign wen_instr_mem104 = bus_wr && (bus_addr == 12'h5A0);
+    assign wen_instr_mem105 = bus_wr && (bus_addr == 12'h5A4);
+    assign wen_instr_mem106 = bus_wr && (bus_addr == 12'h5A8);
+    assign wen_instr_mem107 = bus_wr && (bus_addr == 12'h5AC);
+    assign wen_instr_mem108 = bus_wr && (bus_addr == 12'h5B0);
+    assign wen_instr_mem109 = bus_wr && (bus_addr == 12'h5B4);
+    assign wen_instr_mem110 = bus_wr && (bus_addr == 12'h5B8);
+    assign wen_instr_mem111 = bus_wr && (bus_addr == 12'h5BC);
+    assign wen_instr_mem112 = bus_wr && (bus_addr == 12'h5C0);
+    assign wen_instr_mem113 = bus_wr && (bus_addr == 12'h5C4);
+    assign wen_instr_mem114 = bus_wr && (bus_addr == 12'h5C8);
+    assign wen_instr_mem115 = bus_wr && (bus_addr == 12'h5CC);
+    assign wen_instr_mem116 = bus_wr && (bus_addr == 12'h5D0);
+    assign wen_instr_mem117 = bus_wr && (bus_addr == 12'h5D4);
+    assign wen_instr_mem118 = bus_wr && (bus_addr == 12'h5D8);
+    assign wen_instr_mem119 = bus_wr && (bus_addr == 12'h5DC);
+    assign wen_instr_mem120 = bus_wr && (bus_addr == 12'h5E0);
+    assign wen_instr_mem121 = bus_wr && (bus_addr == 12'h5E4);
+    assign wen_instr_mem122 = bus_wr && (bus_addr == 12'h5E8);
+    assign wen_instr_mem123 = bus_wr && (bus_addr == 12'h5EC);
+    assign wen_instr_mem124 = bus_wr && (bus_addr == 12'h5F0);
+    assign wen_instr_mem125 = bus_wr && (bus_addr == 12'h5F4);
+    assign wen_instr_mem126 = bus_wr && (bus_addr == 12'h5F8);
+    assign wen_instr_mem127 = bus_wr && (bus_addr == 12'h5FC);
 
     // write attempt per register with an error: line (high for a refused write too, wen_<reg> is not; never drive an error line from it)
     assign try_txf0 = bus_try && (bus_addr == 12'h010);
@@ -1173,6 +1365,70 @@ module psm_e #(
     assign instr_mem_instr[61*32 +: 32] = bus_wdata[31:0];
     assign instr_mem_instr[62*32 +: 32] = bus_wdata[31:0];
     assign instr_mem_instr[63*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[64*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[65*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[66*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[67*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[68*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[69*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[70*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[71*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[72*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[73*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[74*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[75*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[76*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[77*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[78*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[79*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[80*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[81*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[82*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[83*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[84*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[85*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[86*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[87*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[88*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[89*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[90*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[91*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[92*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[93*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[94*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[95*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[96*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[97*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[98*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[99*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[100*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[101*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[102*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[103*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[104*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[105*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[106*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[107*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[108*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[109*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[110*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[111*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[112*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[113*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[114*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[115*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[116*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[117*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[118*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[119*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[120*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[121*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[122*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[123*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[124*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[125*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[126*32 +: 32] = bus_wdata[31:0];
+    assign instr_mem_instr[127*32 +: 32] = bus_wdata[31:0];
 
     // Read mux: bus_rdata by register address
     always_comb begin
@@ -1233,7 +1489,7 @@ module psm_e #(
                 end
                 12'h048: begin
                     bus_rdata[7:0] = 8'h08;   // IDENTITY.PIN_COUNT const
-                    bus_rdata[15:8] = 8'h40;   // IDENTITY.STORE_DEPTH const
+                    bus_rdata[15:8] = 8'h80;   // IDENTITY.STORE_DEPTH const
                     bus_rdata[19:16] = 4'h2;   // IDENTITY.SM_COUNT const
                     bus_rdata[23:20] = 4'h4;   // IDENTITY.FIFO_DEPTH const
                     bus_rdata[27:24] = 4'h1;   // IDENTITY.TYPE const
@@ -1716,6 +1972,198 @@ module psm_e #(
                 12'h4FC: begin
                     // no readable fields
                 end
+                12'h500: begin
+                    // no readable fields
+                end
+                12'h504: begin
+                    // no readable fields
+                end
+                12'h508: begin
+                    // no readable fields
+                end
+                12'h50C: begin
+                    // no readable fields
+                end
+                12'h510: begin
+                    // no readable fields
+                end
+                12'h514: begin
+                    // no readable fields
+                end
+                12'h518: begin
+                    // no readable fields
+                end
+                12'h51C: begin
+                    // no readable fields
+                end
+                12'h520: begin
+                    // no readable fields
+                end
+                12'h524: begin
+                    // no readable fields
+                end
+                12'h528: begin
+                    // no readable fields
+                end
+                12'h52C: begin
+                    // no readable fields
+                end
+                12'h530: begin
+                    // no readable fields
+                end
+                12'h534: begin
+                    // no readable fields
+                end
+                12'h538: begin
+                    // no readable fields
+                end
+                12'h53C: begin
+                    // no readable fields
+                end
+                12'h540: begin
+                    // no readable fields
+                end
+                12'h544: begin
+                    // no readable fields
+                end
+                12'h548: begin
+                    // no readable fields
+                end
+                12'h54C: begin
+                    // no readable fields
+                end
+                12'h550: begin
+                    // no readable fields
+                end
+                12'h554: begin
+                    // no readable fields
+                end
+                12'h558: begin
+                    // no readable fields
+                end
+                12'h55C: begin
+                    // no readable fields
+                end
+                12'h560: begin
+                    // no readable fields
+                end
+                12'h564: begin
+                    // no readable fields
+                end
+                12'h568: begin
+                    // no readable fields
+                end
+                12'h56C: begin
+                    // no readable fields
+                end
+                12'h570: begin
+                    // no readable fields
+                end
+                12'h574: begin
+                    // no readable fields
+                end
+                12'h578: begin
+                    // no readable fields
+                end
+                12'h57C: begin
+                    // no readable fields
+                end
+                12'h580: begin
+                    // no readable fields
+                end
+                12'h584: begin
+                    // no readable fields
+                end
+                12'h588: begin
+                    // no readable fields
+                end
+                12'h58C: begin
+                    // no readable fields
+                end
+                12'h590: begin
+                    // no readable fields
+                end
+                12'h594: begin
+                    // no readable fields
+                end
+                12'h598: begin
+                    // no readable fields
+                end
+                12'h59C: begin
+                    // no readable fields
+                end
+                12'h5A0: begin
+                    // no readable fields
+                end
+                12'h5A4: begin
+                    // no readable fields
+                end
+                12'h5A8: begin
+                    // no readable fields
+                end
+                12'h5AC: begin
+                    // no readable fields
+                end
+                12'h5B0: begin
+                    // no readable fields
+                end
+                12'h5B4: begin
+                    // no readable fields
+                end
+                12'h5B8: begin
+                    // no readable fields
+                end
+                12'h5BC: begin
+                    // no readable fields
+                end
+                12'h5C0: begin
+                    // no readable fields
+                end
+                12'h5C4: begin
+                    // no readable fields
+                end
+                12'h5C8: begin
+                    // no readable fields
+                end
+                12'h5CC: begin
+                    // no readable fields
+                end
+                12'h5D0: begin
+                    // no readable fields
+                end
+                12'h5D4: begin
+                    // no readable fields
+                end
+                12'h5D8: begin
+                    // no readable fields
+                end
+                12'h5DC: begin
+                    // no readable fields
+                end
+                12'h5E0: begin
+                    // no readable fields
+                end
+                12'h5E4: begin
+                    // no readable fields
+                end
+                12'h5E8: begin
+                    // no readable fields
+                end
+                12'h5EC: begin
+                    // no readable fields
+                end
+                12'h5F0: begin
+                    // no readable fields
+                end
+                12'h5F4: begin
+                    // no readable fields
+                end
+                12'h5F8: begin
+                    // no readable fields
+                end
+                12'h5FC: begin
+                    // no readable fields
+                end
                 default: ;
             endcase
         end
@@ -1730,7 +2178,7 @@ module psm_e #(
 // Hand logic below: the engines and the frame around the generated zone above.
 // ============================================================================
 localparam int NSM   = 2;
-localparam int DEPTH = 64;
+localparam int DEPTH = 128;   // ISA v2: every 7-bit PC is a built word
 localparam int NINTR = 12;
 
 wire [1:0] ctrl_en = {ctrl_sm1_enable, ctrl_sm0_enable};
@@ -1811,7 +2259,71 @@ logic [31:0]    slot_rdata_bus [NSM];
 logic [2*7-1:0]  st_rd_addr;
 logic [2*32-1:0] st_rd_data;
 logic [6:0]      sm_fetch_addr [NSM];
-wire  [63:0]     st_wen = {
+wire  [127:0]    st_wen = {
+        wen_instr_mem127,
+        wen_instr_mem126,
+        wen_instr_mem125,
+        wen_instr_mem124,
+        wen_instr_mem123,
+        wen_instr_mem122,
+        wen_instr_mem121,
+        wen_instr_mem120,
+        wen_instr_mem119,
+        wen_instr_mem118,
+        wen_instr_mem117,
+        wen_instr_mem116,
+        wen_instr_mem115,
+        wen_instr_mem114,
+        wen_instr_mem113,
+        wen_instr_mem112,
+        wen_instr_mem111,
+        wen_instr_mem110,
+        wen_instr_mem109,
+        wen_instr_mem108,
+        wen_instr_mem107,
+        wen_instr_mem106,
+        wen_instr_mem105,
+        wen_instr_mem104,
+        wen_instr_mem103,
+        wen_instr_mem102,
+        wen_instr_mem101,
+        wen_instr_mem100,
+        wen_instr_mem99,
+        wen_instr_mem98,
+        wen_instr_mem97,
+        wen_instr_mem96,
+        wen_instr_mem95,
+        wen_instr_mem94,
+        wen_instr_mem93,
+        wen_instr_mem92,
+        wen_instr_mem91,
+        wen_instr_mem90,
+        wen_instr_mem89,
+        wen_instr_mem88,
+        wen_instr_mem87,
+        wen_instr_mem86,
+        wen_instr_mem85,
+        wen_instr_mem84,
+        wen_instr_mem83,
+        wen_instr_mem82,
+        wen_instr_mem81,
+        wen_instr_mem80,
+        wen_instr_mem79,
+        wen_instr_mem78,
+        wen_instr_mem77,
+        wen_instr_mem76,
+        wen_instr_mem75,
+        wen_instr_mem74,
+        wen_instr_mem73,
+        wen_instr_mem72,
+        wen_instr_mem71,
+        wen_instr_mem70,
+        wen_instr_mem69,
+        wen_instr_mem68,
+        wen_instr_mem67,
+        wen_instr_mem66,
+        wen_instr_mem65,
+        wen_instr_mem64,
         wen_instr_mem63,
         wen_instr_mem62,
         wen_instr_mem61,
@@ -1876,14 +2388,14 @@ wire  [63:0]     st_wen = {
         wen_instr_mem2,
         wen_instr_mem1,
         wen_instr_mem0};
-logic [5:0]      st_waddr;
+logic [6:0]      st_waddr;
 always_comb begin
-    st_waddr = 6'd0;
-    for (int k = 0; k < 64; k++)
-        if (st_wen[k]) st_waddr = 6'(k);
+    st_waddr = 7'd0;
+    for (int k = 0; k < 128; k++)
+        if (st_wen[k]) st_waddr = 7'(k);
 end
 
-psm_store #(.W(32), .DEPTH(DEPTH), .RPORTS(2)) u_store (
+psm_store #(.W(32), .DEPTH(DEPTH), .AW(7), .RPORTS(2)) u_store (
     .clk     (clk),
     .rst_n   (rst_n),
     .wr_en   (|st_wen),
@@ -1893,6 +2405,12 @@ psm_store #(.W(32), .DEPTH(DEPTH), .RPORTS(2)) u_store (
     .rd_data (st_rd_data)
 );
 assign st_rd_addr = {sm_fetch_addr[1], sm_fetch_addr[0]};
+
+// Fix A (adr peripherals/psm-e-isa-v2): a bus write to the store word at SM n's PC clears that SM's program stall
+logic [NSM-1:0]  st_hit;
+always_comb
+    for (int n = 0; n < NSM; n++)
+        st_hit[n] = (|st_wen) && (st_waddr == sm_fetch_addr[n]);
 
 always_comb begin
     for (int n = 0; n < NSM; n++) begin
@@ -2097,6 +2615,7 @@ for (genvar n = 0; n < NSM; n++) begin : g_sm
         .fetch_data      (st_rd_data[32*n +: 32]),
         .force_vld       (force_vld[n]),
         .force_word      (bus_wdata),
+        .store_hit       (st_hit[n]),
         .tx_pop          (sm_tx_pop),
         .tx_data         (sm_tx_data),
         .tx_empty        (sm_tx_empty),

@@ -44,7 +44,9 @@ module psm_l_trip (
     input  wire        src_sw,       // software inhibit bit (level)
     input  wire        src_dbg,      // a halted hart whose DBG_INHIBIT bit is set (level)
     input  wire        src_illegal,  // an SM stopped on illegal while ILLEGAL_EN (level: FDEBUG flag)
-    input  wire        src_missed,   // missed-update trip (pulse)
+    input  wire        src_missed,   // missed-update trip: the event clock itself (the boundary tick at which the count reaches K), combinational pulse
+    input  wire        src_sw_ev,    // INHIBIT_SW: the clock the bus write of 1 completes (pulse; the level src_sw follows one clock later)
+    input  wire        src_illegal_ev, // an SM executes an illegal word with ILLEGAL_EN (pulse in the clock FDEBUG.ILLEGAL is set; the level src_illegal follows)
     input  wire        clk_lost,     // rcc's lost verdict of the pin clock: a level, asynchronous to clk (BUG-0267)
     input  wire        clk_lost_en,
     input  wire        src_ml,       // mlacc0's trip request while ML_EN (pulse)
@@ -147,11 +149,18 @@ module psm_l_trip (
     logic [1:0] tripped_q;
     logic [1:0] refused;
 
-    wire [7:0] blk_set = { src_ml, 1'b0, clk_lost_rise, src_missed, src_illegal, src_dbg, src_sw, 1'b0 };
+    // req-psml-33 latency: the latches read set the clock after the event clock. Software and illegal have an event pulse
+    // (src_sw_ev / src_illegal_ev, the clock the bit is written) so the latch reads set in the clock the bit reads 1; the levels
+    // stay for the sticky cause and for the rearm refusal (blk_active).
+    wire [7:0] blk_set = { src_ml, 1'b0, clk_lost_rise, src_missed, src_illegal | src_illegal_ev, src_dbg, src_sw | src_sw_ev, 1'b0 };
     // level sources that block a rearm (pulse sources cannot be "active")
     wire       blk_active = src_sw | src_dbg | src_illegal | lost_set_s[1];
     logic [1:0] rearm_ok;                               // an accepted rearm of latch k (clears the clock-lost hold)
     assign lost_clear = |rearm_ok;
+    // req-psml-34 (owner 2026-12-04): a rearm is all or nothing. When a level source of ANY latch the write names is active,
+    // neither latch is rearmed (CTRL.ARM names both). The pad level is per latch.
+    wire [1:0] act_v = { blk_active | (trip_en[1] & filt[1]), blk_active | (trip_en[0] & filt[0]) };
+    wire       rearm_block = |(rearm & act_v);
 
     generate
         for (k = 0; k < 2; k++) begin : g_latch
@@ -159,7 +168,7 @@ module psm_l_trip (
             wire [7:0] set_v   = blk_set | {7'b0, pad_set};
             wire       active  = blk_active | pad_set;
             wire       any_set = |set_v;
-            wire       do_rearm = rearm[k] & ~active;
+            wire       do_rearm = rearm[k] & ~rearm_block;
             assign src_active[k] = active;
             assign rearm_ok[k]   = do_rearm;
 
@@ -175,7 +184,7 @@ module psm_l_trip (
                     // and pulses TRIPPED like any other (BUG-0228: it used to give no pulse, the latch never
                     // being seen clear).
                     tripped_q[k] <= any_set & (~latch_q[k] | do_rearm);
-                    refused[k]   <= rearm[k] & active;
+                    refused[k]   <= rearm[k] & rearm_block;
                     if (any_set) begin
                         latch_q[k] <= 1'b1;
                         cause_q[k] <= (do_rearm ? 8'b0 : cause_q[k]) | set_v;

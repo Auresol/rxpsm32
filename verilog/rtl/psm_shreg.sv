@@ -17,7 +17,7 @@
 //   index wins, then ext port 0, then ext port 1, then the bus; the losers get no error (their write is simply lost).
 //   Index >= N still gives wr_err / ext_wr_err / reg_err.
 // - REFUSED (0x094): bit c sticky when writer code c was refused (0-5 wr_err, 6 a bus write attempt reg_try that
-//   reg_refuse refuses, 8 + e ext_wr_err), W1C; a refusal in the clock of the clear stays.
+//   reg_refuse refuses, or a write at an unclaimed offset (reg_miss; every bus write ERROR, a read never), 8 + e ext_wr_err), W1C; a refusal in the clock of the clear stays.
 // - EVSRC j (0x098 + 4j, j < NEV): 32-bit mask over src = {emit, written[7:0]}; evline[j] = |(EVSRC j & src),
 //   combinational from flops (written is registered; the EMIT lines are flops in the PSMs). Reset EVSRC j = 1 << j.
 // - words: every word's current value (word k at [32k +: 32]), for mlacc0's mailbox input (owner 2026-12-03).
@@ -74,6 +74,7 @@ module psm_shreg #(
     input  wire            reg_we,
     input  wire            reg_re,
     input  wire            reg_try,        // a bus write attempt at reg_addr, before the zone's gate (one clock)
+    input  wire            reg_miss,       // a bus write at an offset no register claims (the zone answers ERROR): REFUSED bit 6 (req-psmx-10)
     output logic [31:0]    reg_rdata,
     output logic           reg_err,
     output logic           reg_refuse      // a write at reg_addr would be refused (reg_err without reg_we): no strobe in it
@@ -315,7 +316,7 @@ module psm_shreg #(
             refused <= '0;
         end else begin
             refused <= (refused & ~(b_ref_w1c ? reg_wdata[9:0] : 10'h0))
-                     | {ext_wr_err, 1'b0, reg_try & reg_refuse, wr_err};
+                     | {ext_wr_err, 1'b0, (reg_try & reg_refuse) | reg_miss, wr_err};
         end
     end
 
