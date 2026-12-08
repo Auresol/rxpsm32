@@ -30,8 +30,14 @@ below this section describes Base VarA on `main`; the LVS configuration (ADC sub
     nodes: each unused supply (`vccd`, `vdda`, `vdda2`, `vddio`, `vssa`, `vssa2`, `vssd`, `vssio`) keeps one label, and
     `vccd2` / `vssd2` keep only their connected labels, so the ADC ground pad extracts as plain `vssd2`. Labels only:
     every other shape count is unchanged. Replay script `drc-workaround/patch_v11_power_labels.py`.
-- **Files:** `gds/openframe_project_wrapper.gds` sha256 `d32aad68fa682e39cd7e43cb06a3c66a73a64037ab27852eb33185eff3a2d65d`
-  (after the met3 pad merge only: `6211ec9df6cd141047b4b6e2444bcf42f4a7b72bead54d503809eb9e930de3dc`; before both:
+  - met4 antenna jumpers on the 4 nets into `adc_top` `config_1_in[4]`, `[8]`, `[9]`, `[10]` (rp2040-clone BUG-0362: the
+    ADC LEF has no antenna gate data, so the flow never checked these nets; with the areas from the ADC netlist,
+    OpenROAD found 1.1-1.3 mm met3 runs at PAR 9,522-10,801 against limits of 2,774-3,843). Each met3 wire is cut at
+    x 534.19-537.81 um and bridged on met4 with two via3, leaving about 16 um of met3 on the ADC pin (PAR about 150).
+    Same connectivity (window net count unchanged), CF BEOL window clean. Replay script
+    `drc-workaround/patch_v11_adc_antenna_jumpers.py`.
+- **Files:** `gds/openframe_project_wrapper.gds` sha256 `82e34f523980cffa9f139685d4320fe5eb965eabc6eb35774b1b979bfc565fb3`
+  (before the ADC antenna jumpers: `d32aad68fa682e39cd7e43cb06a3c66a73a64037ab27852eb33185eff3a2d65d`; after the met3 pad merge only: `6211ec9df6cd141047b4b6e2444bcf42f4a7b72bead54d503809eb9e930de3dc`; before both:
   `df26952addba3cceb1a6716f65bb8a26891e61be311cb81d26eea724c52e239b`);
   `verilog/gl/openframe_project_wrapper.v` (final powered netlist of `evcf-jumper-finish`) sha256
   `3efab992f953d6d035240cfd36b5cf627c8160061b72d442c84cec2dc1b2e5f0`.
@@ -47,7 +53,9 @@ below this section describes Base VarA on `main`; the LVS configuration (ADC sub
   The sram22 macros stay black-boxed with port-only stubs (`lvs/openframe_project_wrapper/sram/`); the full upstream
   netlists are in `spi/lvs/`.
 - **Prechecks:** the full v1.1 run (jarn-yam-machine, GDS `df26952a…`) failed BEOL with the one `m3.2` fixed above and
-  LVS on the `_uq` labels and black boxes; XOR, OEB and the pin-label check passed. The run on this GDS is pending.
+  LVS on the `_uq` labels and black boxes; XOR, OEB and the pin-label check passed. On the label-patched GDS
+  (`d32aad68`): FEOL only the 2 SRAM22 `lvtn.ENC.2` markers (the jumpers change no FEOL layer); the light checks pass
+  except `openram_sram_check` (SRAM22 replica cells). LVS, OEB, XOR and BEOL on this GDS are running.
   The RTL-to-netlist equivalence check is not recorded here.
 
 ## Current baseline: Base VarA, south-block
