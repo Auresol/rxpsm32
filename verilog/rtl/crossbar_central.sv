@@ -327,17 +327,6 @@ module crossbar_central (
     input  wire s_mlacc0_pready,
     input  wire s_mlacc0_pslverr,
 
-    // slave psmx0 (psm_padx) 0x4006C000 + 0x4000
-    output wire [31:0] s_psmx0_paddr,
-    output wire s_psmx0_psel,
-    output wire s_psmx0_penable,
-    output wire s_psmx0_pwrite,
-    output wire [31:0] s_psmx0_pwdata,
-    output wire [3:0] s_psmx0_pstrb,
-    input  wire [31:0] s_psmx0_prdata,
-    input  wire s_psmx0_pready,
-    input  wire s_psmx0_pslverr,
-
     // slave sio0.c0 (sio) 0xD0000000 + 0x1000
     output wire [31:0] s_sio0_c0_haddr,
     output wire s_sio0_c0_hwrite,
@@ -986,16 +975,7 @@ module crossbar_central (
         .s_mlacc0_pstrb(s_mlacc0_pstrb),
         .s_mlacc0_prdata(s_mlacc0_prdata),
         .s_mlacc0_pready(s_mlacc0_pready),
-        .s_mlacc0_pslverr(s_mlacc0_pslverr),
-        .s_psmx0_paddr(s_psmx0_paddr),
-        .s_psmx0_psel(s_psmx0_psel),
-        .s_psmx0_penable(s_psmx0_penable),
-        .s_psmx0_pwrite(s_psmx0_pwrite),
-        .s_psmx0_pwdata(s_psmx0_pwdata),
-        .s_psmx0_pstrb(s_psmx0_pstrb),
-        .s_psmx0_prdata(s_psmx0_prdata),
-        .s_psmx0_pready(s_psmx0_pready),
-        .s_psmx0_pslverr(s_psmx0_pslverr)
+        .s_mlacc0_pslverr(s_mlacc0_pslverr)
     );
     sio_bus u_sio_bus (
         .clk(clk),

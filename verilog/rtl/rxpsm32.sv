@@ -393,17 +393,6 @@ module rxpsm32 (
     wire        s_mlacc0_pready;
     wire        s_mlacc0_pslverr;
 
-    // Bus: slave psmx0 (psm_padx)
-    wire [31:0] s_psmx0_paddr;
-    wire        s_psmx0_psel;
-    wire        s_psmx0_penable;
-    wire        s_psmx0_pwrite;
-    wire [31:0] s_psmx0_pwdata;
-    wire [3:0]  s_psmx0_pstrb;
-    wire [31:0] s_psmx0_prdata;
-    wire        s_psmx0_pready;
-    wire        s_psmx0_pslverr;
-
     // Bus: slave sio0.c0 (sio)
     wire [31:0] s_sio0_c0_haddr;
     wire        s_sio0_c0_hwrite;
@@ -453,23 +442,6 @@ module rxpsm32 (
     wire       xip_ctrl0_dead;            // input of xip_ctrl0: the connections drive it
     wire       xip_fill_busy;             // output of xip: the connections read it
     wire       xip_ctrl0_fill_busy;       // input of xip_ctrl0: the connections drive it
-
-    // Connections: padx
-    wire [23:0] psml0_ch_out;        // output of psml0: the connections read it
-    wire [23:0] psmx0_psml_ch_out;   // input of psmx0: the connections drive it
-    wire [23:0] psml0_ch_oe;         // output of psml0: the connections read it
-    wire [23:0] psmx0_psml_ch_oe;    // input of psmx0: the connections drive it
-    wire [1:0]  psmx0_trip_out;      // output of psmx0: the connections read it
-    wire        psml0_trip0_in;      // input of psml0: the connections drive it
-    wire        psml0_trip1_in;      // input of psml0: the connections drive it
-    wire [7:0]  psme0_pin_out;       // output of psme0: the connections read it
-    wire [7:0]  psmx0_psme_pin_out;  // input of psmx0: the connections drive it
-    wire [7:0]  psme0_pin_oe;        // output of psme0: the connections read it
-    wire [7:0]  psmx0_psme_pin_oe;   // input of psmx0: the connections drive it
-    wire [7:0]  psmx0_psme_pin_in;   // output of psmx0: the connections read it
-    wire [7:0]  psme0_pin_in;        // input of psme0: the connections drive it
-    wire [43:0] gpio0_pad_sync;      // output of gpio0: the connections read it
-    wire [43:0] psmx0_pad_sync;      // input of psmx0: the connections drive it
 
     // Connections: psm
     wire         core0_dbg_halted;     // output of core0: the connections read it
@@ -652,6 +624,7 @@ module rxpsm32 (
     wire [7:0]  psml0_dreq;          // output of psml0: the selectors: section reads it
 
     // selectors: event
+    wire [43:0] gpio0_pad_sync;      // output of gpio0: the selectors: section reads it
     wire [93:0] adc0_trig;           // input of adc0: the selectors: section drives it
     wire        adc0_adc_ready_evt;  // output of adc0: the selectors: section reads it
     wire [1:0]  psml0_tripped;       // output of psml0: the selectors: section reads it
@@ -670,9 +643,9 @@ module rxpsm32 (
 
     // gpio0 (gpio): functions
     wire        uart0_uart_tx;      // output of uart0: the function wiring of gpio reads it
-    wire [42:0] gpio0_fn_out;       // input of gpio0: the function wiring of gpio drives it
-    wire [42:0] gpio0_fn_oe;        // input of gpio0: the function wiring of gpio drives it
-    wire [8:0]  gpio0_fn_in;        // output of gpio0: the function wiring of gpio reads it
+    wire [44:0] gpio0_fn_out;       // input of gpio0: the function wiring of gpio drives it
+    wire [44:0] gpio0_fn_oe;        // input of gpio0: the function wiring of gpio drives it
+    wire [18:0] gpio0_fn_in;        // output of gpio0: the function wiring of gpio reads it
     wire        uart0_uart_rx;      // input of uart0: the function wiring of gpio drives it
     wire        uart0_uart_cts_n;   // input of uart0: the function wiring of gpio drives it
     wire        uart0_uart_rts_n;   // output of uart0: the function wiring of gpio reads it
@@ -681,8 +654,13 @@ module rxpsm32 (
     wire        spi0_spi_miso;      // input of spi0: the function wiring of gpio drives it
     wire        spi0_spi_cs_n;      // output of spi0: the function wiring of gpio reads it
     wire        rcc0_clkout;        // output of rcc0: the function wiring of gpio reads it
-    wire [29:0] psmx0_pad_out;      // output of psmx0: the function wiring of gpio reads it
-    wire [29:0] psmx0_pad_oe;       // output of psmx0: the function wiring of gpio reads it
+    wire [7:0]  psme0_pin_out;      // output of psme0: the function wiring of gpio reads it
+    wire [7:0]  psme0_pin_oe;       // output of psme0: the function wiring of gpio reads it
+    wire [7:0]  psme0_pin_in;       // input of psme0: the function wiring of gpio drives it
+    wire [23:0] psml0_ch_out;       // output of psml0: the function wiring of gpio reads it
+    wire [23:0] psml0_ch_oe;        // output of psml0: the function wiring of gpio reads it
+    wire        psml0_trip0_in;     // input of psml0: the function wiring of gpio drives it
+    wire        psml0_trip1_in;     // input of psml0: the function wiring of gpio drives it
     wire        dtm0_tms;           // input of dtm0: the function wiring of gpio drives it
     wire        dtm0_tdi;           // input of dtm0: the function wiring of gpio drives it
     wire        dtm0_tdo;           // output of dtm0: the function wiring of gpio reads it
@@ -845,16 +823,6 @@ module rxpsm32 (
     assign xip_ctrl0_pins_in = xip_pins_in;                // xip_pins_in
     assign xip_ctrl0_dead = xip_dead;                      // xip_dead
     assign xip_ctrl0_fill_busy = xip_fill_busy;            // xip_fill_busy
-
-    // padx
-    assign psmx0_psml_ch_out = psml0_ch_out;    // psml0_ch_out
-    assign psmx0_psml_ch_oe = psml0_ch_oe;      // psml0_ch_oe
-    assign psml0_trip0_in = psmx0_trip_out[0];  // psmx0_trip_out
-    assign psml0_trip1_in = psmx0_trip_out[1];  // psmx0_trip_out
-    assign psmx0_psme_pin_out = psme0_pin_out;  // psme0_pin_out
-    assign psmx0_psme_pin_oe = psme0_pin_oe;    // psme0_pin_oe
-    assign psme0_pin_in = psmx0_psme_pin_in;    // psmx0_psme_pin_in
-    assign psmx0_pad_sync = gpio0_pad_sync;     // gpio0_pad_sync
 
     // psm
     assign psme0_dbg_halt[0] = core0_dbg_halted;         // core0_dbg_halted: psme0 pauses while core0 is halted (DBG_HALT.PAUSE bit 0, default off)
@@ -1187,28 +1155,33 @@ module rxpsm32 (
     assign gpio0_fn_oe[4] = 1'h0;                 // FN_SPI0_CS_N (fn_oe bit unused)
     assign gpio0_fn_out[5] = rcc0_clkout;         // FN_RCC0_CLKOUT
     assign gpio0_fn_oe[5] = 1'h0;                 // FN_RCC0_CLKOUT (fn_oe bit unused)
-    assign gpio0_fn_out[35:6] = psmx0_pad_out;    // FN_PSMX0_PAD
-    assign gpio0_fn_oe[35:6] = psmx0_pad_oe;      // FN_PSMX0_PAD enable
-    assign dtm0_tms = gpio0_fn_in[3];             // FN_FIXED_DTM0_TMS
-    assign dtm0_tdi = gpio0_fn_in[4];             // FN_FIXED_DTM0_TDI
-    assign gpio0_fn_out[36] = dtm0_tdo;           // FN_FIXED_DTM0_TDO
-    assign gpio0_fn_oe[36] = 1'h0;                // FN_FIXED_DTM0_TDO (fn_oe bit unused)
-    assign gpio0_fn_out[37] = xip_flash_io2_out;  // FN_FIXED_XIP_FLASH_IO2_OUT
-    assign gpio0_fn_oe[37] = xip_flash_io2_oe;    // FN_FIXED_XIP_FLASH_IO2_OUT enable
-    assign xip_flash_io2_in = gpio0_fn_in[5];     // FN_FIXED_XIP_FLASH_IO2_IN
-    assign gpio0_fn_out[38] = xip_flash_io3_out;  // FN_FIXED_XIP_FLASH_IO3_OUT
-    assign gpio0_fn_oe[38] = xip_flash_io3_oe;    // FN_FIXED_XIP_FLASH_IO3_OUT enable
-    assign xip_flash_io3_in = gpio0_fn_in[6];     // FN_FIXED_XIP_FLASH_IO3_IN
-    assign gpio0_fn_out[39] = xip_flash_cs_n;     // FN_FIXED_XIP_FLASH_CS_N
-    assign gpio0_fn_oe[39] = 1'h0;                // FN_FIXED_XIP_FLASH_CS_N (fn_oe bit unused)
-    assign gpio0_fn_out[40] = xip_flash_sck;      // FN_FIXED_XIP_FLASH_SCK
-    assign gpio0_fn_oe[40] = 1'h0;                // FN_FIXED_XIP_FLASH_SCK (fn_oe bit unused)
-    assign gpio0_fn_out[41] = xip_flash_io0_out;  // FN_FIXED_XIP_FLASH_IO0_OUT
-    assign gpio0_fn_oe[41] = xip_flash_io0_oe;    // FN_FIXED_XIP_FLASH_IO0_OUT enable
-    assign xip_flash_io0_in = gpio0_fn_in[7];     // FN_FIXED_XIP_FLASH_IO0_IN
-    assign gpio0_fn_out[42] = xip_flash_io1_out;  // FN_FIXED_XIP_FLASH_IO1_OUT
-    assign gpio0_fn_oe[42] = xip_flash_io1_oe;    // FN_FIXED_XIP_FLASH_IO1_OUT enable
-    assign xip_flash_io1_in = gpio0_fn_in[8];     // FN_FIXED_XIP_FLASH_IO1_IN
+    assign gpio0_fn_out[13:6] = psme0_pin_out;    // FN_PSME0_GPIO_OUT
+    assign gpio0_fn_oe[13:6] = psme0_pin_oe;      // FN_PSME0_GPIO_OUT enable
+    assign psme0_pin_in = gpio0_fn_in[10:3];      // FN_PSME0_GPIO_IN
+    assign gpio0_fn_out[37:14] = psml0_ch_out;    // FN_PSML0_CH
+    assign gpio0_fn_oe[37:14] = psml0_ch_oe;      // FN_PSML0_CH enable
+    assign psml0_trip0_in = gpio0_fn_in[11];      // FN_PSML0_TRIP0
+    assign psml0_trip1_in = gpio0_fn_in[12];      // FN_PSML0_TRIP1
+    assign dtm0_tms = gpio0_fn_in[13];            // FN_FIXED_DTM0_TMS
+    assign dtm0_tdi = gpio0_fn_in[14];            // FN_FIXED_DTM0_TDI
+    assign gpio0_fn_out[38] = dtm0_tdo;           // FN_FIXED_DTM0_TDO
+    assign gpio0_fn_oe[38] = 1'h0;                // FN_FIXED_DTM0_TDO (fn_oe bit unused)
+    assign gpio0_fn_out[39] = xip_flash_io2_out;  // FN_FIXED_XIP_FLASH_IO2_OUT
+    assign gpio0_fn_oe[39] = xip_flash_io2_oe;    // FN_FIXED_XIP_FLASH_IO2_OUT enable
+    assign xip_flash_io2_in = gpio0_fn_in[15];    // FN_FIXED_XIP_FLASH_IO2_IN
+    assign gpio0_fn_out[40] = xip_flash_io3_out;  // FN_FIXED_XIP_FLASH_IO3_OUT
+    assign gpio0_fn_oe[40] = xip_flash_io3_oe;    // FN_FIXED_XIP_FLASH_IO3_OUT enable
+    assign xip_flash_io3_in = gpio0_fn_in[16];    // FN_FIXED_XIP_FLASH_IO3_IN
+    assign gpio0_fn_out[41] = xip_flash_cs_n;     // FN_FIXED_XIP_FLASH_CS_N
+    assign gpio0_fn_oe[41] = 1'h0;                // FN_FIXED_XIP_FLASH_CS_N (fn_oe bit unused)
+    assign gpio0_fn_out[42] = xip_flash_sck;      // FN_FIXED_XIP_FLASH_SCK
+    assign gpio0_fn_oe[42] = 1'h0;                // FN_FIXED_XIP_FLASH_SCK (fn_oe bit unused)
+    assign gpio0_fn_out[43] = xip_flash_io0_out;  // FN_FIXED_XIP_FLASH_IO0_OUT
+    assign gpio0_fn_oe[43] = xip_flash_io0_oe;    // FN_FIXED_XIP_FLASH_IO0_OUT enable
+    assign xip_flash_io0_in = gpio0_fn_in[17];    // FN_FIXED_XIP_FLASH_IO0_IN
+    assign gpio0_fn_out[44] = xip_flash_io1_out;  // FN_FIXED_XIP_FLASH_IO1_OUT
+    assign gpio0_fn_oe[44] = xip_flash_io1_oe;    // FN_FIXED_XIP_FLASH_IO1_OUT enable
+    assign xip_flash_io1_in = gpio0_fn_in[18];    // FN_FIXED_XIP_FLASH_IO1_IN
 
     // Port defaults: the inputs nothing else drives
     assign core0_clk_always_on = clk_clk;  // clock_in
@@ -1835,28 +1808,6 @@ module rxpsm32 (
         .mb_rd_idx(psml0_mb_rd_idx),
         .mb_rd_data(psml0_mb_rd_data)
     );
-    psm_padx psmx0 (
-        .clk(clk_clk),
-        .rst_n(rst_n_system),
-        .paddr(s_psmx0_paddr),
-        .psel(s_psmx0_psel),
-        .penable(s_psmx0_penable),
-        .pwrite(s_psmx0_pwrite),
-        .pwdata(s_psmx0_pwdata),
-        .pstrb(s_psmx0_pstrb),
-        .prdata(s_psmx0_prdata),
-        .pready(s_psmx0_pready),
-        .pslverr(s_psmx0_pslverr),
-        .psml_ch_out(psmx0_psml_ch_out),
-        .psml_ch_oe(psmx0_psml_ch_oe),
-        .trip_out(psmx0_trip_out),
-        .psme_pin_out(psmx0_psme_pin_out),
-        .psme_pin_oe(psmx0_psme_pin_oe),
-        .psme_pin_in(psmx0_psme_pin_in),
-        .pad_sync(psmx0_pad_sync),
-        .pad_out(psmx0_pad_out),
-        .pad_oe(psmx0_pad_oe)
-    );
     psm_shr psmshr0 (
         .clk(clk_clk),
         .rst_n(rst_n_psmshr0),
@@ -2370,15 +2321,6 @@ module rxpsm32 (
         .s_mlacc0_prdata(s_mlacc0_prdata),
         .s_mlacc0_pready(s_mlacc0_pready),
         .s_mlacc0_pslverr(s_mlacc0_pslverr),
-        .s_psmx0_paddr(s_psmx0_paddr),
-        .s_psmx0_psel(s_psmx0_psel),
-        .s_psmx0_penable(s_psmx0_penable),
-        .s_psmx0_pwrite(s_psmx0_pwrite),
-        .s_psmx0_pwdata(s_psmx0_pwdata),
-        .s_psmx0_pstrb(s_psmx0_pstrb),
-        .s_psmx0_prdata(s_psmx0_prdata),
-        .s_psmx0_pready(s_psmx0_pready),
-        .s_psmx0_pslverr(s_psmx0_pslverr),
         .s_sio0_c0_haddr(s_sio0_c0_haddr),
         .s_sio0_c0_hwrite(s_sio0_c0_hwrite),
         .s_sio0_c0_htrans(s_sio0_c0_htrans),

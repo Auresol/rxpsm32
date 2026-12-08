@@ -121,18 +121,7 @@ module periph (
     output wire [3:0] s_mlacc0_pstrb,
     input  wire [31:0] s_mlacc0_prdata,
     input  wire s_mlacc0_pready,
-    input  wire s_mlacc0_pslverr,
-
-    // slave psmx0 (psm_padx) 0x4006C000 + 0x4000
-    output wire [31:0] s_psmx0_paddr,
-    output wire s_psmx0_psel,
-    output wire s_psmx0_penable,
-    output wire s_psmx0_pwrite,
-    output wire [31:0] s_psmx0_pwdata,
-    output wire [3:0] s_psmx0_pstrb,
-    input  wire [31:0] s_psmx0_prdata,
-    input  wire s_psmx0_pready,
-    input  wire s_psmx0_pslverr
+    input  wire s_mlacc0_pslverr
 );
 // hw-proj: GENERATE HEADER END
 
@@ -144,13 +133,13 @@ module periph (
     reg  [2:0]  size_r;       // captured transfer size
     reg  [31:0] wdata_r;      // captured write data
     reg  [31:0] rdata_r;      // captured read data
-    reg  [10:0] hit_r;        // captured select: the slave the transfer goes to
+    reg  [9:0]  hit_r;        // captured select: the slave the transfer goes to
     reg         wdata_st_r;   // state WDATA: the write data is being captured
     reg         setup_r;      // state SETUP: psel, penable low
     reg         access_r;     // state ACCESS: psel, penable high
     reg         err1_r;       // state ERR1: first cycle of the error answer
     reg         err2_r;       // state ERR2: second cycle of the error answer
-    wire [10:0] hit;          // the address on the AHB side is in the window of each slave
+    wire [9:0]  hit;          // the address on the AHB side is in the window of each slave
     wire        miss;         // the address is in the window of no slave
     wire        start;        // an address phase is accepted this cycle
     wire        ready;        // the AHB side is ready: hready
@@ -170,7 +159,6 @@ module periph (
     assign hit[7] = (m_main_crossbar_haddr[31:14] == 18'h10018);  // adc0 (adc) 0x40060000 + 0x4000
     assign hit[8] = (m_main_crossbar_haddr[31:14] == 18'h10019);  // xip_ctrl0 (xip_ctrl) 0x40064000 + 0x4000
     assign hit[9] = (m_main_crossbar_haddr[31:14] == 18'h1001A);  // mlacc0 (mlacc) 0x40068000 + 0x4000
-    assign hit[10] = (m_main_crossbar_haddr[31:14] == 18'h1001B);  // psmx0 (psm_padx) 0x4006C000 + 0x4000
     assign miss = ~|hit;
     assign start = ready & m_main_crossbar_htrans[1];
 
@@ -180,7 +168,7 @@ module periph (
             addr_r <= 32'b0;
             write_r <= 1'b0;
             size_r <= 3'b0;
-            hit_r <= 11'b0;
+            hit_r <= 10'b0;
             wdata_r <= 32'b0;
             rdata_r <= 32'b0;
         end else begin
@@ -222,8 +210,7 @@ module periph (
         ({32{hit_r[6]}} & s_sysinfo0_prdata) |
         ({32{hit_r[7]}} & s_adc0_prdata) |
         ({32{hit_r[8]}} & s_xip_ctrl0_prdata) |
-        ({32{hit_r[9]}} & s_mlacc0_prdata) |
-        ({32{hit_r[10]}} & s_psmx0_prdata);
+        ({32{hit_r[9]}} & s_mlacc0_prdata);
     assign sel_pready = (hit_r[0] & s_gpio0_pready) |
         (hit_r[1] & s_uart0_pready) |
         (hit_r[2] & s_spi0_pready) |
@@ -233,8 +220,7 @@ module periph (
         (hit_r[6] & s_sysinfo0_pready) |
         (hit_r[7] & s_adc0_pready) |
         (hit_r[8] & s_xip_ctrl0_pready) |
-        (hit_r[9] & s_mlacc0_pready) |
-        (hit_r[10] & s_psmx0_pready);
+        (hit_r[9] & s_mlacc0_pready);
     assign sel_pslverr = (hit_r[0] & s_gpio0_pslverr) |
         (hit_r[1] & s_uart0_pslverr) |
         (hit_r[2] & s_spi0_pslverr) |
@@ -244,8 +230,7 @@ module periph (
         (hit_r[6] & s_sysinfo0_pslverr) |
         (hit_r[7] & s_adc0_pslverr) |
         (hit_r[8] & s_xip_ctrl0_pslverr) |
-        (hit_r[9] & s_mlacc0_pslverr) |
-        (hit_r[10] & s_psmx0_pslverr);
+        (hit_r[9] & s_mlacc0_pslverr);
 
     // AHB answer: hready, hresp, hrdata
     assign ready = ~|{wdata_st_r, setup_r, access_r, err1_r};
@@ -336,14 +321,6 @@ module periph (
     assign s_mlacc0_pwrite  = write_r;
     assign s_mlacc0_pwdata  = wdata_r;
     assign s_mlacc0_pstrb   = strb;
-
-    // slave psmx0
-    assign s_psmx0_paddr   = addr_r;
-    assign s_psmx0_psel    = hit_r[10] & (setup_r | access_r);
-    assign s_psmx0_penable = hit_r[10] & access_r;
-    assign s_psmx0_pwrite  = write_r;
-    assign s_psmx0_pwdata  = wdata_r;
-    assign s_psmx0_pstrb   = strb;
 
     // AHB signals nothing here reads, read on purpose
     wire _unused = &{1'b0, m_main_crossbar_htrans[0]};
