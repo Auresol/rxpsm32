@@ -14,12 +14,18 @@ jumper. The embedded ADC includes the delay-cell contact ECO below. The watchdog
 after this RTL revision.
 
 - GDS: `gds/openframe_project_wrapper.gds` (raw GDS stored in Git LFS). SHA-256:
-  `65d5dc7cf0553050f8b40a7dcc0009daf8a5a44513b31d8536cb55e7fa43541c`.
+  `893fa90e2aa9eb2f93dec665cdd32bddb82387616aba6b9ebefa45f6e83b6f6e`. Edits after
+  `65d5dc7cf0553050f8b40a7dcc0009daf8a5a44513b31d8536cb55e7fa43541c`: the rc_osc `avss` via move and 10 duplicate
+  power-rail labels (commit 1f8bca4, `05677d116aadbacb36decba60785fdbf9b6d8286ed815d32498fafdfb2bbf1c4`), then
+  15 power-pin labels removed from unconnected pad stubs (ChipFoundry LVS `_uq` nodes), so the ADC ground pad
+  extracts as plain `vssd2`; labels only (rp2040-clone `drc-workaround/patch_v11_power_labels.py`).
 - Powered netlist: `verilog/gl/openframe_project_wrapper.v`. SHA-256:
   `994981aaef4c70c8e31ecf1627fb0038d3dbed7d7f96f4c032d30535be64bd32`.
-- LVS and OEB config: `lvs/openframe_project_wrapper/lvs_config.json`. It uses
-  SRAM22 pin-only models to check top-level connections. Upstream SRAM22 transistor
-  netlists are in `spi/lvs/`.
+- LVS and OEB config: `lvs/openframe_project_wrapper/lvs_config.json`. It isolates the ADC substrate
+  (`EXTRACT_CREATE_SUBCUT`), compares the analog macros against `spi/lvs/sky130_ef_ip__rc_osc_16M.spice`
+  (upstream schematic netlist) and `spi/lvs/adc_top.spice` (re-extracted from `gds/adc_top.gds` with
+  cf-precheck's Magic 8.3.471), and uses SRAM22 pin-only models to check top-level connections. Upstream
+  SRAM22 transistor netlists are in `spi/lvs/`.
 - The GDS includes the ADC and oscillator power-landing repairs. The oscillator
   ground strap and five vias were aligned to the 5 nm manufacturing grid.
   ChipFoundry targeted BEOL returned zero markers across six windows. The oscillator
@@ -69,9 +75,10 @@ GDS identified above and the same powered netlist.
 
 **Items for ChipFoundry review**
 
-- **LVS:** Confirm the intended ADC ground connection and treatment of the remaining wrapper pin
-  discrepancies. The run reports `adc_top/VSS` on `vssd1` in the extracted layout and `vssd2` in the
-  source. The unused `mask_rev[31:0]` inputs matched by name.
+- **LVS:** The ADC ground merge (`adc_top/VSS` on `vssd1`) was the shared substrate and is fixed by the
+  subcut; the `_uq` pin nodes are fixed by the label removal. Remaining: the SRAM22 black boxes (pin-only
+  models) and the GPIO tie-off pins that netgen pairs only after the SRAM nets resolve. The unused
+  `mask_rev[31:0]` inputs matched by name.
 - **SRAM22:** The FEOL markers are all internal licon spacing findings (`MR_licon.SP.8` and `MR_licon.SP.6`).
   The OpenRAM check separately flags the SRAM22 macros. We are requesting review of the internal
   findings and macro acceptance. The chip-to-SRAM connections remain in scope for review.
