@@ -43,7 +43,8 @@ module psm_shreg #(
     parameter int OWNER_EN = 1,
     parameter int IRQ_EN   = 0,
     parameter int DREQ_EN  = 0,
-    parameter int NEV      = 0        // EVSRC lines (0: none; base 4)
+    parameter int NEV      = 0,       // EVSRC lines (0: none; base 4)
+    parameter int ADC_BOX  = 8       // Optional fixed owner 9; 8 leaves all owners programmable
 ) (
     input  wire            clk,
     input  wire            rst_n,
@@ -146,7 +147,12 @@ module psm_shreg #(
         end else if (reg_addr[11:6] == A_OWNER[11:6]) begin       // 0x040 .. 0x07C  OWNER k
             if (b_k < N4) begin
                 if (OWNER_EN != 0) reg_rdata = {28'h0, owner[b_k[IW-1:0]]};
-                b_owner_we = reg_we;
+                if (OWNER_EN != 0 && int'(b_k) == ADC_BOX) begin
+                    reg_refuse = 1'b1;
+                    reg_err = reg_we;
+                end else begin
+                    b_owner_we = reg_we;
+                end
             end else begin
                 reg_refuse = 1'b1;                                  // no such word
                 reg_err    = reg_we;
@@ -256,7 +262,7 @@ module psm_shreg #(
             always_ff @(posedge clk or negedge rst_n) begin
                 if (!rst_n) begin
                     for (int k = 0; k < N; k++)
-                        owner[k] <= OWN_NONE;
+                        owner[k] <= (k == ADC_BOX) ? 4'd9 : OWN_NONE;
                 end else if (b_owner_we) begin
                     owner[b_k[IW-1:0]] <= reg_wdata[3:0];
                 end

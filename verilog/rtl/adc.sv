@@ -49,7 +49,7 @@ module adc #(
     // Mailbox
     output wire mb_wr,  // one-clock pulse, registered: write mb_word into mailbox box mb_idx (MBOX.EN and a result taken)
     output wire [2:0] mb_idx,  // MBOX.WORD
-    output wire [31:0] mb_word,  // {8'h00, 8'h00, the 16-bit result}: bits 23:0 are a box value for mlacc0 (BOXk_COND), TAG 0
+    output wire [31:0] mb_word,  // Zero-extended ADC sample mirrored into the ADC mailbox word
 
     // DMA request
     output wire adc_dreq,  // the result FIFO is not empty (req-adc-4)
@@ -123,7 +123,6 @@ module adc #(
     wire        mis_overrun;         // MIS.OVERRUN [1:1] ro, drive it in your logic
     wire        mis_timeout;         // MIS.TIMEOUT [2:2] ro, drive it in your logic
     wire        mbox_en;             // MBOX.EN [0:0] rw
-    wire [2:0]  mbox_word;           // MBOX.WORD [6:4] rw
 
     // Field flops
     reg         reg_ctrl_en;
@@ -140,7 +139,6 @@ module adc #(
     reg         reg_imsc_overrun;
     reg         reg_imsc_timeout;
     reg         reg_mbox_en;
-    reg  [2:0]  reg_mbox_word;
 
     // FIFOs (adr/fifo/): read fifo_<name>_full, _empty, _level and _threshold in your logic, drive the ends no field claims
     wire        fifo_result_push;       // FIFO result push, drive it in your logic: a push while full is ignored
@@ -215,7 +213,6 @@ module adc #(
             reg_imsc_overrun <= 1'b0;
             reg_imsc_timeout <= 1'b0;
             reg_mbox_en <= 1'b0;
-            reg_mbox_word <= 3'h0;
         end else begin
             if (wen_ctrl_any) reg_ctrl_en <= (bus_op == 2'd0) ? bus_wdata[0:0] :
                                              (bus_op == 2'd1) ? reg_ctrl_en ^ bus_wdata[0:0] :
@@ -261,10 +258,6 @@ module adc #(
                                          (bus_op == 2'd1) ? reg_mbox_en ^ bus_wdata[0:0] :
                                          (bus_op == 2'd2) ? reg_mbox_en | bus_wdata[0:0] :
                                                             reg_mbox_en & ~bus_wdata[0:0];
-            if (wen_mbox) reg_mbox_word <= (bus_op == 2'd0) ? bus_wdata[6:4] :
-                                           (bus_op == 2'd1) ? reg_mbox_word ^ bus_wdata[6:4] :
-                                           (bus_op == 2'd2) ? reg_mbox_word | bus_wdata[6:4] :
-                                                              reg_mbox_word & ~bus_wdata[6:4];
         end
     end
 
@@ -296,7 +289,6 @@ module adc #(
     assign imsc_overrun = reg_imsc_overrun;
     assign imsc_timeout = reg_imsc_timeout;
     assign mbox_en = reg_mbox_en;
-    assign mbox_word = reg_mbox_word;
 
     assign mac_cfg1 = cfg1_value;   // CFG1.VALUE passes through to port mac_cfg1
     assign mac_cfg2 = cfg2_value;   // CFG2.VALUE passes through to port mac_cfg2
@@ -379,7 +371,7 @@ module adc #(
                 end
                 12'h028: begin
                     bus_rdata[0:0] = mbox_en;
-                    bus_rdata[6:4] = mbox_word;
+                    bus_rdata[6:4] = 3'h4;   // MBOX.WORD const
                 end
                 default: ;
             endcase
@@ -656,7 +648,7 @@ wire _unused_wen = &{1'b0, wen_ctrl, wen_status};
         end
     end
     assign mb_wr   = mb_wr_q;
-    assign mb_idx  = mbox_word;
+    assign mb_idx  = 3'd4;
     assign mb_word = {16'h0000, mb_val_q};
 
     assign status_busy      = busy;

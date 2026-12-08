@@ -8,7 +8,7 @@
 set_units -time ns -capacitance pF
 
 # Clocks: one per source that enters on a frame port, named after the source
-create_clock -name clk_pin -period 50.000 [get_ports {gpio_in[38]}]
+create_clock -name clk_pin -period 20.000 [get_ports {gpio_in[38]}]
 create_clock -name tck_pin -period 100.000 [get_ports {gpio_in[32]}]
 # source rosc (rc) enters on no port of the frame wrapper: its clock is not created here
 

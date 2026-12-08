@@ -1,4 +1,3 @@
-// hw-proj: generated copy for version psm-e-v2-fanout-periph-plus: header and zone from the version, body from the base; edits are lost on the next gen. To own it: copy version/base/doc/dma.yaml into version/psm-e-v2-fanout-periph-plus/doc/ and delete this line
 // dma.sv — 8-channel DMA controller, the RTL of spec/module/dma.adoc (req-dma-1 .. req-dma-19).
 //
 // A channel is a stream definition, not a buffer: READ_BASE / WRITE_BASE / COUNT are what firmware writes,
@@ -56,7 +55,7 @@ module dma #(
     input  wire m_hresp,
 
     // Requests
-    input  wire [24:0] dreq,  // the chip's request lines, bit N = line N of the selector group dreq (bit 0 never set)
+    input  wire [23:0] dreq,  // the chip's request lines, bit N = line N of the selector group dreq (bit 0 never set)
 
     // Interrupt
     output wire [7:0] dma_irq,  // one line per channel: the OR of that channel's MIS

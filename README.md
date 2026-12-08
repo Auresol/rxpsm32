@@ -5,22 +5,28 @@ and an execute-in-place interface for external SPI flash. It targets SkyWater sk
 OpenFrame harness (`openframe_project_wrapper`). This repository contains the shuttle layout, the powered
 gate-level netlist, the hard macros and the LVS configuration.
 
-This is the submission design (branches `main` and `v1.1`). Branch `base-vara` holds the previous design (Base VarA).
+This branch is **v1.2**, a replacement candidate for the chipIgnite window (2026-12-09). `main` and `v1.1` hold the
+submitted design; branch `base-vara` holds Base VarA.
 
 ## Design
 
 - Two Hazard3 RISC-V cores, 64 KiB of SRAM (eight SRAM22 2048x32 macros) and an SRAM22 1024x32 XIP cache for
   external SPI flash.
-- Programmable state machines (PSM-L and PSM-E v2) with the `psmx0` pad crossbar: any PSM pin on any routable pad.
-- Peripherals including two UARTs, two SPI controllers and an I2C controller, a 12-bit SAR ADC and a 16 MHz RC
-  oscillator.
+- Programmable state machines **PSM-L v2** (four 32-bit state machines with input capture: 32 capture lanes, each on any
+  pad) and **PSM-E v2**, with the `psmx0` pad crossbar: any PSM output on any routable pad, any pad on any input lane.
+- A field-oriented-control accelerator (`foc0`).
+- Peripherals: one UART, one SPI controller (no I2C, no second UART/SPI: those are in `v1.1`), a 12-bit SAR ADC and a
+  16 MHz RC oscillator.
+- Flash image header: the RX32V1 format (`sysinfo.BOOT_FORMAT` = 1); images built for `v1.1` (legacy header) do not boot.
+- Source: rp2040-clone chip version `v1-1` (branch `v1-1-tests`, commit 3f868c0b); `verilog/rtl` holds the 97
+  synthesized sources of this layout, `signoff/constraints/asic.sdc` its constraints.
 
 ## Files
 
 | Path | What | SHA-256 |
 |---|---|---|
-| `gds/openframe_project_wrapper.gds` | wrapper layout (raw GDS, Git LFS) | `82e34f523980cffa9f139685d4320fe5eb965eabc6eb35774b1b979bfc565fb3` |
-| `verilog/gl/openframe_project_wrapper.v` | powered gate-level netlist (Git LFS) | `3efab992f953d6d035240cfd36b5cf627c8160061b72d442c84cec2dc1b2e5f0` |
+| `gds/openframe_project_wrapper.gds` | wrapper layout (raw GDS, Git LFS) | `b83dbbffffd2047957e81f6a682c6341ac27dcbdd120fa0472c00b7e132c42e3` |
+| `verilog/gl/openframe_project_wrapper.v` | powered gate-level netlist (Git LFS) | `f1cac4483bfbbba3e500546515978f30f17901bd4896ecddda60a832dfc9fafc` |
 | `lvs/openframe_project_wrapper/lvs_config.json` | LVS and OEB configuration | |
 | `.cf/project.json` | ChipFoundry project file (type openframe) | |
 
@@ -33,13 +39,33 @@ schematic). The SRAM22 macros are compared as black boxes through port-only mode
 ## Clock and timing
 
 The chip boots from the external clock pin (`clk_pin`, GPIO 38) at divide by 1 (`CLK_CLK_DIV` resets to 1 for the pin
-and to 2 for the RC oscillator).
+and to 2 for the RC oscillator). Post-route STA on this layout at a 20 MHz internal clock (50 ns):
 
-- **10 MHz `clk_pin`:** setup timing is met at every corner (slow corner +12.5 ns).
-- **20 MHz `clk_pin`:** only typical and fast silicon meet setup (slow corner -13.9 ns on the PSM-E fetch path and the
-  `rcc_ff2` power-up release; typical +0.22 ns on that release).
-- The reported hold failures are the `gpio_in[38]` clock-pad synchroniser and the clock-out counter, both SDC
-  artefacts.
+| Corner | Setup |
+|---|---|
+| slow (max_ss, 100 C, 1.6 V) | -11.3 ns; about 13-14 MHz is met (sweep: +4.0 ns at 12.5 MHz) |
+| typical (max_tt) | about 0 to +1.8 ns: 20 MHz with little margin |
+| fast (min_ff) | +11.7 ns |
+
+Slow-corner limits, all from four sources: the PSM-L v2 bus refusal (`bus_refused`, a compare per program word), the
+`rcc_ff2` power-up reset release (unbuffered, half cycle), the PSM-E fetch path (mostly its debug readback) and the XIP
+cache lookup into the cores. At typical only the `rcc_ff2` release is within 5 ns. For a safe power-up on slow silicon,
+start from the RC oscillator (strap) or a clock at or below 12.5 MHz, then switch to the 20 MHz pin. The reported hold
+failures are the `gpio_in[38]` clock-pad synchroniser and the clock-out counter (SDC artefacts).
+
+## Layout notes (v1.2)
+
+- Router-clean (0 detailed-route markers). Antenna: the 37 `adc_top` inputs were checked with the ADC's gate and
+  diffusion areas added (its LEF has none, rp2040-clone BUG-0362) and repaired with diodes; 3 small violations remain
+  (`xbar.pc_sba0_mem_hwdata[26]` met3 1.25x, `net10382` met3 1.36x, `net338` into an SRAM `addr[4]` met1 2.4x).
+- Hand edits after routing (all CF BEOL-clean in a clipped window): scripted met1/met2/met3 jumpers on 4 antenna cuts; one
+  local rip-up/reroute window (2478-2502, 1520-1543 um); after streamout: the ADC delay-cell `MR_licon.SP.6` contact
+  fix, 25 power-pin labels removed from unconnected pad stubs, and the BUG-0361 met3 rectangle joining two SRAM22 `vss`
+  landing pads (1449.140-1450.855, 2087.650-2088.285 um).
+- LibreLane's Magic/KLayout XOR reports 18 differences, all at the `osc0` `vssd1` strap ends (3016, 2135) and
+  (3101, 2135): the strap is 3 nm off grid in the routed DEF and the two streamers round it differently. The Magic GDS here
+  is on grid there and CF BEOL-clean.
+- Not yet run on this hash: the full ChipFoundry precheck (FEOL, BEOL, LVS, OEB, XOR).
 
 ## SRAM22 FEOL markers (ChipFoundry precheck 1.4.0)
 

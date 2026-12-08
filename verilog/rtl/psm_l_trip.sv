@@ -38,7 +38,7 @@ module psm_l_trip (
     input  wire [1:0]  trip_pol,     // 1 = active low pad
     input  wire [1:0]  async_en,     // asynchronous forcing path enabled
     input  wire [15:0] filter_n,     // [8k+7:8k]: pulses shorter than N clocks ignored (0 = no filter)
-    input  wire [47:0] trip_mask,    // [24k+23:24k]: channels forced by trip k (TRIPk_MASK)
+    input  wire [63:0] trip_mask,    // [32k+31:32k]: channels forced by trip k (TRIPk_MASK)
 
     // Block-wide sources (set BOTH latches)
     input  wire        src_sw,       // software inhibit bit (level)
@@ -60,8 +60,8 @@ module psm_l_trip (
     output wire        rearm_refused,// pulse: a rearm request was refused
     output wire [1:0]  src_active,   // combinational: a level source of latch k is active (rearm refused)
     output wire [1:0]  trip_filt,    // filtered (conditioned) trip levels, active high
-    output wire [23:0] force_sync,   // channels forced to their safe state by the latches
-    output wire [23:0] force_async   // ASYNC PATH: combinational from trip_in (see below)
+    output wire [31:0] force_sync,   // channels forced to their safe state by the latches
+    output wire [31:0] force_async   // ASYNC PATH: combinational from trip_in (see below)
 );
 
     // -----------------------------------------------------------------------
@@ -206,8 +206,8 @@ module psm_l_trip (
     // only, it forces its mask.
     wire [1:0] blk_cause = { |cause_q[1][7:1], |cause_q[0][7:1] };
     assign force_sync =
-          ({24{latch_q[0]}} & (trip_mask[23:0]  | {24{blk_cause[0]}}))
-        | ({24{latch_q[1]}} & (trip_mask[47:24] | {24{blk_cause[1]}}));
+          ({32{latch_q[0]}} & (trip_mask[31:0]  | {32{blk_cause[0]}}))
+        | ({32{latch_q[1]}} & (trip_mask[63:32] | {32{blk_cause[1]}}));
 
     // -----------------------------------------------------------------------
     // *** ASYNCHRONOUS TRIP PATH (combinational, no clock) ***
@@ -219,9 +219,9 @@ module psm_l_trip (
     // path above still sets the latch, which then holds the outputs.
     // The clock-lost hold forces every channel the same way (BUG-0267): it is set without clk.
     assign force_async =
-          {24{lost_hold}}
-        | ({24{async_en[0] & trip_en[0] & (trip_in[0] ^ trip_pol[0])}} & trip_mask[23:0])
-        | ({24{async_en[1] & trip_en[1] & (trip_in[1] ^ trip_pol[1])}} & trip_mask[47:24]);
+          {32{lost_hold}}
+        | ({32{async_en[0] & trip_en[0] & (trip_in[0] ^ trip_pol[0])}} & trip_mask[31:0])
+        | ({32{async_en[1] & trip_en[1] & (trip_in[1] ^ trip_pol[1])}} & trip_mask[63:32]);
 
 endmodule
 

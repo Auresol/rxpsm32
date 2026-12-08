@@ -35,17 +35,6 @@ module periph (
     input  wire s_uart0_pready,
     input  wire s_uart0_pslverr,
 
-    // slave uart1 (uart) 0x40038000 + 0x4000
-    output wire [31:0] s_uart1_paddr,
-    output wire s_uart1_psel,
-    output wire s_uart1_penable,
-    output wire s_uart1_pwrite,
-    output wire [31:0] s_uart1_pwdata,
-    output wire [3:0] s_uart1_pstrb,
-    input  wire [31:0] s_uart1_prdata,
-    input  wire s_uart1_pready,
-    input  wire s_uart1_pslverr,
-
     // slave spi0 (spi) 0x4003C000 + 0x4000
     output wire [31:0] s_spi0_paddr,
     output wire s_spi0_psel,
@@ -56,28 +45,6 @@ module periph (
     input  wire [31:0] s_spi0_prdata,
     input  wire s_spi0_pready,
     input  wire s_spi0_pslverr,
-
-    // slave spi1 (spi) 0x40040000 + 0x4000
-    output wire [31:0] s_spi1_paddr,
-    output wire s_spi1_psel,
-    output wire s_spi1_penable,
-    output wire s_spi1_pwrite,
-    output wire [31:0] s_spi1_pwdata,
-    output wire [3:0] s_spi1_pstrb,
-    input  wire [31:0] s_spi1_prdata,
-    input  wire s_spi1_pready,
-    input  wire s_spi1_pslverr,
-
-    // slave i2c0 (i2c) 0x40044000 + 0x4000
-    output wire [31:0] s_i2c0_paddr,
-    output wire s_i2c0_psel,
-    output wire s_i2c0_penable,
-    output wire s_i2c0_pwrite,
-    output wire [31:0] s_i2c0_pwdata,
-    output wire [3:0] s_i2c0_pstrb,
-    input  wire [31:0] s_i2c0_prdata,
-    input  wire s_i2c0_pready,
-    input  wire s_i2c0_pslverr,
 
     // slave timer0 (timer) 0x40050000 + 0x4000
     output wire [31:0] s_timer0_paddr,
@@ -165,7 +132,18 @@ module periph (
     output wire [3:0] s_psmx0_pstrb,
     input  wire [31:0] s_psmx0_prdata,
     input  wire s_psmx0_pready,
-    input  wire s_psmx0_pslverr
+    input  wire s_psmx0_pslverr,
+
+    // slave foc0 (foc_accel) 0x40070000 + 0x4000
+    output wire [31:0] s_foc0_paddr,
+    output wire s_foc0_psel,
+    output wire s_foc0_penable,
+    output wire s_foc0_pwrite,
+    output wire [31:0] s_foc0_pwdata,
+    output wire [3:0] s_foc0_pstrb,
+    input  wire [31:0] s_foc0_prdata,
+    input  wire s_foc0_pready,
+    input  wire s_foc0_pslverr
 );
 // hw-proj: GENERATE HEADER END
 
@@ -177,13 +155,13 @@ module periph (
     reg  [2:0]  size_r;       // captured transfer size
     reg  [31:0] wdata_r;      // captured write data
     reg  [31:0] rdata_r;      // captured read data
-    reg  [13:0] hit_r;        // captured select: the slave the transfer goes to
+    reg  [11:0] hit_r;        // captured select: the slave the transfer goes to
     reg         wdata_st_r;   // state WDATA: the write data is being captured
     reg         setup_r;      // state SETUP: psel, penable low
     reg         access_r;     // state ACCESS: psel, penable high
     reg         err1_r;       // state ERR1: first cycle of the error answer
     reg         err2_r;       // state ERR2: second cycle of the error answer
-    wire [13:0] hit;          // the address on the AHB side is in the window of each slave
+    wire [11:0] hit;          // the address on the AHB side is in the window of each slave
     wire        miss;         // the address is in the window of no slave
     wire        start;        // an address phase is accepted this cycle
     wire        ready;        // the AHB side is ready: hready
@@ -195,18 +173,16 @@ module periph (
     // Select: which slave the address belongs to
     assign hit[0] = (m_main_crossbar_haddr[31:16] == 16'h4000);  // gpio0 (gpio) 0x40000000 + 0x10000
     assign hit[1] = (m_main_crossbar_haddr[31:14] == 18'h1000D);  // uart0 (uart) 0x40034000 + 0x4000
-    assign hit[2] = (m_main_crossbar_haddr[31:14] == 18'h1000E);  // uart1 (uart) 0x40038000 + 0x4000
-    assign hit[3] = (m_main_crossbar_haddr[31:14] == 18'h1000F);  // spi0 (spi) 0x4003C000 + 0x4000
-    assign hit[4] = (m_main_crossbar_haddr[31:14] == 18'h10010);  // spi1 (spi) 0x40040000 + 0x4000
-    assign hit[5] = (m_main_crossbar_haddr[31:14] == 18'h10011);  // i2c0 (i2c) 0x40044000 + 0x4000
-    assign hit[6] = (m_main_crossbar_haddr[31:14] == 18'h10014);  // timer0 (timer) 0x40050000 + 0x4000
-    assign hit[7] = (m_main_crossbar_haddr[31:14] == 18'h10015);  // rcc0 (reset_clock_controller) 0x40054000 + 0x4000
-    assign hit[8] = (m_main_crossbar_haddr[31:14] == 18'h10016);  // watchdog0 (watchdog) 0x40058000 + 0x4000
-    assign hit[9] = (m_main_crossbar_haddr[31:14] == 18'h10017);  // sysinfo0 (sysinfo) 0x4005C000 + 0x4000
-    assign hit[10] = (m_main_crossbar_haddr[31:14] == 18'h10018);  // adc0 (adc) 0x40060000 + 0x4000
-    assign hit[11] = (m_main_crossbar_haddr[31:14] == 18'h10019);  // xip_ctrl0 (xip_ctrl) 0x40064000 + 0x4000
-    assign hit[12] = (m_main_crossbar_haddr[31:14] == 18'h1001A);  // mlacc0 (mlacc) 0x40068000 + 0x4000
-    assign hit[13] = (m_main_crossbar_haddr[31:14] == 18'h1001B);  // psmx0 (psm_padx) 0x4006C000 + 0x4000
+    assign hit[2] = (m_main_crossbar_haddr[31:14] == 18'h1000F);  // spi0 (spi) 0x4003C000 + 0x4000
+    assign hit[3] = (m_main_crossbar_haddr[31:14] == 18'h10014);  // timer0 (timer) 0x40050000 + 0x4000
+    assign hit[4] = (m_main_crossbar_haddr[31:14] == 18'h10015);  // rcc0 (reset_clock_controller) 0x40054000 + 0x4000
+    assign hit[5] = (m_main_crossbar_haddr[31:14] == 18'h10016);  // watchdog0 (watchdog) 0x40058000 + 0x4000
+    assign hit[6] = (m_main_crossbar_haddr[31:14] == 18'h10017);  // sysinfo0 (sysinfo) 0x4005C000 + 0x4000
+    assign hit[7] = (m_main_crossbar_haddr[31:14] == 18'h10018);  // adc0 (adc) 0x40060000 + 0x4000
+    assign hit[8] = (m_main_crossbar_haddr[31:14] == 18'h10019);  // xip_ctrl0 (xip_ctrl) 0x40064000 + 0x4000
+    assign hit[9] = (m_main_crossbar_haddr[31:14] == 18'h1001A);  // mlacc0 (mlacc) 0x40068000 + 0x4000
+    assign hit[10] = (m_main_crossbar_haddr[31:14] == 18'h1001B);  // psmx0 (psm_padx) 0x4006C000 + 0x4000
+    assign hit[11] = (m_main_crossbar_haddr[31:14] == 18'h1001C);  // foc0 (foc_accel) 0x40070000 + 0x4000
     assign miss = ~|hit;
     assign start = ready & m_main_crossbar_htrans[1];
 
@@ -216,7 +192,7 @@ module periph (
             addr_r <= 32'b0;
             write_r <= 1'b0;
             size_r <= 3'b0;
-            hit_r <= 14'b0;
+            hit_r <= 12'b0;
             wdata_r <= 32'b0;
             rdata_r <= 32'b0;
         end else begin
@@ -251,46 +227,40 @@ module periph (
     // Return multiplexer: the answer of the selected slave
     assign sel_prdata = ({32{hit_r[0]}} & s_gpio0_prdata) |
         ({32{hit_r[1]}} & s_uart0_prdata) |
-        ({32{hit_r[2]}} & s_uart1_prdata) |
-        ({32{hit_r[3]}} & s_spi0_prdata) |
-        ({32{hit_r[4]}} & s_spi1_prdata) |
-        ({32{hit_r[5]}} & s_i2c0_prdata) |
-        ({32{hit_r[6]}} & s_timer0_prdata) |
-        ({32{hit_r[7]}} & s_rcc0_prdata) |
-        ({32{hit_r[8]}} & s_watchdog0_prdata) |
-        ({32{hit_r[9]}} & s_sysinfo0_prdata) |
-        ({32{hit_r[10]}} & s_adc0_prdata) |
-        ({32{hit_r[11]}} & s_xip_ctrl0_prdata) |
-        ({32{hit_r[12]}} & s_mlacc0_prdata) |
-        ({32{hit_r[13]}} & s_psmx0_prdata);
+        ({32{hit_r[2]}} & s_spi0_prdata) |
+        ({32{hit_r[3]}} & s_timer0_prdata) |
+        ({32{hit_r[4]}} & s_rcc0_prdata) |
+        ({32{hit_r[5]}} & s_watchdog0_prdata) |
+        ({32{hit_r[6]}} & s_sysinfo0_prdata) |
+        ({32{hit_r[7]}} & s_adc0_prdata) |
+        ({32{hit_r[8]}} & s_xip_ctrl0_prdata) |
+        ({32{hit_r[9]}} & s_mlacc0_prdata) |
+        ({32{hit_r[10]}} & s_psmx0_prdata) |
+        ({32{hit_r[11]}} & s_foc0_prdata);
     assign sel_pready = (hit_r[0] & s_gpio0_pready) |
         (hit_r[1] & s_uart0_pready) |
-        (hit_r[2] & s_uart1_pready) |
-        (hit_r[3] & s_spi0_pready) |
-        (hit_r[4] & s_spi1_pready) |
-        (hit_r[5] & s_i2c0_pready) |
-        (hit_r[6] & s_timer0_pready) |
-        (hit_r[7] & s_rcc0_pready) |
-        (hit_r[8] & s_watchdog0_pready) |
-        (hit_r[9] & s_sysinfo0_pready) |
-        (hit_r[10] & s_adc0_pready) |
-        (hit_r[11] & s_xip_ctrl0_pready) |
-        (hit_r[12] & s_mlacc0_pready) |
-        (hit_r[13] & s_psmx0_pready);
+        (hit_r[2] & s_spi0_pready) |
+        (hit_r[3] & s_timer0_pready) |
+        (hit_r[4] & s_rcc0_pready) |
+        (hit_r[5] & s_watchdog0_pready) |
+        (hit_r[6] & s_sysinfo0_pready) |
+        (hit_r[7] & s_adc0_pready) |
+        (hit_r[8] & s_xip_ctrl0_pready) |
+        (hit_r[9] & s_mlacc0_pready) |
+        (hit_r[10] & s_psmx0_pready) |
+        (hit_r[11] & s_foc0_pready);
     assign sel_pslverr = (hit_r[0] & s_gpio0_pslverr) |
         (hit_r[1] & s_uart0_pslverr) |
-        (hit_r[2] & s_uart1_pslverr) |
-        (hit_r[3] & s_spi0_pslverr) |
-        (hit_r[4] & s_spi1_pslverr) |
-        (hit_r[5] & s_i2c0_pslverr) |
-        (hit_r[6] & s_timer0_pslverr) |
-        (hit_r[7] & s_rcc0_pslverr) |
-        (hit_r[8] & s_watchdog0_pslverr) |
-        (hit_r[9] & s_sysinfo0_pslverr) |
-        (hit_r[10] & s_adc0_pslverr) |
-        (hit_r[11] & s_xip_ctrl0_pslverr) |
-        (hit_r[12] & s_mlacc0_pslverr) |
-        (hit_r[13] & s_psmx0_pslverr);
+        (hit_r[2] & s_spi0_pslverr) |
+        (hit_r[3] & s_timer0_pslverr) |
+        (hit_r[4] & s_rcc0_pslverr) |
+        (hit_r[5] & s_watchdog0_pslverr) |
+        (hit_r[6] & s_sysinfo0_pslverr) |
+        (hit_r[7] & s_adc0_pslverr) |
+        (hit_r[8] & s_xip_ctrl0_pslverr) |
+        (hit_r[9] & s_mlacc0_pslverr) |
+        (hit_r[10] & s_psmx0_pslverr) |
+        (hit_r[11] & s_foc0_pslverr);
 
     // AHB answer: hready, hresp, hrdata
     assign ready = ~|{wdata_st_r, setup_r, access_r, err1_r};
@@ -318,101 +288,85 @@ module periph (
     assign s_uart0_pwdata  = wdata_r;
     assign s_uart0_pstrb   = strb;
 
-    // slave uart1
-    assign s_uart1_paddr   = addr_r;
-    assign s_uart1_psel    = hit_r[2] & (setup_r | access_r);
-    assign s_uart1_penable = hit_r[2] & access_r;
-    assign s_uart1_pwrite  = write_r;
-    assign s_uart1_pwdata  = wdata_r;
-    assign s_uart1_pstrb   = strb;
-
     // slave spi0
     assign s_spi0_paddr   = addr_r;
-    assign s_spi0_psel    = hit_r[3] & (setup_r | access_r);
-    assign s_spi0_penable = hit_r[3] & access_r;
+    assign s_spi0_psel    = hit_r[2] & (setup_r | access_r);
+    assign s_spi0_penable = hit_r[2] & access_r;
     assign s_spi0_pwrite  = write_r;
     assign s_spi0_pwdata  = wdata_r;
     assign s_spi0_pstrb   = strb;
 
-    // slave spi1
-    assign s_spi1_paddr   = addr_r;
-    assign s_spi1_psel    = hit_r[4] & (setup_r | access_r);
-    assign s_spi1_penable = hit_r[4] & access_r;
-    assign s_spi1_pwrite  = write_r;
-    assign s_spi1_pwdata  = wdata_r;
-    assign s_spi1_pstrb   = strb;
-
-    // slave i2c0
-    assign s_i2c0_paddr   = addr_r;
-    assign s_i2c0_psel    = hit_r[5] & (setup_r | access_r);
-    assign s_i2c0_penable = hit_r[5] & access_r;
-    assign s_i2c0_pwrite  = write_r;
-    assign s_i2c0_pwdata  = wdata_r;
-    assign s_i2c0_pstrb   = strb;
-
     // slave timer0
     assign s_timer0_paddr   = addr_r;
-    assign s_timer0_psel    = hit_r[6] & (setup_r | access_r);
-    assign s_timer0_penable = hit_r[6] & access_r;
+    assign s_timer0_psel    = hit_r[3] & (setup_r | access_r);
+    assign s_timer0_penable = hit_r[3] & access_r;
     assign s_timer0_pwrite  = write_r;
     assign s_timer0_pwdata  = wdata_r;
     assign s_timer0_pstrb   = strb;
 
     // slave rcc0
     assign s_rcc0_paddr   = addr_r;
-    assign s_rcc0_psel    = hit_r[7] & (setup_r | access_r);
-    assign s_rcc0_penable = hit_r[7] & access_r;
+    assign s_rcc0_psel    = hit_r[4] & (setup_r | access_r);
+    assign s_rcc0_penable = hit_r[4] & access_r;
     assign s_rcc0_pwrite  = write_r;
     assign s_rcc0_pwdata  = wdata_r;
     assign s_rcc0_pstrb   = strb;
 
     // slave watchdog0
     assign s_watchdog0_paddr   = addr_r;
-    assign s_watchdog0_psel    = hit_r[8] & (setup_r | access_r);
-    assign s_watchdog0_penable = hit_r[8] & access_r;
+    assign s_watchdog0_psel    = hit_r[5] & (setup_r | access_r);
+    assign s_watchdog0_penable = hit_r[5] & access_r;
     assign s_watchdog0_pwrite  = write_r;
     assign s_watchdog0_pwdata  = wdata_r;
     assign s_watchdog0_pstrb   = strb;
 
     // slave sysinfo0
     assign s_sysinfo0_paddr   = addr_r;
-    assign s_sysinfo0_psel    = hit_r[9] & (setup_r | access_r);
-    assign s_sysinfo0_penable = hit_r[9] & access_r;
+    assign s_sysinfo0_psel    = hit_r[6] & (setup_r | access_r);
+    assign s_sysinfo0_penable = hit_r[6] & access_r;
     assign s_sysinfo0_pwrite  = write_r;
     assign s_sysinfo0_pwdata  = wdata_r;
     assign s_sysinfo0_pstrb   = strb;
 
     // slave adc0
     assign s_adc0_paddr   = addr_r;
-    assign s_adc0_psel    = hit_r[10] & (setup_r | access_r);
-    assign s_adc0_penable = hit_r[10] & access_r;
+    assign s_adc0_psel    = hit_r[7] & (setup_r | access_r);
+    assign s_adc0_penable = hit_r[7] & access_r;
     assign s_adc0_pwrite  = write_r;
     assign s_adc0_pwdata  = wdata_r;
     assign s_adc0_pstrb   = strb;
 
     // slave xip_ctrl0
     assign s_xip_ctrl0_paddr   = addr_r;
-    assign s_xip_ctrl0_psel    = hit_r[11] & (setup_r | access_r);
-    assign s_xip_ctrl0_penable = hit_r[11] & access_r;
+    assign s_xip_ctrl0_psel    = hit_r[8] & (setup_r | access_r);
+    assign s_xip_ctrl0_penable = hit_r[8] & access_r;
     assign s_xip_ctrl0_pwrite  = write_r;
     assign s_xip_ctrl0_pwdata  = wdata_r;
     assign s_xip_ctrl0_pstrb   = strb;
 
     // slave mlacc0
     assign s_mlacc0_paddr   = addr_r;
-    assign s_mlacc0_psel    = hit_r[12] & (setup_r | access_r);
-    assign s_mlacc0_penable = hit_r[12] & access_r;
+    assign s_mlacc0_psel    = hit_r[9] & (setup_r | access_r);
+    assign s_mlacc0_penable = hit_r[9] & access_r;
     assign s_mlacc0_pwrite  = write_r;
     assign s_mlacc0_pwdata  = wdata_r;
     assign s_mlacc0_pstrb   = strb;
 
     // slave psmx0
     assign s_psmx0_paddr   = addr_r;
-    assign s_psmx0_psel    = hit_r[13] & (setup_r | access_r);
-    assign s_psmx0_penable = hit_r[13] & access_r;
+    assign s_psmx0_psel    = hit_r[10] & (setup_r | access_r);
+    assign s_psmx0_penable = hit_r[10] & access_r;
     assign s_psmx0_pwrite  = write_r;
     assign s_psmx0_pwdata  = wdata_r;
     assign s_psmx0_pstrb   = strb;
+
+    // slave foc0
+    assign s_foc0_paddr   = addr_r;
+    assign s_foc0_psel    = hit_r[11] & (setup_r | access_r);
+    assign s_foc0_penable = hit_r[11] & access_r;
+    assign s_foc0_pwrite  = write_r;
+    assign s_foc0_pwdata  = wdata_r;
+    assign s_foc0_pstrb   = strb;
 
     // AHB signals nothing here reads, read on purpose
     wire _unused = &{1'b0, m_main_crossbar_htrans[0]};

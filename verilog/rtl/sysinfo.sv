@@ -4,6 +4,7 @@
 //   0x00  CHIP_ID    [31:0]  chip name, four ASCII bytes "RX32" = 0x52583332, the same on every version
 //   0x04  PLATFORM   [31:0]  0 = ASIC (the base version), 1 = FPGA board, 2 = software simulation
 //   0x08  GITREV     [31:0]  32 leading bits of the git commit of the RTL freeze, 0 until the freeze
+//   0x0C  BOOT_FORMAT [31:0]  1 = RX32V1 flash header
 //
 // The values are the module parameters, set per version in the sysinfo0 line of system.yaml. All words
 // are read-only: the generated APB zone ignores writes and answers with no wait state and no error. No
@@ -66,7 +67,8 @@ module sysinfo #(
     assign bus_miss = (bus_rd | bus_wr)
           && !(bus_addr == 12'h000
                || bus_addr == 12'h004
-               || bus_addr == 12'h008);
+               || bus_addr == 12'h008
+               || bus_addr == 12'h00C);
     assign pready  = 1'b1;   // no wait states
     assign pslverr = bus_miss;   // ERROR: a transfer at an offset no register is at
 
@@ -83,6 +85,9 @@ module sysinfo #(
                 end
                 12'h008: begin
                     bus_rdata[31:0] = gitrev_value;
+                end
+                12'h00C: begin
+                    bus_rdata[31:0] = 32'h00000001;   // BOOT_FORMAT.VERSION const
                 end
                 default: ;
             endcase

@@ -34,19 +34,19 @@ module psm_shr #(
     input  wire [5:0] wr_req,  // bit s: SM port s writes word wr_idx[3s +: 3] this clock
     input  wire [17:0] wr_idx,  // word index per SM port
     input  wire [191:0] wr_data,  // word per SM port
-    output wire [5:0] wr_err,  // bit s: the write is refused (not the owner, or index >= 8): combinational, the SM stops on it
+    output wire [5:0] wr_err,  // bit s: the write is refused (not the owner, or index >= 5): combinational, the SM stops on it
     input  wire [17:0] rd_idx,  // read index per SM port
     output wire [191:0] rd_data,  // the current word per SM port (combinational)
 
     // Result writers
-    input  wire [1:0] ext_wr_req,  // bit e: ext writer port e (writer code 8 + e: 0 mlacc0's result, 1 adc0's latest result) writes box ext_wr_idx[3e +: 3] this clock
+    input  wire [1:0] ext_wr_req,  // bit e: ext writer port e (writer code 8 + e: 0 unused, 1 adc0's latest result) writes box ext_wr_idx[3e +: 3] this clock
     input  wire [5:0] ext_wr_idx,  // box index per ext writer port
     input  wire [63:0] ext_wr_data,  // word per ext writer port
-    output wire [1:0] ext_wr_err,  // bit e: the ext write is refused (OWNERk is not 8 + e, or index >= 8): combinational; also sets REFUSED bit 8 + e
+    output wire [1:0] ext_wr_err,  // bit e: the ext write is refused (OWNERk is not 8 + e, or index >= 5): combinational; also sets REFUSED bit 8 + e
 
     // Boxes
-    output wire [255:0] words,  // every box's current value, box k at [32k +: 32]; system.yaml wires only boxes 4-7 ([255:128]) to mlacc0 (adr psm-mailbox-v2: 128 wires); the unread bits have no load
-    output wire [7:0] written,  // bit k: one-clock pulse the clock after box k was stored (EVSRC sources 7:0; bits 7:4 are mlacc0's box requests)
+    output wire [159:0] words,  // Five current mailbox values, box k at [32k +: 32]
+    output wire [4:0] written,  // One-cycle pulse for each stored box, including ADC box 4
 
     // EMIT inputs
     input  wire [23:0] emit,  // EVSRC sources: bits 7:0 psme0 EMIT 0-7, 23:8 psml0 EMIT 0-15 (SM n at 4n+3:4n) (one-clock pulses from flops)
@@ -145,6 +145,10 @@ module psm_shr #(
     wire try_word13;    // write attempt of WORD13: high for a write the zone refuses too (wen_word13 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
     wire try_word14;    // write attempt of WORD14: high for a write the zone refuses too (wen_word14 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
     wire try_word15;    // write attempt of WORD15: high for a write the zone refuses too (wen_word15 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
+    wire try_owner4;    // write attempt of OWNER4: high for a write the zone refuses too (wen_owner4 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
+    wire try_owner5;    // write attempt of OWNER5: high for a write the zone refuses too (wen_owner5 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
+    wire try_owner6;    // write attempt of OWNER6: high for a write the zone refuses too (wen_owner6 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
+    wire try_owner7;    // write attempt of OWNER7: high for a write the zone refuses too (wen_owner7 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
     wire try_owner8;    // write attempt of OWNER8: high for a write the zone refuses too (wen_owner8 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
     wire try_owner9;    // write attempt of OWNER9: high for a write the zone refuses too (wen_owner9 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
     wire try_owner10;   // write attempt of OWNER10: high for a write the zone refuses too (wen_owner10 is not); never drive an error line of this register from it (a loop), REFUSAL_REGISTERED = 1: high in the capture cycle
@@ -287,7 +291,7 @@ module psm_shr #(
     wire [31:0] evsrc2_mask_rdata;        // EVSRC2.MASK [31:0] ext read data, drive it; read strobe ren_evsrc2
     wire [31:0] evsrc3_mask;              // EVSRC3.MASK [31:0] ext, strobe wen_evsrc3
     wire [31:0] evsrc3_mask_rdata;        // EVSRC3.MASK [31:0] ext read data, drive it; read strobe ren_evsrc3
-    wire        shr_refused;              // error line of wen_word0, wen_word1, wen_word2, wen_word3, wen_word4, wen_word5, wen_word6, wen_word7, wen_word8, wen_word9, wen_word10, wen_word11, wen_word12, wen_word13, wen_word14, wen_word15, wen_owner8, wen_owner9, wen_owner10, wen_owner11, wen_owner12, wen_owner13, wen_owner14 and wen_owner15, drive it in your logic: a write to it while the line is high is answered with ERROR and has no write strobe; drive it from state, the address and the write data, never from a strobe of this zone
+    wire        shr_refused;              // error line of wen_word0, wen_word1, wen_word2, wen_word3, wen_word4, wen_word5, wen_word6, wen_word7, wen_word8, wen_word9, wen_word10, wen_word11, wen_word12, wen_word13, wen_word14, wen_word15, wen_owner4, wen_owner5, wen_owner6, wen_owner7, wen_owner8, wen_owner9, wen_owner10, wen_owner11, wen_owner12, wen_owner13, wen_owner14 and wen_owner15, drive it in your logic: a write to it while the line is high is answered with ERROR and has no write strobe; drive it from state, the address and the write data, never from a strobe of this zone
 
     // Address phase captured for the data phase
     // registered refusal (adr/bus-hready/): with REFUSAL_REGISTERED = 1 a write to a register whose refusal reads the write data waits one cycle to capture it
@@ -308,6 +312,10 @@ module psm_shr #(
                || bus_addr == 12'h034
                || bus_addr == 12'h038
                || bus_addr == 12'h03C
+               || bus_addr == 12'h050
+               || bus_addr == 12'h054
+               || bus_addr == 12'h058
+               || bus_addr == 12'h05C
                || bus_addr == 12'h060
                || bus_addr == 12'h064
                || bus_addr == 12'h068
@@ -375,6 +383,10 @@ module psm_shr #(
           | ((bus_wr_cap) && ((bus_addr == 12'h034)) && shr_refused)
           | ((bus_wr_cap) && ((bus_addr == 12'h038)) && shr_refused)
           | ((bus_wr_cap) && ((bus_addr == 12'h03C)) && shr_refused)
+          | ((bus_wr_cap) && ((bus_addr == 12'h050)) && shr_refused)
+          | ((bus_wr_cap) && ((bus_addr == 12'h054)) && shr_refused)
+          | ((bus_wr_cap) && ((bus_addr == 12'h058)) && shr_refused)
+          | ((bus_wr_cap) && ((bus_addr == 12'h05C)) && shr_refused)
           | ((bus_wr_cap) && ((bus_addr == 12'h060)) && shr_refused)
           | ((bus_wr_cap) && ((bus_addr == 12'h064)) && shr_refused)
           | ((bus_wr_cap) && ((bus_addr == 12'h068)) && shr_refused)
@@ -402,6 +414,10 @@ module psm_shr #(
           | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h034)) && shr_refused)
           | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h038)) && shr_refused)
           | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h03C)) && shr_refused)
+          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h050)) && shr_refused)
+          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h054)) && shr_refused)
+          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h058)) && shr_refused)
+          | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h05C)) && shr_refused)
           | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h060)) && shr_refused)
           | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h064)) && shr_refused)
           | ((bus_sel_r & bus_write_r) && ((bus_addr == 12'h068)) && shr_refused)
@@ -520,6 +536,10 @@ module psm_shr #(
     assign try_word13 = bus_try && (bus_addr == 12'h034);
     assign try_word14 = bus_try && (bus_addr == 12'h038);
     assign try_word15 = bus_try && (bus_addr == 12'h03C);
+    assign try_owner4 = bus_try && (bus_addr == 12'h050);
+    assign try_owner5 = bus_try && (bus_addr == 12'h054);
+    assign try_owner6 = bus_try && (bus_addr == 12'h058);
+    assign try_owner7 = bus_try && (bus_addr == 12'h05C);
     assign try_owner8 = bus_try && (bus_addr == 12'h060);
     assign try_owner9 = bus_try && (bus_addr == 12'h064);
     assign try_owner10 = bus_try && (bus_addr == 12'h068);
@@ -760,16 +780,15 @@ module psm_shr #(
     end
 
     // Bus signals nothing in this zone reads, read here on purpose
-    wire _unused = &{1'b0, haddr[31:12], htrans[0], try_word0, try_word1, try_word2, try_word3, try_word4, try_word5, try_word6, try_word7, try_word8, try_word9, try_word10, try_word11, try_word12, try_word13, try_word14, try_word15, try_owner8, try_owner9, try_owner10, try_owner11, try_owner12, try_owner13, try_owner14, try_owner15};
+    wire _unused = &{1'b0, haddr[31:12], htrans[0], try_word0, try_word1, try_word2, try_word3, try_word4, try_word5, try_word6, try_word7, try_word8, try_word9, try_word10, try_word11, try_word12, try_word13, try_word14, try_word15, try_owner4, try_owner5, try_owner6, try_owner7, try_owner8, try_owner9, try_owner10, try_owner11, try_owner12, try_owner13, try_owner14, try_owner15};
 
 // hw-proj: GENERATE END
 
 // =====================================================================================================================
 // Hand logic: psm_shreg behind the zone
 // =====================================================================================================================
-// WORD8-15 / OWNER8-15 are declared (not built, k >= N = 8) so that a write there answers ERROR: psm_shreg's
-// reg_refuse, the same rule as an SM write to an index >= N (wr_err); psm_shreg reads them as 0. A WORD write of a box
-// the bus does not own (OWNER != 6) is refused the same way (BUG-0306, adr peripherals/psm-mailbox-v2).
+// Four general words plus ADC word 4. Other word addresses read zero,
+// and their writes use the same refusal path as writes to the fixed ADC word.
 wire wen_any = wen_word0 | wen_word1 | wen_word2 | wen_word3 | wen_word4 | wen_word5 | wen_word6 | wen_word7 |
                wen_word8 | wen_word9 | wen_word10 | wen_word11 | wen_word12 | wen_word13 | wen_word14 | wen_word15
                | wen_owner0 | wen_owner1 | wen_owner2 | wen_owner3 | wen_owner4 | wen_owner5 | wen_owner6 |
@@ -785,13 +804,14 @@ wire ren_any = ren_word0 | ren_word1 | ren_word2 | ren_word3 | ren_word4 | ren_w
 // a bus write attempt at an address the zone gates (before the gate): REFUSED bit 6 when psm_shreg refuses it
 wire try_any = try_word0 | try_word1 | try_word2 | try_word3 | try_word4 | try_word5 | try_word6 | try_word7 |
                try_word8 | try_word9 | try_word10 | try_word11 | try_word12 | try_word13 | try_word14 | try_word15 |
+               try_owner4 | try_owner5 | try_owner6 | try_owner7 |
                try_owner8 | try_owner9 | try_owner10 | try_owner11 | try_owner12 | try_owner13 | try_owner14 |
                try_owner15;
 wire [31:0] sh_rdata;
 wire        sh_err;       // reg_err: from the strobe, unused (a loop if it drove shr_refused)
 wire        sh_refuse;    // reg_refuse: the refusal of a write at bus_addr, from state and address only
 
-psm_shreg #(.N(8), .OWNER_EN(1), .IRQ_EN(1), .DREQ_EN(0), .NEV(4)) u_shreg (
+psm_shreg #(.N(5), .ADC_BOX(4), .OWNER_EN(1), .IRQ_EN(1), .DREQ_EN(0), .NEV(4)) u_shreg (
     .clk       (clk),
     .rst_n     (rst_n),
     .wr_req    (wr_req),

@@ -239,17 +239,6 @@ module crossbar_central (
     input  wire s_uart0_pready,
     input  wire s_uart0_pslverr,
 
-    // slave uart1 (uart) 0x40038000 + 0x4000
-    output wire [31:0] s_uart1_paddr,
-    output wire s_uart1_psel,
-    output wire s_uart1_penable,
-    output wire s_uart1_pwrite,
-    output wire [31:0] s_uart1_pwdata,
-    output wire [3:0] s_uart1_pstrb,
-    input  wire [31:0] s_uart1_prdata,
-    input  wire s_uart1_pready,
-    input  wire s_uart1_pslverr,
-
     // slave spi0 (spi) 0x4003C000 + 0x4000
     output wire [31:0] s_spi0_paddr,
     output wire s_spi0_psel,
@@ -260,28 +249,6 @@ module crossbar_central (
     input  wire [31:0] s_spi0_prdata,
     input  wire s_spi0_pready,
     input  wire s_spi0_pslverr,
-
-    // slave spi1 (spi) 0x40040000 + 0x4000
-    output wire [31:0] s_spi1_paddr,
-    output wire s_spi1_psel,
-    output wire s_spi1_penable,
-    output wire s_spi1_pwrite,
-    output wire [31:0] s_spi1_pwdata,
-    output wire [3:0] s_spi1_pstrb,
-    input  wire [31:0] s_spi1_prdata,
-    input  wire s_spi1_pready,
-    input  wire s_spi1_pslverr,
-
-    // slave i2c0 (i2c) 0x40044000 + 0x4000
-    output wire [31:0] s_i2c0_paddr,
-    output wire s_i2c0_psel,
-    output wire s_i2c0_penable,
-    output wire s_i2c0_pwrite,
-    output wire [31:0] s_i2c0_pwdata,
-    output wire [3:0] s_i2c0_pstrb,
-    input  wire [31:0] s_i2c0_prdata,
-    input  wire s_i2c0_pready,
-    input  wire s_i2c0_pslverr,
 
     // slave timer0 (timer) 0x40050000 + 0x4000
     output wire [31:0] s_timer0_paddr,
@@ -370,6 +337,17 @@ module crossbar_central (
     input  wire [31:0] s_psmx0_prdata,
     input  wire s_psmx0_pready,
     input  wire s_psmx0_pslverr,
+
+    // slave foc0 (foc_accel) 0x40070000 + 0x4000
+    output wire [31:0] s_foc0_paddr,
+    output wire s_foc0_psel,
+    output wire s_foc0_penable,
+    output wire s_foc0_pwrite,
+    output wire [31:0] s_foc0_pwdata,
+    output wire [3:0] s_foc0_pstrb,
+    input  wire [31:0] s_foc0_prdata,
+    input  wire s_foc0_pready,
+    input  wire s_foc0_pslverr,
 
     // slave sio0.c0 (sio) 0xD0000000 + 0x1000
     output wire [31:0] s_sio0_c0_haddr,
@@ -950,15 +928,6 @@ module crossbar_central (
         .s_uart0_prdata(s_uart0_prdata),
         .s_uart0_pready(s_uart0_pready),
         .s_uart0_pslverr(s_uart0_pslverr),
-        .s_uart1_paddr(s_uart1_paddr),
-        .s_uart1_psel(s_uart1_psel),
-        .s_uart1_penable(s_uart1_penable),
-        .s_uart1_pwrite(s_uart1_pwrite),
-        .s_uart1_pwdata(s_uart1_pwdata),
-        .s_uart1_pstrb(s_uart1_pstrb),
-        .s_uart1_prdata(s_uart1_prdata),
-        .s_uart1_pready(s_uart1_pready),
-        .s_uart1_pslverr(s_uart1_pslverr),
         .s_spi0_paddr(s_spi0_paddr),
         .s_spi0_psel(s_spi0_psel),
         .s_spi0_penable(s_spi0_penable),
@@ -968,24 +937,6 @@ module crossbar_central (
         .s_spi0_prdata(s_spi0_prdata),
         .s_spi0_pready(s_spi0_pready),
         .s_spi0_pslverr(s_spi0_pslverr),
-        .s_spi1_paddr(s_spi1_paddr),
-        .s_spi1_psel(s_spi1_psel),
-        .s_spi1_penable(s_spi1_penable),
-        .s_spi1_pwrite(s_spi1_pwrite),
-        .s_spi1_pwdata(s_spi1_pwdata),
-        .s_spi1_pstrb(s_spi1_pstrb),
-        .s_spi1_prdata(s_spi1_prdata),
-        .s_spi1_pready(s_spi1_pready),
-        .s_spi1_pslverr(s_spi1_pslverr),
-        .s_i2c0_paddr(s_i2c0_paddr),
-        .s_i2c0_psel(s_i2c0_psel),
-        .s_i2c0_penable(s_i2c0_penable),
-        .s_i2c0_pwrite(s_i2c0_pwrite),
-        .s_i2c0_pwdata(s_i2c0_pwdata),
-        .s_i2c0_pstrb(s_i2c0_pstrb),
-        .s_i2c0_prdata(s_i2c0_prdata),
-        .s_i2c0_pready(s_i2c0_pready),
-        .s_i2c0_pslverr(s_i2c0_pslverr),
         .s_timer0_paddr(s_timer0_paddr),
         .s_timer0_psel(s_timer0_psel),
         .s_timer0_penable(s_timer0_penable),
@@ -1057,7 +1008,16 @@ module crossbar_central (
         .s_psmx0_pstrb(s_psmx0_pstrb),
         .s_psmx0_prdata(s_psmx0_prdata),
         .s_psmx0_pready(s_psmx0_pready),
-        .s_psmx0_pslverr(s_psmx0_pslverr)
+        .s_psmx0_pslverr(s_psmx0_pslverr),
+        .s_foc0_paddr(s_foc0_paddr),
+        .s_foc0_psel(s_foc0_psel),
+        .s_foc0_penable(s_foc0_penable),
+        .s_foc0_pwrite(s_foc0_pwrite),
+        .s_foc0_pwdata(s_foc0_pwdata),
+        .s_foc0_pstrb(s_foc0_pstrb),
+        .s_foc0_prdata(s_foc0_prdata),
+        .s_foc0_pready(s_foc0_pready),
+        .s_foc0_pslverr(s_foc0_pslverr)
     );
     sio_bus u_sio_bus (
         .clk(clk),
