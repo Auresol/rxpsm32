@@ -53,8 +53,9 @@ Only those two polygons changed in the wrapper and the standalone ADC GDS.
 The repaired `gds/adc_top.gds` has SHA-256
 `8cad2b0ce10e326fc290f474ccbe9da4ebb2f1c8d220c1b15ca5d77e2c059b03` and returns zero FEOL markers with the 1.4.0 deck.
 Before-and-after Magic extraction matched the delay cell's 11 devices,
-connectivity, and 34 capacitance entries. The LVS reference is retained.
-Full-chip FEOL and LVS on the repaired wrapper remain pending.
+connectivity, and 34 capacitance entries. Full-chip FEOL on the repaired wrapper (CF 1.4.0) reports only the two
+SRAM22 `lvtn.ENC.2` markers. The ADC LVS reference `spi/lvs/adc_top.spice` was later re-extracted from this
+repaired `gds/adc_top.gds` (see the LVS and OEB config above).
 
 ### ChipFoundry precheck before the ADC delay-cell repair
 
@@ -79,8 +80,9 @@ GDS identified above and the same powered netlist.
   subcut; the `_uq` pin nodes are fixed by the label removal. Remaining: the SRAM22 black boxes (pin-only
   models) and the GPIO tie-off pins that netgen pairs only after the SRAM nets resolve. The unused
   `mask_rev[31:0]` inputs matched by name.
-- **SRAM22:** The FEOL markers are all internal licon spacing findings (`MR_licon.SP.8` and `MR_licon.SP.6`).
-  The OpenRAM check separately flags the SRAM22 macros. We are requesting review of the internal
+- **SRAM22:** With CF 1.4.0 the only FEOL markers are two `lvtn.ENC.2` inside SRAM22's `tapped_dff` (1.3.9 reported
+  77,436 internal licon markers). The OpenRAM check separately flags SRAM22's replica cells (their names carry a
+  `$1` or `GF_`/`UN_` prefix in our GDS, so its SRAM22 exemption does not match them). We are requesting review of the internal
   findings and macro acceptance. The chip-to-SRAM connections remain in scope for review.
 
 The [OEB report for the pre-repair GDS](signoff/base-varA-all-surface-cf-signoff-r2/cvc.oeb.report)
@@ -133,11 +135,14 @@ and for LVS:
 |---|---|---|---|---|---|---|
 | `sram22_2048x32m8w8` | 8 (64 KB) | md5 `aca22c04f8b9…` | ✅ | [SPICE](spi/lvs/sram22_2048x32m8w8.spice) | ✅ | [ucb-substrate/sram22_sky130_macros](https://github.com/ucb-substrate/sram22_sky130_macros); see upstream for the license |
 | `sram22_1024x32m8w8` | 1 (XIP cache) | `808acc396ce4…` | ✅ | [SPICE](spi/lvs/sram22_1024x32m8w8.spice) | ✅ | same |
-| `adc_top` | 1 | `308b6b1a1b91…`: the DRC-fixed copy (capm.SP.2) | ✅ | ✅ | ✅ | [iic-jku/SKY130_SAR-ADC1](https://github.com/iic-jku/SKY130_SAR-ADC1), Apache-2.0 (`licenses/`) |
+| `adc_top` | 1 | sha256 `8cad2b0ce10e…`: the DRC-fixed copy (capm.SP.2, licon.SP.6) | ✅ (no antenna data, see below) | ✅ (extracted: no upstream schematic) | ✅ | [iic-jku/SKY130_SAR-ADC1](https://github.com/iic-jku/SKY130_SAR-ADC1), Apache-2.0 (`licenses/`) |
 | `sky130_ef_ip__rc_osc_16M` | 1 | `bffd2f0fd734…`: the DRC-fixed copy (nwell / urpm spacing) | ✅ | ✅ (schematic) | ✅ | R. T. Edwards' sky130_ef_ip__rc_osc_16M, Apache-2.0 (`licenses/`) |
 
 ChipFoundry's KLayout FEOL, BEOL and off-grid decks on each macro alone (job macro-cf-drc-1, 2026-12-04):
 - **adc_top and the RC oscillator:** 0 violations on all three.
+- **adc_top antenna:** `lef/adc_top.lef` has no `ANTENNAGATEAREA`/`ANTENNADIFFAREA`, so the flow cannot
+  antenna-check nets into the ADC (rp2040-clone BUG-0362). With the per-pin areas from `spi/lvs/adc_top.spice`, OpenROAD
+  finds no ADC-input violation on main's route; branch `v1.1` needed four met4 jumpers there.
 - **sram22:** BEOL and off-grid 0; FEOL fails only `MR_licon.SP.8` / `SP.6` inside the bitcell arrays.
 
 ## History
