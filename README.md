@@ -22,14 +22,33 @@ below this section describes Base VarA on `main`; the LVS configuration (ADC sub
   - the ADC delay-cell `MR_licon.SP.6` contact and NPC edit (the same two polygons as on `main`). In this layout the
     cell is named `HY_sky130_mm_sc_hd_dlyPoly5ns` (158 instances); the standalone `gds/adc_top.gds` keeps the plain names;
   - the rc_osc `avss` via move of `main` is not needed: this route has no via there, and CF BEOL on that corner is clean.
-- **Files:** `gds/openframe_project_wrapper.gds` sha256 `df26952addba3cceb1a6716f65bb8a26891e61be311cb81d26eea724c52e239b`;
+  - one met3 rectangle (x 1449.140-1450.855, y 2087.650-2088.285 um) joining two `vss` via-stack landing pads of the
+    sram22_1024 macro grid that were 0.255 um apart (CF BEOL `m3.2`, the only BEOL marker of the full v1.1 run;
+    rp2040-clone BUG-0361, replay script `drc-workaround/patch_v11_sram_vss_met3.py`). Same net; targeted CF BEOL on a
+    60 um window: 1 interior marker before, 0 after.
+  - 15 power-pin labels removed from unconnected pad stubs (met3 label 70/5), the source of ChipFoundry's LVS `_uq`
+    nodes: each unused supply (`vccd`, `vdda`, `vdda2`, `vddio`, `vssa`, `vssa2`, `vssd`, `vssio`) keeps one label, and
+    `vccd2` / `vssd2` keep only their connected labels, so the ADC ground pad extracts as plain `vssd2`. Labels only:
+    every other shape count is unchanged. Replay script `drc-workaround/patch_v11_power_labels.py`.
+- **Files:** `gds/openframe_project_wrapper.gds` sha256 `d32aad68fa682e39cd7e43cb06a3c66a73a64037ab27852eb33185eff3a2d65d`
+  (after the met3 pad merge only: `6211ec9df6cd141047b4b6e2444bcf42f4a7b72bead54d503809eb9e930de3dc`; before both:
+  `df26952addba3cceb1a6716f65bb8a26891e61be311cb81d26eea724c52e239b`);
   `verilog/gl/openframe_project_wrapper.v` (final powered netlist of `evcf-jumper-finish`) sha256
   `3efab992f953d6d035240cfd36b5cf627c8160061b72d442c84cec2dc1b2e5f0`.
 - **Timing** (post-route STA on the routed layout, setup): with a 10 MHz `clk_pin` (divide by 1) every corner meets
   (slow corner +12.5 ns). At 20 MHz only typical and fast silicon meet: slow corner -13.9 ns on the PSM-E fetch path
   and the `rcc_ff2` power-up release, typical +0.22 ns on that release. Hold failures are the `gpio_in[38]` clock-pad
   synchroniser and the clock-out counter (SDC artefacts).
-- **Not done:** full CF precheck (FEOL, BEOL, LVS, OEB), and the RTL-to-netlist equivalence check (running).
+- **LVS configuration:** `LVS_SPICE_FILES` now also lists the analog macros, so LVS compares their insides instead of
+  black-boxing them: `spi/lvs/sky130_ef_ip__rc_osc_16M.spice` (upstream schematic netlist) and `spi/lvs/adc_top.spice`,
+  re-extracted from `gds/adc_top.gds` with cf-precheck's Magic (8.3.471) and extract settings (the previous file came
+  from an older tool and named 408 flip-flop transistors `nfet_01v8` instead of `special_nfet_01v8`). Standalone netgen:
+  rc_osc matches its schematic (standalone and in the wrapper); the ADC in the wrapper matches this reference.
+  The sram22 macros stay black-boxed with port-only stubs (`lvs/openframe_project_wrapper/sram/`); the full upstream
+  netlists are in `spi/lvs/`.
+- **Prechecks:** the full v1.1 run (jarn-yam-machine, GDS `df26952a…`) failed BEOL with the one `m3.2` fixed above and
+  LVS on the `_uq` labels and black boxes; XOR, OEB and the pin-label check passed. The run on this GDS is pending.
+  The RTL-to-netlist equivalence check is not recorded here.
 
 ## Current baseline: Base VarA, south-block
 
