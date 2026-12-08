@@ -1,11 +1,11 @@
-# rxpsm32: ChipFoundry OpenFrame submission (branch v1.1)
+# rxpsm32: ChipFoundry OpenFrame submission
 
 rxpsm32 is a dual-core Hazard3 RISC-V microcontroller with programmable state machines, 64 KiB of SRAM,
 and an execute-in-place interface for external SPI flash. It targets SkyWater sky130A in the ChipFoundry
 OpenFrame harness (`openframe_project_wrapper`). This repository contains the shuttle layout, the powered
 gate-level netlist, the hard macros and the LVS configuration.
 
-Branch `v1.1` holds the design intended for submission. Branch `main` holds the previous design (Base VarA).
+This is the submission design (branches `main` and `v1.1`). Branch `base-vara` holds the previous design (Base VarA).
 
 ## Design
 
