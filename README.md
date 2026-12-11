@@ -25,7 +25,7 @@ submitted design; branch `base-vara` holds Base VarA.
 
 | Path | What | SHA-256 |
 |---|---|---|
-| `gds/openframe_project_wrapper.gds` | wrapper layout (raw GDS, Git LFS) | `6793943990c1e8528f45bc90a6b14cf63b820dabd430261f6722af775708a517` |
+| `gds/openframe_project_wrapper.gds` | wrapper layout (raw GDS, Git LFS) | `e8ab9e1e616c36b06742bf3b9cdad2e54d9806f01602d0ab2ee3855341e4b63b` |
 | `verilog/gl/openframe_project_wrapper.v` | powered gate-level netlist (Git LFS) | `b26d4b777ffb6a0278e337a7c773d4f8d39264530deda9d4368fcf9a32f46f77` |
 | `lvs/openframe_project_wrapper/lvs_config.json` | LVS and OEB configuration | |
 | `.cf/project.json` | ChipFoundry project file (type openframe) | |
@@ -56,8 +56,12 @@ failures are the `gpio_in[38]` clock-pad synchroniser and the clock-out counter 
 ## Layout notes (v1.2)
 
 - Router-clean (0 detailed-route markers). Antenna: the 37 `adc_top` inputs were checked with the ADC's gate and
-  diffusion areas added (its LEF has none, rp2040-clone BUG-0362) and repaired with diodes; 3 small violations remain
-  (`xbar.pc_sba0_mem_hwdata[26]` met3 1.25x, `net10382` met3 1.36x, `net338` into an SRAM `addr[4]` met1 2.4x).
+  diffusion areas added (its LEF has none, rp2040-clone BUG-0362) and repaired with diodes; the 3 violations left after routing
+  (`xbar.pc_sba0_mem_hwdata[26]` met3 1.25x, `net10382` met3 1.36x, `net338` into an SRAM `addr[4]` met1 2.4x) are fixed by
+  GDS jumpers (rp2040-clone drc-workaround/patch_v12_sram6_addr4_jumper.py, patch_v12_met3_antenna_jumpers.py): each wire
+  is cut near its gate and bridged one layer up (met2 / met4). Gate-side metal at the violating layer: net338 met1
+  28.4 -> 5.3 um2, net10382 met3 50.6 -> 2.9 um2, hwdata[26] (_260640_.A2) met3 22.9 -> 7.7 um2. Clipped checks before vs
+  after (FEOL, BEOL, offgrid, density, pin label, zero area, Magic DRC, extracted netlist) identical; no connection changes.
 - Hand edits after routing (all CF BEOL-clean in a clipped window): scripted met1/met2/met3 jumpers on 4 antenna cuts; one
   local rip-up/reroute window (2478-2502, 1520-1543 um); after streamout: the ADC delay-cell `MR_licon.SP.6` contact
   fix, 25 power-pin labels removed from unconnected pad stubs, and the BUG-0361 met3 rectangle joining two SRAM22 `vss`
