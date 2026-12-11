@@ -25,8 +25,8 @@ submitted design; branch `base-vara` holds Base VarA.
 
 | Path | What | SHA-256 |
 |---|---|---|
-| `gds/openframe_project_wrapper.gds` | wrapper layout (raw GDS, Git LFS) | `b83dbbffffd2047957e81f6a682c6341ac27dcbdd120fa0472c00b7e132c42e3` |
-| `verilog/gl/openframe_project_wrapper.v` | powered gate-level netlist (Git LFS) | `f1cac4483bfbbba3e500546515978f30f17901bd4896ecddda60a832dfc9fafc` |
+| `gds/openframe_project_wrapper.gds` | wrapper layout (raw GDS, Git LFS) | `6793943990c1e8528f45bc90a6b14cf63b820dabd430261f6722af775708a517` |
+| `verilog/gl/openframe_project_wrapper.v` | powered gate-level netlist (Git LFS) | `b26d4b777ffb6a0278e337a7c773d4f8d39264530deda9d4368fcf9a32f46f77` |
 | `lvs/openframe_project_wrapper/lvs_config.json` | LVS and OEB configuration | |
 | `.cf/project.json` | ChipFoundry project file (type openframe) | |
 
@@ -65,7 +65,15 @@ failures are the `gpio_in[38]` clock-pad synchroniser and the clock-out counter 
 - LibreLane's Magic/KLayout XOR reports 18 differences, all at the `osc0` `vssd1` strap ends (3016, 2135) and
   (3101, 2135): the strap is 3 nm off grid in the routed DEF and the two streamers round it differently. The Magic GDS here
   is on grid there and CF BEOL-clean.
-- Not yet run on this hash: the full ChipFoundry precheck (FEOL, BEOL, LVS, OEB, XOR).
+- After the ChipFoundry review (rp2040-clone BUG-0404): the `sky130_mm_sc_hd_dlyPoly5ns` nwell no longer overlaps a
+  neighbour's hvtp (two corner strips cut off the cell definition, 158 nwell AND hvtp slivers removed).
+- OEB (rp2040-clone BUG-0405): the pad crossbar read `gpio_in[23]` / `gpio_in[24]`, the ADC's analog pads with the input
+  buffer disabled ("input connection to analog gpio - undriven"). The via1 into each input buffer (`input16`, `input17`)
+  is removed and its A pin joined to the row's VGND rail with a met1 strip; the gate netlist has `.A(vssd1)` for both.
+- Precheck (cf-precheck 1.4.0) on the BUG-0404 GDS: XOR, offgrid, density, pin label, zero area, spike, cellname, ROM
+  pass; FEOL 2 = the SRAM22 markers below; OpenRAM = SRAM22 replica cells under the `AK_`/`L7_` prefixes; OEB = the
+  BUG-0405 pads. The BUG-0405 edit was checked in clipped windows (FEOL, BEOL, offgrid, density, pin label, zero area,
+  Magic DRC and an extracted netlist: only the two A pins change); full OEB and LVS on this hash are running.
 
 ## SRAM22 FEOL markers (ChipFoundry precheck 1.4.0)
 
